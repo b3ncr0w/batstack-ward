@@ -35,6 +35,11 @@ jobs, and sets `merge.ff false`. In a repository with no commits it makes the fi
 because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
 that is green before it has anything to read is worse than no check, since it is read as an answer.
 
+It resolves two things rather than assuming them, and records both in the clone's config: the branch
+the gates guard (`ward.mainline`) and the command the suite runs (`ward.suite`, taken from the
+project's own test script where it has one, in which case no example test is seeded at all). A gate
+that assumes either and assumes wrong exits 0 on everything.
+
 It never touches a file it did not write, so a repository that already carries some of this keeps
 what it has - and it says out loud what that leaves unkept, because those are the cases that read
 as installed and are not: a hook of the repository's own that git runs instead of this one, a

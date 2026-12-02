@@ -104,6 +104,7 @@ at the fix. It is finished when the thing that would have caught it exists.
 | --- | --- |
 | the standing rules, one line each | `RULES.md` |
 | a new product, before the first feature | `starting.md` |
+| a product that already exists takes this on | `adopting.md` |
 | something about the product has to be settled | `deciding.md` |
 | the change has a shape and the shape is not settled | `designing.md` |
 | the work is understood and is about to start | `building.md` |

@@ -11,8 +11,23 @@
 
 [ -n "$WARD_SKIP_GATE" ] && exit 0
 
+# WHICH BRANCH IS THE LINE. Written down by bin/ward-init as ward.mainline, because a gate that
+# guesses the name of the mainline and guesses wrong exits 0 on every commit and reports nothing -
+# the failure looks exactly like a repository with no rule in it. The fallbacks are for a clone
+# where nobody ran the installer.
+mainline=$(git config --get ward.mainline 2>/dev/null || true)
+if [ -z "$mainline" ]; then
+  mainline=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+fi
+if [ -z "$mainline" ]; then
+  for candidate in main master trunk; do
+    if git show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then mainline=$candidate; break; fi
+  done
+fi
+[ -n "$mainline" ] || mainline=main
+
 branch=$(git symbolic-ref --short -q HEAD)
-[ "$branch" = main ] || exit 0
+[ "$branch" = "$mainline" ] || exit 0
 
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 0

@@ -61,3 +61,10 @@ done
 git -C "$(dirname "$0")" config merge.ff false
 git -C "$(dirname "$0")" config pull.ff only
 echo "merge.ff false, pull.ff only - so the acceptance gate is reachable"
+
+# The branch the gates guard, written down rather than inferred at every commit. Both hooks fall
+# back to a chain of guesses without it, and a guess that is wrong makes them exit 0 on everything.
+if [ -z "$(git -C "$(dirname "$0")" config --get ward.mainline || true)" ]; then
+  git -C "$(dirname "$0")" config ward.mainline main
+  echo "ward.mainline main - the branch both gates guard"
+fi

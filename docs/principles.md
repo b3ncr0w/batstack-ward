@@ -43,10 +43,17 @@ exempt, because neither can be wrapped.
 Keeper: a gate - `.githooks/commit-msg`, linked into the clone by `install.sh`. Liftable for one
 commit with `WARD_SKIP_SUBJECT=1`.
 
-**Nothing enters `main` that the checks or the suite refuse.**
+**Nothing enters the mainline that the checks or the suite refuse.**
 Keeper: a gate - `.githooks/pre-merge-commit`. It is reachable only because `install.sh` sets
 `merge.ff false`: git runs the hook only when a merge produces a commit. Liftable for one merge
 with `WARD_SKIP_GATE=1`.
+
+**Neither gate guesses the branch it guards or the suite it runs.** `ward.mainline` and `ward.suite`
+are resolved once by `bin/ward-init` and recorded in the clone's config. A gate pointed at a branch
+that does not exist refuses nothing; a gate running a seeded example instead of the project's suite
+passes having tested nothing. Both failures are silent and look identical to having no rule.
+Keeper: a gate - the hooks read the config, and the default suite command refuses when it matches
+no file rather than exiting 0 on an empty pattern.
 
 **`main` is reached by a merge.** A plain commit made while standing on it runs no gate at all,
 and a merge the acceptance gate refused is not completed by hand - git offers `git commit` for
