@@ -56,6 +56,18 @@ Keeper: a test - `tests/`, named after the claims they assert rather than the un
 rule, or a declined decision with its reason written in.
 Keeper: nothing.
 
+**This base is for BatStack's own products.** A client repository - an origin in
+`patchkit-net`, `upsoft-pl` or `betahub-io` - follows its own conventions, and the gates are not
+installed there.
+Keeper: a gate - `bin/ward-init` refuses such an origin. What an agent does with `skill/SKILL.md`
+after reading it there is kept by nothing.
+
+**A rule id is a name, not a position.** The topic files refer to a rule by its id, so the mapping
+from id to claim is written down and a change to it is refused until every reference has been read.
+Reordering the file is what broke this once: each reference still resolved, because each id still
+existed, and all five pointed at a different rule.
+Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
+
 ## What nothing keeps
 
 ### Where it could bite

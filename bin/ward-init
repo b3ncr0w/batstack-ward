@@ -43,6 +43,17 @@ if [ -z "$GITDIR" ]; then
 fi
 case "$GITDIR" in /*) ;; *) GITDIR="$(cd "$TARGET" && cd "$GITDIR" && pwd)" ;; esac
 
+# This base is for BatStack's own products. A client repository follows its own conventions, and
+# installing these gates there would impose one of ours on somebody else's repository.
+ORIGIN="$(git -C "$TARGET" config --get remote.origin.url 2>/dev/null || true)"
+if printf '%s' "$ORIGIN" | grep -qiE 'github\.com[:/](patchkit-net|upsoft-pl|betahub-io)/'; then
+  echo "$TARGET is a client repository:" >&2
+  echo "  $ORIGIN" >&2
+  echo "This base is for BatStack's own products, so its gates are not installed there - that" >&2
+  echo "repository keeps its own conventions. See skill/SKILL.md." >&2
+  exit 1
+fi
+
 if [ "$TARGET" = "$WARD" ]; then
   echo "$TARGET is this base itself; install.sh does this one." >&2
   exit 1

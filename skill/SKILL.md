@@ -43,6 +43,18 @@ found the problem: where the inbox cannot be written to, it says where to put th
 and exits without an error. A rule that got in the way is worth a report even when the work went
 fine - that is the only way this base finds out it is wrong.
 
+## Where this base applies
+
+This base is for BatStack's own products. It does not apply to work in a client's repository -
+anything whose origin sits in `patchkit-net`, `upsoft-pl` or `betahub-io`. There the client's own
+conventions hold, their commit trailers included, and a rule from here would be a convention
+imposed on somebody else's repository by whoever happened to be holding the keyboard.
+
+So in one of those repositories this file is read and then set aside: the work follows what that
+project already does. `bin/ward-init` refuses to install the gates into such a checkout, and that
+refusal is the only part of this a mechanism can hold. What an agent does after reading this
+section is kept by nothing.
+
 ## The division of labour
 
 Three parties, and the middle one is the point: a mechanism is a party to the work, not a tool
