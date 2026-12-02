@@ -17,10 +17,11 @@ idea came from.
 ## Drift is the default, and it is measurable
 
 One deliberate pass over a four-month-old tree found **46 places** where the documents and the code
-disagreed, **14 of them able to mislead a change**. The code was right in every single case.
+disagreed, **14 of them able to mislead a change**. The code was right in every single case [E7].
 
-The worst class was a derived number restated by hand. One count appeared as three different figures
-across nine files, and the true figure was a fourth - so every figure derived from it was wrong too.
+The worst class was a derived number restated by hand: one count appeared in several places with
+several different values, none of them the true one, so every figure derived from it was wrong too.
+That is why a figure here is generated from its source rather than written beside its derivation.
 
 Two conclusions, both load-bearing:
 

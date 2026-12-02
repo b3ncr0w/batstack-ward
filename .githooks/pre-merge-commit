@@ -1,0 +1,33 @@
+#!/bin/sh
+# THE ACCEPTANCE GATE. The merge is where acceptance is recorded, so this is the one place a rule
+# can refuse something on its way into the line. Nothing half-built reaches the mainline, which is
+# what makes a change of direction cost a branch rather than a release.
+#
+# Reachable only because install.sh sets merge.ff false: git runs this hook only when a merge
+# produces a commit, and a fast-forward produces none.
+#
+# Lifted for one merge with WARD_SKIP_GATE=1.
+
+[ -n "$WARD_SKIP_GATE" ] && exit 0
+
+branch=$(git symbolic-ref --short -q HEAD)
+[ "$branch" = main ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+cd "$root" || exit 0
+
+if ! node checks/run.mjs; then
+  echo >&2
+  echo "pre-merge-commit: a check refused this merge into main." >&2
+  echo "  Fix what is named above, or lift this one merge with WARD_SKIP_GATE=1." >&2
+  exit 1
+fi
+
+if ! node --test "tests/*.test.mjs" >/dev/null 2>&1; then
+  echo >&2
+  echo "pre-merge-commit: the suite fails, so this merge does not go into main." >&2
+  echo '  Run: node --test "tests/*.test.mjs"' >&2
+  exit 1
+fi
+
+exit 0

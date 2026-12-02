@@ -3,9 +3,11 @@
 Read this when: a new product or service is being created, before the first feature.
 
 A project that starts without its gates will not get them later, and retrofitting them means every
-earlier commit was green only on one machine. The evidence for this is local and unambiguous: of
-ten repositories, the gates, the commit convention, the tests and the instruction file were decided
-from scratch in each one, and the decisions do not correlate with the project's size or age.
+earlier commit was green only on one machine. The evidence is local and plain: across nine
+repositories under one account, the gates, the commit convention, the test scripts and the
+instruction file were decided separately in each, and the variation follows neither size nor age -
+the largest, at over four thousand commits, carries one workflow, and a small test repository
+carries four [E17].
 
 ## Day one, before the first feature
 
@@ -20,9 +22,11 @@ from scratch in each one, and the decisions do not correlate with the project's 
 
 ## What does not go in on day one
 
-- **An instruction file describing the architecture or the file layout.** Repository overviews in an
-  agent context file measurably do not help and raise cost. The layout is readable from the tree,
-  and a described layout drifts.
+- **An instruction file describing the architecture or the file layout.** One evaluation found such
+  files gave no significant gain in task success while raising cost, and said plainly that they do
+  not provide effective overviews; a second found the opposite for efficiency, so the question is
+  open [E6]. What is not open is that the layout is readable from the tree and a described layout
+  drifts [E7], and that an agent follows the file over the code when the two disagree [E5].
 - **A test for everything.** The first suite covers the thing that would be most expensive to get
   wrong silently, which is usually the data model, not the screens.
 - **An abstraction for the second case.** No primitive without a named caller.

@@ -1,0 +1,4 @@
+# A column limit is this repository's own convention, not a finding about the world. The check
+# cannot tell a measurement from a setting, so the settings are named here.
+docs/principles.md:Prose wraps at 100 columns
+docs/principles.md:exempt from the column limit

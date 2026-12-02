@@ -1,0 +1,9 @@
+# A banned phrase quoted as the thing being banned. The rule has to be able to name what it bans.
+skill/RULES.md:"removed to avoid"
+skill/documents.md:"removed to avoid"
+skill/RULES.md:Never "this will take a while"
+# A milestone, not a duration.
+skill/starting.md:Day one
+skill/starting.md:day one
+# The grading table has to be able to name the phrase it refuses.
+skill/evidence.md:"research shows" is not

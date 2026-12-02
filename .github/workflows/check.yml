@@ -1,0 +1,38 @@
+# Three jobs, not one: a broken rule, a failing suite and a page that no longer builds are three
+# different answers, and one red tick cannot say which. They run here rather than only in a local
+# hook because a check has to run from a place nobody had to install.
+name: check
+
+on:
+  push:
+    branches: [main, preview]
+  pull_request:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: node checks/run.mjs
+
+  suites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: node --test "tests/*.test.mjs"
+
+  builds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      # The pages are committed, so the build has to produce exactly what is in the tree. The
+      # checks compare them too; this job is here so a page that stops building at all is its own
+      # red answer rather than a failure inside the rules job.
+      - run: node site/build.mjs
+      - run: git diff --exit-code -- site/

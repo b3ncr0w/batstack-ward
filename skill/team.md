@@ -12,17 +12,24 @@ explains. Four checks in the repository are four things they cannot get wrong. E
 `keeping.md` is written for a team that does not exist yet, and that is the cheapest moment to write
 it.
 
-## What is already settled, so it does not need deciding again
+## What is settled elsewhere, and what only looks settled
 
-The projects that have ruled on agent-written code - the Linux kernel, Fedora, Debian, Apache -
-disagree about almost everything and converge on this:
+Five large projects have published positions on agent-written code, and they agree on exactly one
+thing [E14]:
 
-- **The human is the author and the certifier.** The submitter reviews, takes responsibility, and
-  signs. An agent may not sign off, because only a person can certify.
-- **The tool is disclosed, not credited.** A trailer naming the model is the convention; a
-  co-author line naming the tool is explicitly not, because a tool is not an author.
-- **Agent review is advisory and never the required human approval.** A reviewer may use AI; a
-  reviewer may not fully automate the review.
+- **The human is the author and the certifier.** The submitter reviews, takes responsibility and
+  signs. One of them states that an agent must not add the sign-off trailer at all.
+
+Everything else is contested, and the disagreement is the useful part:
+
+- **Disclosure is not settled.** One project encourages it without requiring it, one recommends a
+  provenance trailer in more than one spelling, one requires a label on the change, and two ban
+  generated code outright. There is no convention to adopt, only positions to choose between.
+- **An agent is not a party to a contributor agreement**, which is the reason it cannot hold the
+  author line - not a view about credit.
+- **Agent review is advisory where it is addressed at all.** One project allows a tool to assist a
+  review and forbids automating it wholly; one allows generated code only with a reviewer agreed in
+  advance, and stops accepting it if such changes pass half of merges in six weeks.
 
 And the team rule that follows from this practice's own axiom: **nobody merges their own agent's
 work.** The reviewer is a person who neither asked for the change nor pushed it. It is the same rule

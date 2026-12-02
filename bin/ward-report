@@ -1,0 +1,87 @@
+#!/bin/sh
+# Report something wrong with this base, from inside any project.
+#
+#   ward-report "a title naming the problem"          body on stdin
+#   ward-report "a title" "the body in one argument"
+#
+# One file per report, named by the moment it was written, so two agents reporting at once cannot
+# overwrite each other and nothing has to be locked. Writing a report never fails the work that
+# found the problem: on any error this prints where to put it instead and exits 0.
+
+set -u
+
+title=${1:-}
+if [ -z "$title" ]; then
+  echo "ward-report: a title is required - name the problem, not the fix" >&2
+  echo "usage: ward-report \"<title>\" [body]   (body also read from stdin)" >&2
+  exit 2
+fi
+
+# Resolve this script's own real path: it is reachable through skill/report, which is a symlink,
+# and through the skill directory, which is itself a symlink. Without this the inbox is looked for
+# beside the link rather than beside the repository.
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *)  self=$(dirname "$self")/$target ;;
+  esac
+done
+# -P so the physical directory is used: the skill directory is itself a symlink, and ".." from
+# inside it would otherwise land beside the link rather than beside the repository.
+root=$(cd -P "$(dirname "$self")" 2>/dev/null && cd .. && pwd) || root=
+
+if [ -z "$root" ] || [ ! -d "$root/inbox" ]; then
+  echo "ward-report: cannot find the inbox; put the report in Ward/inbox/ by hand" >&2
+  exit 0
+fi
+
+if [ "$#" -ge 2 ]; then
+  body=$2
+elif [ ! -t 0 ]; then
+  body=$(cat)
+else
+  body=
+fi
+
+slug=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//' | cut -c1-60)
+stamp=$(date -u '+%Y-%m-%dT%H-%M-%SZ')
+file="$root/inbox/$stamp-$slug.md"
+
+# Where the report came from, which is the one thing the reader cannot reconstruct later.
+where=$(pwd)
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "not a checkout")
+
+{
+  echo "# $title"
+  echo
+  echo "| | |"
+  echo "| --- | --- |"
+  echo "| where | \`$where\` |"
+  echo "| branch | \`$branch\` |"
+  echo "| written | $stamp |"
+  echo
+  if [ -n "$body" ]; then
+    printf '%s\n' "$body"
+  else
+    cat <<'SKELETON'
+## What the base says
+
+<the file and the rule, quoted>
+
+## What happened instead
+
+<what was being done, and what the rule did to it>
+
+## What would fix it
+
+<the smallest change to the base - a rule, a keeper, a wording>
+SKELETON
+  fi
+} > "$file" 2>/dev/null || {
+  echo "ward-report: could not write $file" >&2
+  exit 0
+}
+
+echo "$file"

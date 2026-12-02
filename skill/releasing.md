@@ -27,11 +27,11 @@ means it belongs in *What nothing keeps* until a deploy script refuses the wrong
 
 ## Attribution and disclosure
 
-**What is settled, and not by this project.** The projects that have ruled on agent-written code -
-the Linux kernel, Fedora, Debian, Apache - disagree about nearly everything and converge on one
-shape: the human is the author and the certifier, the tool is disclosed rather than credited, and
-an agent may not sign off, because only a person can certify. Apache states it directly: a
-co-author line naming a tool is not acceptable, because a tool is not an author.
+**What is settled elsewhere, and not by this project.** Of the five large projects with a published
+position, the only point common to all is that a human is the author and the certifier [E14].
+Disclosure is not settled anywhere: it is encouraged by one, recommended in several spellings by
+another, required as a label by a third, and two ban generated code rather than disclose it. An
+agent cannot hold the author line because it is not a party to a contributor agreement.
 
 **What this project does is the owner's call, and it is currently inconsistent.** Some repositories
 carry a hook that requires a trailer naming the model, and others carry nothing. A trailer that

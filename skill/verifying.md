@@ -2,10 +2,12 @@
 
 Read this when: the work is done and has to be shown to be done.
 
-The one thing the whole practice turns on: **generation got cheap and verification did not.** Every
-measured effect of agent-assisted work points the same way - more lines, more complexity, more
-static-analysis warnings, more time in review - while the number of commits barely moves. The
-practice does not fight that. It just refuses to let unverified work count as finished.
+The one thing the whole practice turns on: **generation got cheap and verification did not.** The
+measurements that exist point that way - more lines added, more complexity, more static-analysis
+warnings [E1], output rising far more than shipping [E9], and review skipped rather than slowed
+[E4]. None of them measures verification cost directly, and whether the work is faster at all is
+unresolved [E9]. The practice does not rest on the speed question. It refuses to let unverified
+work count as finished, which is worth doing whichever way that question lands.
 
 ## Without a check, "looks done" is all there is
 
@@ -64,5 +66,5 @@ something:
 
 ## After a rename
 
-Running the specs you know about is not the check. Grep the suite - and the documents - for the
+Running only the specs already known is not the check. Grep the suite - and the documents - for the
 **old** value: the old label, the old path, the old parameter name.

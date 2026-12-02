@@ -1,0 +1,78 @@
+# How this repository is kept
+
+Ward's own rules, in the form `skill/keeping.md` prescribes: one line for the rule, one line for
+the keeper, and *nothing* written down where that is the answer.
+
+`skill/RULES.md` is a different document and the two are not duplicates. **It says how work is
+done, and travels to every product. This file says how this one repository is, and stays here.**
+Every product carries a file like this one; only Ward carries the other.
+
+Run them all with `node checks/run.mjs`. One run is one complete answer.
+
+## The rules
+
+**A topic file is wired into three places or it is wired into none.** The file in `skill/`, a row
+in the router table, and an entry in the build order.
+Keeper: a check - `checks/router-covers-every-file.mjs`, which reads all three.
+
+**The page equals what `skill/` builds.** `site/index.html` is generated and committed, so it is a
+second copy of every rule, and a stale copy is a rule set nobody is reading.
+Keeper: a check - `checks/page-matches-skill.mjs` builds to a temporary file and compares. The
+`builds` job in CI does the same from a clean checkout.
+
+**Every rule carries its keeper, and either its status or what would hold it.** A rule kept by
+nothing says so and names the mechanism that would hold it; anything else names whether its keeper
+exists yet.
+Keeper: a check - `checks/every-rule-has-a-keeper.mjs`.
+
+**A figure about the world outside this machine carries a marker naming its entry in
+`skill/evidence.md`.** Figures are what a reader cannot check while reading.
+Keeper: a check - `checks/claims-are-sourced.mjs`, per paragraph rather than per line.
+
+**The text carries no trace of the conversation that produced it.** No prompt echo, no durations,
+no appeal to an unnamed source, no second person, no character outside printable ASCII, and the
+plain hyphen only.
+Keeper: a check - `checks/no-conversation-in-text.mjs`, with its exceptions in a file beside it.
+
+**Prose wraps at 100 columns.** A diff of a paragraph then shows the sentence that changed rather
+than the paragraph.
+Keeper: a check - `checks/lines-are-wrapped.mjs`. Table rows and single unbreakable tokens are
+exempt, because neither can be wrapped.
+
+**A commit subject carries the convention** `<type>/<area>: <the claim, as a sentence>`.
+Keeper: a gate - `.githooks/commit-msg`, linked into the clone by `install.sh`. Liftable for one
+commit with `WARD_SKIP_SUBJECT=1`.
+
+**Nothing enters `main` that the checks or the suite refuse.**
+Keeper: a gate - `.githooks/pre-merge-commit`. It is reachable only because `install.sh` sets
+`merge.ff false`: git runs the hook only when a merge produces a commit. Liftable for one merge
+with `WARD_SKIP_GATE=1`.
+
+**The markdown converter is asserted, not assumed.** A converter that silently mis-renders produces
+a page that looks finished and says something else than the source.
+Keeper: a test - `tests/`, named after the claims they assert rather than the unit they touch.
+
+**A report in `inbox/` is a queue entry, not a record.** It is deleted when it becomes a change, a
+rule, or a declined decision with its reason written in.
+Keeper: nothing.
+
+## What nothing keeps
+
+### Where it could bite
+
+| Nothing checks that... | Where it rests today |
+| --- | --- |
+| the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
+| the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
+| a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
+| the rules with no keeper are shrinking | seventeen of the twenty-four rules in `skill/RULES.md` are kept by nothing, and nothing counts them over time |
+| `skill/evidence.md` still says what its sources say | a source is superseded without the file knowing, and one entry here was already stale once before it was checked |
+
+### Loose ends
+
+| Nothing checks that... | Where it rests today |
+| --- | --- |
+| the base is read at the moment it applies | it is delivered as a skill, so it loads by description match; nothing records whether the right file was opened, and a delivery mechanism fails silently |
+| a rule specific to one product stays out of `skill/RULES.md` | a general rule and a product-specific one look identical in the file; only the writer knows which it is |
+| the library stays in step with the base | `library/` restates ideas the base applies, in two languages, and nothing compares them |
+| the two languages of the library agree | they are written side by side and will drift apart |

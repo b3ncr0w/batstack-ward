@@ -1,0 +1,6 @@
+# A path the base prescribes for a product repository, quoted as the convention rather than as a
+# file in this one. Ward carries its own at docs/principles.md; these lines name the convention.
+skill/starting.md:a project that starts
+# A test file in another repository, named as the worked example of the naming convention. The
+# check looks only inside this repository, which is where the file is not.
+skill/starting.md:a-day-is-read-against-the-plan-that-stood

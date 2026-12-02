@@ -20,6 +20,29 @@ and every rule in this knowledge base names one.
 A rule with no keeper is not a weaker rule. It is a rule that depends on whoever is typing, and it
 must be written down as such rather than believed.
 
+## Where this base and the code disagree, the code wins
+
+This is the first thing to read and it overrides everything after it. A file here that has gone out
+of date is not a tie: the code is what runs.
+
+It is stated because the opposite is the measured default. Given a conflict between an instruction
+file and the live code, and no statement of precedence, an agent followed the stale file in about
+nine runs out of ten - and noticing the conflict did not change that. One sentence of precedence
+reversed it [E5]. On this machine the same thing shows from the other side: 46 places where
+documents and code disagreed, and the code was right in every one [E7].
+
+So a disagreement is **reported and the base corrected**, never resolved in the base's favour. The
+report is one command, from wherever the problem was found:
+
+```
+~/.claude/skills/product/report "a title naming the problem"
+```
+
+It writes a file into this repository's `inbox/` and prints the path. It never fails the work that
+found the problem: where the inbox cannot be written to, it says where to put the report by hand
+and exits without an error. A rule that got in the way is worth a report even when the work went
+fine - that is the only way this base finds out it is wrong.
+
 ## The division of labour
 
 Three parties, and the middle one is the point: a mechanism is a party to the work, not a tool
@@ -76,6 +99,8 @@ at the fix. It is finished when the thing that would have caught it exists.
 | a rule was found, or an unkept one has to be recorded | `keeping.md` |
 | it is going out | `releasing.md` |
 | a document, a README or a comment is being written | `documents.md` |
+| the direction changed, or a new ask arrived mid-task | `direction.md` |
+| a figure or a finding has to be checked, or a new one written down | `evidence.md` |
 | a tool answered something that cannot be right | `traps.md` |
 | a second person is joining | `team.md` |
 | a step might go to a cheaper model | the `delegate` skill |
@@ -83,8 +108,11 @@ at the fix. It is finished when the thing that would have caught it exists.
 ## What this practice does not record
 
 **No per-task record.** Nothing is written about why *this* piece of work went the way it did -
-no intent file, no session log, no decision diary. That was tried, at scale, and ruled out: the
-cost per task exceeded the return.
+no intent file, no session log, no decision diary. A record earns its cost only where it is read
+back, and the cost of a per-task record is paid on every task while the reading is occasional at
+best; worse, it falls on the acts that need to stay cheap - starting something, and changing
+direction. It is a settled decision here, not an open question. `direction.md` says what is done
+instead when the direction moves.
 
 What is given up by that, stated once so it is not rediscovered as a surprise: the reasoning behind
 an individual change is recoverable only from its diff and its commit message, and nothing records
