@@ -336,6 +336,22 @@ decision whose undoing costs far more than its making. A decision that is replac
 or deleted: the new entry names it in `replaces` and the old one stays readable, because the reason
 it was taken is the reason it will be proposed again.
 
+## What a word means here
+
+What a term means in this product. The same id sequence as above, in a part of its own because a
+glossary is read as a list and a decision is read once, when the work standing on it is done.
+
+```
+- id: D2
+  word: <the term>
+  means: <what it means in this product, and what it does not>
+  why: <optional - a definition is usually its own reason>
+  replaces: <the id whose meaning this supersedes, if any>
+```
+
+A word appears here once. A term that means two things in one product is the most expensive kind
+of drift there is, and nothing checks for it.
+
 The format is one file's worth of convention and it lives in skill/deciding.md, not here.
 WARD
 

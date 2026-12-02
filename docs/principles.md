@@ -69,8 +69,8 @@ parents; on a single-parent commit it makes the log read as though the gate had 
 Keeper: a gate - `.githooks/commit-msg` refuses that type when no merge is in progress.
 
 **What the owner settles about the product is in `docs/decisions.md`**, in the format
-`skill/deciding.md` prescribes. This file is how the repository is kept; that one is how the product
-is.
+`skill/deciding.md` prescribes, with what a word means here as a part of its own. This file is how
+the repository is kept; that one is how the product is.
 Keeper: nothing. Nothing can see a decision that was never written down.
 
 **The markdown converter is asserted, not assumed.** A converter that silently mis-renders produces
@@ -100,6 +100,7 @@ Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 | Nothing checks that... | Where it rests today |
 | --- | --- |
 | a decision was written down when it was made | `docs/decisions.md` exists and nothing refuses work that stands on an unwritten decision; back-filling it later dates it wrong and reasons it backwards |
+| a word means one thing | the glossary part of `docs/decisions.md` is written by hand, and a term entered twice with two meanings reads as two decisions; a check over the `word:` lines would hold it, and is not worth writing until the list is long enough to hide one |
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
