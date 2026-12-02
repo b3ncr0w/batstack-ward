@@ -1,0 +1,3 @@
+# The skill description is one line by the format's own requirement: it is YAML front matter read
+# by the agent harness, and a line break inside it changes its meaning.
+skill/SKILL.md:description: How products are built here

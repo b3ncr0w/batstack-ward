@@ -53,9 +53,9 @@ One entry per settled thing. Four fields and no more:
 
 **A reversal is written as a reversal.** The old entry stays and the new one points at it with
 `replaces`. It is never an edit to the old text - a decision log that can be edited silently is a
-decision log nobody can trust, and the reversals are the most informative part of it. Over four
-months, 28 of 171 decisions were reversals, and some of them reversed the same thing more than
-once.
+decision log nobody can trust, and the reversals are the most informative part of it. In one
+project's record, 28 of 171 settled decisions replaced an earlier one, and 7 of those replacements
+were themselves later replaced [E16].
 
 **Before reversing one, say what it cost.** Not as an apology - as the thing the owner needs to
 decide with.

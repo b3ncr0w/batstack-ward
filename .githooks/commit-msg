@@ -1,0 +1,52 @@
+#!/bin/sh
+# THE SUBJECT CONVENTION. A log with a convention is searchable; one without it is prose, and the
+# convention cannot be applied to commits that already exist - which is why this is installed on
+# day one rather than when the log gets long.
+#
+#   <type>/<area>: <the claim, as a sentence>
+#
+# The claim is the same sentence that names the branch and the test, carried unchanged.
+# Lifted for one commit with WARD_SKIP_SUBJECT=1.
+
+[ -n "$WARD_SKIP_SUBJECT" ] && exit 0
+
+# A message git wrote itself - a merge, a cherry-pick, a revert, a fixup - is not authored prose.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 \
+   || git rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+   || git rev-parse -q --verify REVERT_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+
+subject=$(grep -vE '^[[:space:]]*#' "$1" | sed '/./,$!d' | head -1)
+
+case "$subject" in
+  "fixup!"*|"squash!"*|"Revert "*|"Merge "*) exit 0 ;;
+esac
+
+fail() {
+  echo >&2
+  echo "commit-msg: the subject does not carry the convention" >&2
+  echo >&2
+  echo "  got:      $subject" >&2
+  echo "  expected: <type>/<area>: <the claim, as a sentence>" >&2
+  echo >&2
+  echo "  type      feat fix chore docs check test merge" >&2
+  echo "  area      one lowercase word - the part of the repository it lands in" >&2
+  echo "  claim     what is true after this commit, lowercase, no full stop, under 72 columns" >&2
+  echo >&2
+  echo "  example:  check/rules: a rule with no keeper line stops the commit" >&2
+  echo >&2
+  echo "  $1" >&2
+  echo "  Lift this for one commit with WARD_SKIP_SUBJECT=1." >&2
+  exit 1
+}
+
+echo "$subject" | grep -qE '^(feat|fix|chore|docs|check|test|merge)/[a-z0-9-]+: .+' \
+  || fail "The type, the area or the colon is missing."
+
+claim=${subject#*: }
+echo "$claim" | grep -qE '^[A-Z]' && fail "The claim starts with a capital; it is a sentence inside the subject, not a title."
+case "$claim" in *.) fail "The claim ends with a full stop; the subject is not a sentence on its own." ;; esac
+[ "${#subject}" -gt 72 ] && fail "The subject is ${#subject} columns; the limit is 72."
+
+exit 0

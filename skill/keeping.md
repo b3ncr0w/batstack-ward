@@ -17,7 +17,7 @@ the rule, and "nothing" is an allowed answer that must be written down.
 | **the owner** | judgement | does not scale - spend it only where the others cannot reach |
 | **nothing** | habit | allowed, but it goes in the list below |
 
-**Prefer the code to a check.** A check compares two copies and tells you when they disagree.
+**Prefer the code to a check.** A check compares two copies and reports when they disagree.
 One definition that both sides read has no second copy, so there is nothing to compare. Where a
 rule can be turned into a shared definition, that is the better fix.
 
