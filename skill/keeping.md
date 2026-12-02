@@ -1,0 +1,64 @@
+# Keepers
+
+Read this when: a rule was found, a correction was given twice, or an unkept rule has to be
+recorded.
+
+A keeper is the thing that refuses a breach. Every rule has exactly one, named on the same line as
+the rule, and "nothing" is an allowed answer that must be written down.
+
+## The six kinds, strongest first
+
+| Keeper | What it is | Why it ranks here |
+| --- | --- | --- |
+| **the code** | one definition both sides read | nothing has to run, and there is no second copy to drift |
+| **a gate** | a hook or deploy script that refuses the act | the act cannot happen, so no attention is spent |
+| **a check** | a script at every commit, exceptions in a file beside it | runs unattended, and the exception list is reviewable |
+| **a test** | the behaviour asserted where it is decided | catches a change of meaning, not only of shape |
+| **the owner** | judgement | does not scale - spend it only where the others cannot reach |
+| **nothing** | habit | allowed, but it goes in the list below |
+
+**Prefer the code to a check.** A check compares two copies and tells you when they disagree.
+One definition that both sides read has no second copy, so there is nothing to compare. Where a
+rule can be turned into a shared definition, that is the better fix.
+
+## Writing a rule down
+
+One line for the rule, one line for the keeper:
+
+```
+**A lighter week is hatched, wherever it is said.** A deload is drawn with the hatch and never
+with a colour of its own.
+Keeper: the code - `--hatch-deload` and `--hatch-quiet` are the only two tokens that say it.
+```
+
+The reason goes on the same line as the rule. There is no separate record of why a rule exists -
+if the reason will not fit beside the rule, the rule is not understood well enough to write.
+
+## Adding a check
+
+A check earns its place by refusing something that was actually breached, not something that could
+be. Three requirements:
+
+1. **It runs at every commit**, from a place nobody had to install - the CI, not only a local hook.
+2. **Its exceptions live in a file beside it**, one entry per line. An exception that is remembered
+   is not an exception, it is a hole.
+3. **It names every problem it found**, not the first. Chain the pieces and OR the exit codes, so
+   one run is one complete answer.
+
+## What nothing keeps
+
+Every project carries a section with this name, and it is the most useful section in the document.
+Two tables:
+
+- **Where it could bite** - an unkept rule whose breach would cause a defect, with the exact place
+  it currently rests on habit.
+- **Loose ends** - an unkept rule whose breach would be untidy rather than harmful.
+
+Write the place, not the worry: "there is no `test:*` script for the admin site or the landing page"
+rather than "test coverage is uneven". A list written as worries is a list nobody acts on.
+
+## Retiring a keeper
+
+Every rule, hook and check carries a review date. On review the question is not "is this still
+true" but **"is this still needed"** - a mechanism built for a weakness that no longer exists is a
+cost with no return. Deleting one is a normal event and needs no justification beyond that.

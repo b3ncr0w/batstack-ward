@@ -1,0 +1,92 @@
+---
+name: product
+description: How products are built here - what is the owner's to decide and what is the agent's to do, the working loop, what counts as proof, and the rule that every rule names the thing that enforces it. Read at the start of any piece of work that changes a product (a feature, a fix, a refactor, a release, a new project), and before proposing a convention, a process or a check. Not for answering a question about existing code.
+---
+
+# How products are built here
+
+*Ward, a BatStack product. One knowledge base, read by a person and by an agent from the same
+files. A ward is the act of guarding and the thing placed under guard.*
+
+## The axiom
+
+**Everything the agent produces is a proposal. It becomes work when something that is not the
+agent has declined to reject it.**
+
+Not because the agent is unreliable. Because the generator may not also be the judge - the same
+reason nobody merges their own review. The thing that declines to reject is called a **keeper**,
+and every rule in this knowledge base names one.
+
+A rule with no keeper is not a weaker rule. It is a rule that depends on whoever is typing, and it
+must be written down as such rather than believed.
+
+## The division of labour
+
+Three parties, and the middle one is the point: a mechanism is a party to the work, not a tool
+either of the other two uses.
+
+**The owner's, irreducibly** - nothing here can be delegated, checked or inferred:
+
+- what is in scope and what is out
+- the shape of a change, where a change has a shape
+- what a word means in this product
+- the verdict on anything rendered, felt or read by a person
+- whether something counts as done
+- whether it goes out
+
+**The mechanism's** - nobody's judgement, every time, with no attention spent:
+
+- refusing a breach of a rule that has a check
+- refusing a commit, a merge or a deploy that has not met its condition
+- recomputing a derived number rather than trusting a written one
+- refusing the call a tool gets wrong
+
+**The agent's** - everything else, which is most of the work:
+
+- reading, finding, enumerating, measuring
+- writing the change
+- **writing the keeper for the rule the change revealed**
+- writing the test that asserts the claim
+- producing the evidence that the checks passed, as output rather than as a report
+- writing the reversal when a decision changes, and the divergence when the documents stop
+  matching the code
+
+The third bullet is what makes the practice compound instead of accumulate. A fix is not finished
+at the fix. It is finished when the thing that would have caught it exists.
+
+## Three standing constraints
+
+1. **A correction that recurs moves from a rule to a keeper.** A rule costs attention in every
+   session, forever, and decays as the list grows. A keeper costs its construction once.
+2. **The always-loaded layer stays small, and some of it expires.** Every rule and hook is a bet on
+   a current weakness. Deleting one because it is no longer needed is a normal event.
+3. **The owner's review capacity is the only input that cannot be increased.** Nothing a check could
+   refuse is allowed to reach it, and work in flight is capped rather than grown.
+
+## Where to read next
+
+| Situation | File |
+| --- | --- |
+| the standing rules, one line each | `RULES.md` |
+| a new product, before the first feature | `starting.md` |
+| something about the product has to be settled | `deciding.md` |
+| the change has a shape and the shape is not settled | `designing.md` |
+| the work is understood and is about to start | `building.md` |
+| the work is done and has to be shown to be done | `verifying.md` |
+| a rule was found, or an unkept one has to be recorded | `keeping.md` |
+| it is going out | `releasing.md` |
+| a document, a README or a comment is being written | `documents.md` |
+| a tool answered something that cannot be right | `traps.md` |
+| a second person is joining | `team.md` |
+| a step might go to a cheaper model | the `delegate` skill |
+
+## What this practice does not record
+
+**No per-task record.** Nothing is written about why *this* piece of work went the way it did -
+no intent file, no session log, no decision diary. That was tried, at scale, and ruled out: the
+cost per task exceeded the return.
+
+What is given up by that, stated once so it is not rediscovered as a surprise: the reasoning behind
+an individual change is recoverable only from its diff and its commit message, and nothing records
+whose idea it was. The four places a *why* does survive are in `deciding.md`, and all four ride on
+artifacts the code needs anyway.

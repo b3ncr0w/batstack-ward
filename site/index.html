@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ward - how products are built here</title>
+<meta name="color-scheme" content="light dark">
+<style>
+/* Ward - BatStack palette, taken from the family site's own tokens
+   (Website/batstack/app/globals.css): text #000/#eee, secondary #666/#888, neutrals 100-500,
+   accent #00AAFF, selection #a3e0ff/#004e75.
+
+   Two values are derived rather than taken, because the family palette has no token for them:
+   --faint, a third text tone for file labels and footnotes, and --link, the accent darkened for
+   light mode. #00AAFF on #f5f5f5 is about 2.7:1 and fails AA for body text, so the accent keeps
+   its brand value for the mark, hover and rules, and links use #0077b3 (about 4.9:1) instead. */
+
+:root {
+  --fg: #000;
+  --dim: #666;
+  --faint: #8a8a8a;
+
+  --bg: #f5f5f5;        /* neutral-150 */
+  --panel: #fff;        /* neutral-100 */
+  --rule: #ddd;         /* neutral-300 */
+  --code-bg: #eee;      /* neutral-200 */
+
+  --accent: #00aaff;
+  --link: #0077b3;
+
+  --measure: 40rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #eee;
+    --dim: #888;
+    --faint: #6a6a6a;
+    --bg: #0b0b0b;
+    --panel: #000;
+    --rule: #222;
+    --code-bg: #111;
+    --link: #00aaff;
+  }
+}
+
+::selection { background: #a3e0ff; color: #000 }
+@media (prefers-color-scheme: dark) { ::selection { background: #004e75; color: #eee } }
+
+* { box-sizing: border-box }
+
+html { scroll-behavior: smooth; scrollbar-color: var(--rule) var(--bg) }
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 17.5rem 1fr;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.62 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- nav ---------- */
+
+nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 2rem 1.25rem 2rem 1.75rem;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.brand { display: flex; align-items: center; gap: 0.65rem; margin: 0 0 1rem }
+.brand svg { width: 2.1rem; height: 2.1rem; flex: none; color: var(--fg) }
+.brand .names { display: flex; flex-direction: column; line-height: 1.2 }
+.brand .n { font-size: 1.12rem; font-weight: 680; letter-spacing: -0.015em }
+.brand .f {
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+nav .sub { margin: 0 0 1.6rem; color: var(--dim); font-size: 0.78rem }
+
+nav ol, nav ul { margin: 0; padding: 0; list-style: none }
+nav > ol > li { margin-bottom: 0.9rem }
+
+nav a { color: var(--dim); text-decoration: none; display: block; padding: 0.1rem 0 }
+nav a:hover { color: var(--accent) }
+nav a.file { color: var(--fg); font-weight: 600; font-size: 0.86rem }
+nav ul a { padding-left: 0.85rem; border-left: 1px solid var(--rule); font-size: 0.79rem }
+nav ul a:hover { border-left-color: var(--accent) }
+
+nav .foot {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 0.74rem;
+}
+
+/* ---------- content ---------- */
+
+main { padding: 3.5rem 3rem 8rem; min-width: 0 }
+
+section {
+  max-width: var(--measure);
+  padding-bottom: 3.5rem;
+  margin-bottom: 3.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+section:last-child { border-bottom: 0 }
+
+.src {
+  margin: 0 0 0.4rem;
+  font: 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+
+h1, h2, h3 { line-height: 1.22; letter-spacing: -0.012em; scroll-margin-top: 1.5rem }
+h1 { margin: 0 0 1.4rem; font-size: 1.95rem; font-weight: 680 }
+h2 { margin: 2.6rem 0 0.9rem; padding-top: 0.2rem; font-size: 1.22rem; font-weight: 650 }
+h3 { margin: 1.9rem 0 0.6rem; font-size: 1rem; font-weight: 650; color: var(--dim) }
+
+p { margin: 0 0 1.05rem }
+strong { font-weight: 650 }
+em { color: var(--dim) }
+a { color: var(--link) }
+hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--rule) }
+
+ul, ol { margin: 0 0 1.1rem; padding-left: 1.3rem }
+li { margin-bottom: 0.4rem }
+li::marker { color: var(--faint) }
+
+code {
+  font: 0.86em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--code-bg);
+  padding: 0.1em 0.34em;
+  border-radius: 3px;
+}
+
+pre {
+  margin: 0 0 1.2rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--code-bg);
+  border-radius: 5px;
+  overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: 0.82rem; line-height: 1.55 }
+
+blockquote {
+  margin: 0 0 1.1rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--accent);
+  color: var(--dim);
+}
+
+/* ---------- tables ---------- */
+
+table {
+  width: 100%;
+  margin: 0 0 1.4rem;
+  border-collapse: collapse;
+  font-size: 0.89rem;
+  line-height: 1.5;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.8rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+th {
+  padding-bottom: 0.4rem;
+  border-bottom-color: var(--fg);
+  color: var(--faint);
+  font-weight: 650;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+tbody tr:last-child td { border-bottom: 0 }
+td:first-child { padding-right: 1.1rem }
+
+/* ---------- narrow ---------- */
+
+@media (max-width: 62rem) {
+  body { grid-template-columns: 1fr }
+  nav {
+    position: static;
+    height: auto;
+    padding: 1.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  nav > ol > li > ul { display: none }
+  main { padding: 2rem 1.5rem 5rem }
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M392.5 99.1635C420 154 465.917 193.495 495.5 202.5C477.167 208.504 425.5 205.606 392.5 196C379.583 206.506 366.5 233.381 366.5 264C357.333 250.492 321.585 242.296 302.5 260.5C283.415 278.704 263.326 321.979 249.826 379.014C236.326 321.979 216.085 278.704 197 260.5C177.915 242.296 142.167 250.492 133 264C133 233.381 119.917 206.506 107 196C74 205.606 22.3333 208.504 4 202.5C33.5833 193.495 79.5 154 107 99.1635C132 150.664 203.5 159.604 210 153C218.125 144.745 193.375 135.288 201.5 73C210.458 81.5052 226.82 84.7547 233.82 99.1635C237.57 98.413 240.026 96.8033 249.826 96.8033C259.626 96.8033 261.93 98.413 265.68 99.1635C272.68 84.7547 289.042 81.5052 298 73C306.125 135.288 281.375 144.745 289.5 153C296 159.604 367.5 150.664 392.5 99.1635Z" fill="currentColor"/>
+<mask id="bs-mark-mask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="2" y="207" width="497" height="263">
+<path d="M395 207.5C428 217.106 480.167 219.504 498.5 213.5V467L2 469.5V213.5C20.3333 219.504 71 217.106 104 207.5C116.917 218.006 126.5 252.881 126.5 283.5C135.667 269.992 170.415 250.296 189.5 268.5C208.585 286.704 236 349.465 249.5 406.5C263 349.465 289.915 286.704 309 268.5C328.085 250.296 365.333 269.992 374.5 283.5C374.5 252.881 382.083 218.006 395 207.5Z" fill="black"/>
+</mask>
+<g mask="url(#bs-mark-mask)">
+<path d="M392.529 313.402C396.335 311.087 398.619 310.315 399 308V347C398.619 350.859 396.948 351.299 392 354C392 354 267.5 421.5 263 424C258.5 426.5 256 428 250 428C244 428 241.5 426.5 237 424C232.5 421.5 108 354 108 354C103.052 351.299 101.381 350.859 101 347V308C101.381 310.315 103.665 311.087 107.471 313.402C107.471 313.402 231.5 383 237 386C242.5 389 243 390 250 390C257 390 257.5 389 263 386C268.5 383 392.529 313.402 392.529 313.402Z" fill="currentColor" fill-opacity="0.3"/>
+<path d="M392.529 253.402C396.335 251.087 398.619 250.315 399 248V287C398.619 290.859 396.948 291.299 392 294C392 294 267.5 361.5 263 364C258.5 366.5 256 368 250 368C244 368 241.5 366.5 237 364C232.5 361.5 108 294 108 294C103.052 291.299 101.381 290.859 101 287V248C101.381 250.315 103.665 251.087 107.471 253.402C107.471 253.402 231.5 323 237 326C242.5 329 243 330 250 330C257 330 257.5 329 263 326C268.5 323 392.529 253.402 392.529 253.402Z" fill="currentColor" fill-opacity="0.3"/>
+<path d="M392.529 193.402C396.335 191.087 398.619 190.315 399 188V227C398.619 230.859 396.948 231.299 392 234C392 234 267.5 301.5 263 304C258.5 306.5 256 308 250 308C244 308 241.5 306.5 237 304C232.5 301.5 108 234 108 234C103.052 231.299 101.381 230.859 101 227V188C101.381 190.315 103.665 191.087 107.471 193.402C107.471 193.402 231.5 263 237 266C242.5 269 243 270 250 270C257 270 257.5 269 263 266C268.5 263 392.529 193.402 392.529 193.402Z" fill="currentColor" fill-opacity="0.3"/>
+</g>
+</svg>
+    <span class="names"><span class="n">Ward</span><span class="f">BatStack</span></span>
+  </div>
+  <p class="sub">How products are built here. Every rule names the thing that enforces it.</p>
+  <ol>
+      <li><a class="file" href="#skill">How products are built here</a>
+        <ul><li><a href="#skill--the-axiom">The axiom</a></li><li><a href="#skill--the-division-of-labour">The division of labour</a></li><li><a href="#skill--three-standing-constraints">Three standing constraints</a></li><li><a href="#skill--where-to-read-next">Where to read next</a></li><li><a href="#skill--what-this-practice-does-not-record">What this practice does not record</a></li></ul>
+      </li>
+      <li><a class="file" href="#rules">The standing rules</a>
+        <ul><li><a href="#rules--not-a-rule">Not a rule</a></li></ul>
+      </li>
+      <li><a class="file" href="#starting">Starting a product</a>
+        <ul><li><a href="#starting--day-one-before-the-first-feature">Day one, before the first feature</a></li><li><a href="#starting--what-does-not-go-in-on-day-one">What does not go in on day one</a></li><li><a href="#starting--what-the-instruction-file-holds">What the instruction file holds</a></li><li><a href="#starting--naming">Naming</a></li></ul>
+      </li>
+      <li><a class="file" href="#deciding">Deciding, and where the why lives</a>
+        <ul><li><a href="#deciding--two-kinds-of-question-and-only-one-of-them-is-a-decision">Two kinds of question, and only one of them is a decision</a></li><li><a href="#deciding--putting-a-decision-to-the-owner">Putting a decision to the owner</a></li><li><a href="#deciding--where-the-why-lives">Where the why lives</a></li><li><a href="#deciding--the-decisions-file">The decisions file</a></li><li><a href="#deciding--what-a-word-means">What a word means</a></li></ul>
+      </li>
+      <li><a class="file" href="#designing">Designing</a>
+        <ul><li><a href="#designing--the-order">The order</a></li><li><a href="#designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</a></li><li><a href="#designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</a></li><li><a href="#designing--what-does-not-get-designed">What does not get designed</a></li></ul>
+      </li>
+      <li><a class="file" href="#building">The loop</a>
+        <ul><li><a href="#building--progress">Progress</a></li><li><a href="#building--commits">Commits</a></li></ul>
+      </li>
+      <li><a class="file" href="#verifying">Verifying</a>
+        <ul><li><a href="#verifying--without-a-check-looks-done-is-all-there-is">Without a check, "looks done" is all there is</a></li><li><a href="#verifying--the-agent-does-not-judge-its-own-work">The agent does not judge its own work</a></li><li><a href="#verifying--the-test-that-guards-a-fix">The test that guards a fix</a></li><li><a href="#verifying--a-defect-report-is-a-fact">A defect report is a fact</a></li><li><a href="#verifying--when-the-suite-runs">When the suite runs</a></li><li><a href="#verifying--after-a-rename">After a rename</a></li></ul>
+      </li>
+      <li><a class="file" href="#keeping">Keepers</a>
+        <ul><li><a href="#keeping--the-six-kinds-strongest-first">The six kinds, strongest first</a></li><li><a href="#keeping--writing-a-rule-down">Writing a rule down</a></li><li><a href="#keeping--adding-a-check">Adding a check</a></li><li><a href="#keeping--what-nothing-keeps">What nothing keeps</a></li><li><a href="#keeping--retiring-a-keeper">Retiring a keeper</a></li></ul>
+      </li>
+      <li><a class="file" href="#releasing">Releasing</a>
+        <ul><li><a href="#releasing--release-is-an-act-that-needs-a-yes-and-the-yes-is-enforced">Release is an act that needs a yes, and the yes is enforced</a></li><li><a href="#releasing--what-stops-a-release">What stops a release</a></li><li><a href="#releasing--order">Order</a></li><li><a href="#releasing--attribution-and-disclosure">Attribution and disclosure</a></li><li><a href="#releasing--after-it-is-out">After it is out</a></li></ul>
+      </li>
+      <li><a class="file" href="#documents">Documents</a>
+        <ul><li><a href="#documents--what-a-repository-s-documents-are">What a repository's documents are</a></li><li><a href="#documents--drift-is-the-default-and-it-is-measurable">Drift is the default, and it is measurable</a></li><li><a href="#documents--a-comment">A comment</a></li><li><a href="#documents--the-divergence-list">The divergence list</a></li></ul>
+      </li>
+      <li><a class="file" href="#traps">Tools that lie</a>
+        <ul><li><a href="#traps--the-pattern">The pattern</a></li><li><a href="#traps--the-ones-that-have-bitten">The ones that have bitten</a></li><li><a href="#traps--when-a-tool-s-answer-contradicts-a-measurement">When a tool's answer contradicts a measurement</a></li></ul>
+      </li>
+      <li><a class="file" href="#team">When a second person joins</a>
+        <ul><li><a href="#team--the-single-argument-for-every-keeper-in-this-practice">The single argument for every keeper in this practice</a></li><li><a href="#team--what-is-already-settled-so-it-does-not-need-deciding-again">What is already settled, so it does not need deciding again</a></li><li><a href="#team--what-breaks-first-and-the-mitigation">What breaks first, and the mitigation</a></li><li><a href="#team--two-things-to-decide-before-the-first-hire-not-after">Two things to decide before the first hire, not after</a></li></ul>
+      </li>
+  </ol>
+  <p class="foot">12 files &middot; generated from <code>skill/</code></p>
+</nav>
+<main>
+
+    <section id="sec-skill">
+      <p class="src">skill/SKILL.md</p>
+<h1 id="skill">How products are built here</h1>
+<p><em>Ward, a BatStack product. One knowledge base, read by a person and by an agent from the same files. A ward is the act of guarding and the thing placed under guard.</em></p>
+<h2 id="skill--the-axiom">The axiom</h2>
+<p><strong>Everything the agent produces is a proposal. It becomes work when something that is not the agent has declined to reject it.</strong></p>
+<p>Not because the agent is unreliable. Because the generator may not also be the judge - the same reason nobody merges their own review. The thing that declines to reject is called a <strong>keeper</strong>, and every rule in this knowledge base names one.</p>
+<p>A rule with no keeper is not a weaker rule. It is a rule that depends on whoever is typing, and it must be written down as such rather than believed.</p>
+<h2 id="skill--the-division-of-labour">The division of labour</h2>
+<p>Three parties, and the middle one is the point: a mechanism is a party to the work, not a tool either of the other two uses.</p>
+<p><strong>The owner's, irreducibly</strong> - nothing here can be delegated, checked or inferred:</p>
+<ul><li>what is in scope and what is out</li><li>the shape of a change, where a change has a shape</li><li>what a word means in this product</li><li>the verdict on anything rendered, felt or read by a person</li><li>whether something counts as done</li><li>whether it goes out</li></ul>
+<p><strong>The mechanism's</strong> - nobody's judgement, every time, with no attention spent:</p>
+<ul><li>refusing a breach of a rule that has a check</li><li>refusing a commit, a merge or a deploy that has not met its condition</li><li>recomputing a derived number rather than trusting a written one</li><li>refusing the call a tool gets wrong</li></ul>
+<p><strong>The agent's</strong> - everything else, which is most of the work:</p>
+<ul><li>reading, finding, enumerating, measuring</li><li>writing the change</li><li><strong>writing the keeper for the rule the change revealed</strong></li><li>writing the test that asserts the claim</li><li>producing the evidence that the checks passed, as output rather than as a report</li><li>writing the reversal when a decision changes, and the divergence when the documents stop matching the code</li></ul>
+<p>The third bullet is what makes the practice compound instead of accumulate. A fix is not finished at the fix. It is finished when the thing that would have caught it exists.</p>
+<h2 id="skill--three-standing-constraints">Three standing constraints</h2>
+<ol><li><strong>A correction that recurs moves from a rule to a keeper.</strong> A rule costs attention in every session, forever, and decays as the list grows. A keeper costs its construction once.</li><li><strong>The always-loaded layer stays small, and some of it expires.</strong> Every rule and hook is a bet on a current weakness. Deleting one because it is no longer needed is a normal event.</li><li><strong>The owner's review capacity is the only input that cannot be increased.</strong> Nothing a check could refuse is allowed to reach it, and work in flight is capped rather than grown.</li></ol>
+<h2 id="skill--where-to-read-next">Where to read next</h2>
+<table><thead><tr><th>Situation</th><th>File</th></tr></thead><tbody><tr><td>the standing rules, one line each</td><td><code>RULES.md</code></td></tr><tr><td>a new product, before the first feature</td><td><code>starting.md</code></td></tr><tr><td>something about the product has to be settled</td><td><code>deciding.md</code></td></tr><tr><td>the change has a shape and the shape is not settled</td><td><code>designing.md</code></td></tr><tr><td>the work is understood and is about to start</td><td><code>building.md</code></td></tr><tr><td>the work is done and has to be shown to be done</td><td><code>verifying.md</code></td></tr><tr><td>a rule was found, or an unkept one has to be recorded</td><td><code>keeping.md</code></td></tr><tr><td>it is going out</td><td><code>releasing.md</code></td></tr><tr><td>a document, a README or a comment is being written</td><td><code>documents.md</code></td></tr><tr><td>a tool answered something that cannot be right</td><td><code>traps.md</code></td></tr><tr><td>a second person is joining</td><td><code>team.md</code></td></tr><tr><td>a step might go to a cheaper model</td><td>the <code>delegate</code> skill</td></tr></tbody></table>
+<h2 id="skill--what-this-practice-does-not-record">What this practice does not record</h2>
+<p><strong>No per-task record.</strong> Nothing is written about why <em>this</em> piece of work went the way it did - no intent file, no session log, no decision diary. That was tried, at scale, and ruled out: the cost per task exceeded the return.</p>
+<p>What is given up by that, stated once so it is not rediscovered as a surprise: the reasoning behind an individual change is recoverable only from its diff and its commit message, and nothing records whose idea it was. The four places a <em>why</em> does survive are in <code>deciding.md</code>, and all four ride on artifacts the code needs anyway.</p>
+    </section>
+
+    <section id="sec-rules">
+      <p class="src">skill/RULES.md</p>
+<h1 id="rules">The standing rules</h1>
+<p>Read this when: starting any piece of work, or when unsure whether something is a rule here.</p>
+<p>Eleven rules. Each one exists because the same correction was given more than once, so each is a cost already paid. Each carries the keeper that holds it, and whether that keeper exists yet - an unkept rule is still a rule, it is just one that depends on whoever is typing.</p>
+<p><strong>R1 - A claim needs a source read this session.</strong> No function name, flag, field, count, error code or behaviour stated from memory. A statement about what other code does carries the <code>path:line</code> it was read at, or it is cut. When something cannot be verified, it is marked unverified rather than presented as fact. <em>Keeper: a check</em> - a lint for comments asserting another module's behaviour with no citation. <em>Status: partial. Exists for README tables in one repository.</em></p>
+<p><strong>R2 - A derived number carries its derivation, beside it.</strong> A total, a share, a multiplier or a count is written next to the named items it comes from, or it is not written. A figure that cannot be re-summed is fabricated. <em>Keeper: a check</em> that recomputes the figure from its source. <em>Status: partial.</em></p>
+<p><strong>R3 - A defect report is a fact.</strong> When the owner says something is wrong, it is wrong. The first act is reading the code that produces it - never a measurement, never a screenshot, never an explanation that it is perception. A measurement that contradicts the report is measuring the wrong thing. A repeated report means the cause is still unfound, so the next step goes one level deeper, not sideways. <em>Keeper: the agent's posture, and nothing else.</em> Not mechanisable and should not be. <em>Status: kept by habit, deliberately.</em></p>
+<p><strong>R4 - The fix goes to the rule, and to every sibling.</strong> A defect reported a second time is no longer a defect; it is evidence that the rule is wrong, so the fix moves up a level. The same change goes to every twin at once, not only to the one being looked at. Compensating for a symptom is a bug, not a fix. <em>Keeper: a check, written as part of the fix</em> - see <code>keeping.md</code>. <em>Status: missing. This is the highest-value absent keeper.</em></p>
+<p><strong>R5 - Scope is the owner's. The agent names what it assumed, before building.</strong> An unasked improvement is proposed, never made. A mock or preview changes only what the proposal states. A structural change is not a licence to rearrange. What the materials do not settle is the owner's decision. <em>Keeper: the owner, at one point in the loop</em> - the agent restates the ask in one line and names what it assumed; the owner corrects it or says nothing. <em>Status: kept by habit. Cheapest keeper here and the highest return, because it catches a wrong reading before any work rests on it.</em></p>
+<p><strong>R6 - An artifact describes the system. The conversation stays out.</strong> No prompt echo. No "removed to avoid", "simplified per request", "no longer needed because". No source attributions or process narrative in documents. A commit message describes the diff from the repository's point of view. A comment is warranted only for what the code cannot show. <em>Keeper: a gate plus a check</em> - a <code>commit-msg</code> hook, and a document check for the banned phrases. <em>Status: partial. The hook exists.</em></p>
+<p><strong>R7 - Nothing moves without the owner's yes for that change.</strong> No commit before acceptance. No merge to the mainline and no deploy without permission for that specific change. Approval of one thing is not approval of the next. A release stops short while a reported defect is open. <em>Keeper: a gate</em> - the merge is the acceptance point, enforced by a hook. <em>Status: exists in one repository.</em></p>
+<p><strong>R8 - Work-cost and hours are not arguments.</strong> Never "the right answer would have needed more refactoring". Never "this will take a while". The right design is chosen and the migration happens at the same moment regardless. Shape, risk and breadth are described; duration is not. <em>Keeper: the agent's posture.</em> A ban is cheap to hold because it contains no procedure.</p>
+<p><strong>R9 - Closed steps go down; judgement stays up.</strong> A step whose brief cannot be written without "appropriate", "correct", "best" or "if needed" is not delegable yet. Concurrent agents get one working tree each. Multi-agent work is costly and fits badly where steps share context, which is most coding, so the threshold stays conservative. <em>Keeper: the <code>delegate</code> skill, and a worktree per agent.</em> <em>Status: exists.</em></p>
+<p><strong>R10 - A question only the owner can answer goes to the owner, in chat, now.</strong> Not filed as a ticket, not asked of a third party, not guessed, not silently dropped. Work blocked only by a missing credential or permission is a request, not a cancelled deliverable. <em>Keeper: the agent's posture.</em></p>
+<p><strong>R11 - Copy what already works here before inventing.</strong> A pattern that works elsewhere in the tree is replicated rather than redesigned. No new primitive without a named caller and the problem it solves that the caller could not solve itself. Plain HTML and CSS by default; a framework only where one is genuinely needed, and then Svelte. <em>Keeper: a check where the choice shows in a manifest; otherwise the agent's posture.</em></p>
+<h2 id="rules--not-a-rule">Not a rule</h2>
+<p>Tools that answer wrongly are not a memory problem. "Remember that this tool lies" is the weakest possible keeper. Those belong in <code>traps.md</code>, and each one wants a guard that refuses the call.</p>
+    </section>
+
+    <section id="sec-starting">
+      <p class="src">skill/starting.md</p>
+<h1 id="starting">Starting a product</h1>
+<p>Read this when: a new product or service is being created, before the first feature.</p>
+<p>A project that starts without its gates will not get them later, and retrofitting them means every earlier commit was green only on one machine. The evidence for this is local and unambiguous: of ten repositories, the gates, the commit convention, the tests and the instruction file were decided from scratch in each one, and the decisions do not correlate with the project's size or age.</p>
+<h2 id="starting--day-one-before-the-first-feature">Day one, before the first feature</h2>
+<table><thead><tr><th>What</th><th>Why it is day one</th></tr></thead><tbody><tr><td><strong>CI with three separate jobs</strong> - rules, suites, builds</td><td>they must run where nobody had to install them, and three jobs mean a red suite, a broken rule and a build that stopped compiling are three answers rather than one</td></tr><tr><td><strong>a build job</strong></td><td>otherwise a change that passes every rule and every suite and then fails to bundle is found at the release, by the person releasing it</td></tr><tr><td><strong><code>commit-msg</code> hook</strong> - the subject convention</td><td>the convention is worthless retroactively; a log with a convention is searchable, one without it is prose</td></tr><tr><td><strong><code>pre-merge-commit</code> hook</strong> - the acceptance gate</td><td>the merge is where acceptance is recorded, so the gate is what makes R7 real</td></tr><tr><td><strong><code>docs/principles.md</code></strong> with the <code>Keeper:</code> convention and an empty <em>What nothing keeps</em></td><td>the file has to exist before there is a rule to put in it, or the first rules go in a comment</td></tr><tr><td><strong>one check</strong> - any one, however small</td><td>the first check is the expensive one; the twentieth is a copy</td></tr></tbody></table>
+<h2 id="starting--what-does-not-go-in-on-day-one">What does not go in on day one</h2>
+<ul><li><strong>An instruction file describing the architecture or the file layout.</strong> Repository overviews in an agent context file measurably do not help and raise cost. The layout is readable from the tree, and a described layout drifts.</li><li><strong>A test for everything.</strong> The first suite covers the thing that would be most expensive to get wrong silently, which is usually the data model, not the screens.</li><li><strong>An abstraction for the second case.</strong> No primitive without a named caller.</li></ul>
+<h2 id="starting--what-the-instruction-file-holds">What the instruction file holds</h2>
+<p>Short, and only what the code cannot show:</p>
+<ul><li>the commands that verify - how to run the checks, the suites, the build</li><li>the places the code misleads - a name that means two things, a module that is not what it sounds like</li><li>decisions taken outside the repository</li><li><strong>anything that has been corrected twice</strong> and does not yet have a keeper</li></ul>
+<p>Not the architecture. Not the file layout. Not a description of the domain. A long instruction file is a liability: when it drifts, the agent follows the file over the code.</p>
+<h2 id="starting--naming">Naming</h2>
+<p>One naming language, carried from the ask to the test. A behavioural claim is written once and travels unchanged:</p>
+<pre><code>the ask      a sheet leaves the bubble from the mark a band at the top while it shows
+the branch   fix/bubble-band
+the commit   fix/&lt;area&gt;: a sheet leaves the bubble from the mark a band at the top while it shows
+the test     the same sentence again, as the file name</code></pre>
+<p>Three of those four are one real chain from one repository. The fourth is the convention applied: a test file is named as the claim it asserts - <code>a-day-is-read-against-the-plan-that-stood.test.mjs</code></p>
+<ul><li>rather than after the unit it touches. A test named after the unit says what it covers; a test</li></ul>
+<p>named after the claim says what breaks.</p>
+<p>This is the single reason a history stays readable months later, and it costs nothing at the time.</p>
+    </section>
+
+    <section id="sec-deciding">
+      <p class="src">skill/deciding.md</p>
+<h1 id="deciding">Deciding, and where the why lives</h1>
+<p>Read this when: something about the product has to be settled, a settled thing has to change, or a question is about to be put to the owner.</p>
+<h2 id="deciding--two-kinds-of-question-and-only-one-of-them-is-a-decision">Two kinds of question, and only one of them is a decision</h2>
+<p><strong>A decision</strong> constrains future work: "amounts are always in PLN", "there are no accounts", "the status is what the groups are named by". It is the owner's, it outlives the task that raised it, and it is worth writing down.</p>
+<p><strong>A choice inside a task</strong> does not: which helper to extract, what to name a local, whether to split a function. It is the agent's, it dies with the task, and writing it down costs more than it returns.</p>
+<p>Most things are the second kind. Treat a question as a decision only when a later piece of work would have to obey it.</p>
+<h2 id="deciding--putting-a-decision-to-the-owner">Putting a decision to the owner</h2>
+<p>Options, the arguments for and against each, and only then a recommendation that follows from them. Never a menu with no steer - a menu without a recommendation is a non-answer. Never two decisions joined by "and".</p>
+<p>When the owner points at a problem rather than asking a question, that is not a request for options: pick the best fix and make it. They are the quality check, not the editor.</p>
+<h2 id="deciding--where-the-why-lives">Where the why lives</h2>
+<p>A per-task record is ruled out. So a <em>why</em> survives only if it rides on an artifact the code needs anyway. Four places, and nothing else:</p>
+<table><thead><tr><th>The why of...</th><th>Lives in</th><th>Written when</th></tr></thead><tbody><tr><td><strong>a rule</strong></td><td>the same line as the rule, in <code>docs/principles.md</code></td><td>once, when the rule is found</td></tr><tr><td><strong>a product decision</strong></td><td>one entry in the decisions file</td><td>when something is settled - rare</td></tr><tr><td><strong>a change</strong></td><td>the commit message, from the repository's point of view</td><td>per commit, already required</td></tr><tr><td><strong>a behaviour</strong></td><td>the test's own name, written as the claim</td><td>per test, already required</td></tr></tbody></table>
+<p>Three of the four are artifacts that already exist. Only the decisions file is an addition, and it is deliberately the smallest possible one.</p>
+<h2 id="deciding--the-decisions-file">The decisions file</h2>
+<p>One entry per settled thing. Four fields and no more:</p>
+<pre><code>- what: Amounts are always in PLN
+  why: One currency in the model and in every screen; a second one is a feature, not a format.
+  area: [pricing, invoices]
+  replaces: &lt;the id of the entry this overturns, if any&gt;</code></pre>
+<p><strong>A reversal is written as a reversal.</strong> The old entry stays and the new one points at it with <code>replaces</code>. It is never an edit to the old text - a decision log that can be edited silently is a decision log nobody can trust, and the reversals are the most informative part of it. Over four months, 28 of 171 decisions were reversals, and some of them reversed the same thing more than once.</p>
+<p><strong>Before reversing one, say what it cost.</strong> Not as an apology - as the thing the owner needs to decide with.</p>
+<p><strong>An entry is written when the decision is made, not when it is implemented.</strong> A decision file back-filled from memory is dated wrong and reasoned backwards, and the earliest, most consequential decisions are the ones that lose their reason first.</p>
+<h2 id="deciding--what-a-word-means">What a word means</h2>
+<p>When the owner says what a term means in this product - "X means Y here" - that is a decision, and it goes in the same file. A glossary that lives only in a conversation is the fastest thing to lose and the most expensive to rebuild.</p>
+    </section>
+
+    <section id="sec-designing">
+      <p class="src">skill/designing.md</p>
+<h1 id="designing">Designing</h1>
+<p>Read this when: the change has a shape, and the shape is not already settled.</p>
+<p>Most work has no shape to decide - a defect with one cause, a rename, a check. This file is for the rest, and the test is simple: <strong>if two reasonable implementations would look different to the owner, the shape is a decision and it comes before the code.</strong></p>
+<h2 id="designing--the-order">The order</h2>
+<ol><li><strong>Read the code that already does something similar.</strong> A pattern that works in this tree is replicated rather than redesigned. This is R11 and it is first because it usually ends the design question outright.</li><li><strong>State the options with their arguments</strong>, then the recommendation that follows. See <code>deciding.md</code>.</li><li><strong>The owner picks.</strong> Then the code is written.</li></ol>
+<h2 id="designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</h2>
+<p>Three signals that the shape was never decided and the work is now layering patches:</p>
+<ul><li>the same area has been corrected more than twice</li><li>a fix needs a second fix to hold</li><li>the explanation of the change needs the history of the previous attempts</li></ul>
+<p>At any of those, stop and redesign rather than adding another patch. A compensating value - a colour, a size, a spacing nudged to counteract something that cannot be explained - leaves the real cause in place and adds an exception that later reads as deliberate.</p>
+<h2 id="designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</h2>
+<p>A preview, mock or sample <strong>changes only what the proposal states.</strong> Anything else in it is a second change smuggled past approval, and it is the one thing that makes a preview untrustworthy.</p>
+<p>Where a shape is visual, the owner judges it. The agent's reading of a rendered result is unreliable, and a metric the agent chose is not proof - see <code>verifying.md</code>.</p>
+<h2 id="designing--what-does-not-get-designed">What does not get designed</h2>
+<ul><li><strong>A primitive for a case that does not exist.</strong> No new API, contract or abstraction without a named caller and the problem it solves that the caller could not solve itself. An audit's suggestion is a proposal, not a requirement.</li><li><strong>A process.</strong> A project already has a rhythm for how things go out. Inventing a batching rule, a holding rule or an approval step on top of it is a change to how the owner works, and it is not the agent's to propose unasked.</li></ul>
+    </section>
+
+    <section id="sec-building">
+      <p class="src">skill/building.md</p>
+<h1 id="building">The loop</h1>
+<p>Read this when: the work is understood and is about to start.</p>
+<p>Six phases. Most work skips two, and a skip is named rather than implied.</p>
+<p><strong>1. Restate.</strong> The agent restates the ask in one line and names what it assumed - what it chose that nobody said. The owner corrects it or says nothing. One line, in the chat, not a file. <em>Never skipped.</em> This is the cheapest keeper in the practice and the one with the highest return, because a wrong reading caught here costs a sentence and caught later costs the work.</p>
+<p><strong>2. Design.</strong> Only where the change has a shape. See <code>designing.md</code>. <em>Skipped for: a closed fix, where the shape is already settled.</em></p>
+<p><strong>3. Build.</strong> The agent works. Closed sub-steps go down to a cheaper model under R9. Nothing is committed. While working, only the tests for the touched files run - the suite is not a progress indicator, and a question that one file answers is never worth a full run.</p>
+<p><strong>4. Prove.</strong> The checks and the touched tests run, and their <strong>output</strong> is shown rather than a summary of it. Then a reviewer that never saw the session reads the diff against the restated ask. See <code>verifying.md</code>. <em>Skipped for: nothing that changes behaviour.</em></p>
+<p><strong>5. Accept.</strong> The owner looks at the thing, not at the report. Their yes is what unlocks the commit, and the merge is where the acceptance is recorded. <em>Never skipped.</em></p>
+<p><strong>6. Record - only what outlives the task.</strong> Nothing is written about this piece of work beyond its commit message. Three things are written when they happen, and they are rare:</p>
+<ul><li>a rule the work revealed, with its keeper (<code>keeping.md</code>)</li><li>a product decision that changed, as a reversal (<code>deciding.md</code>)</li><li>a line in the divergence list, if the documents now say something the code does not (<code>documents.md</code>)</li></ul>
+<h2 id="building--progress">Progress</h2>
+<p>Show intermediate results early. Long stretches with nothing to look at are worse than partial work, and a slow command gets a time limit rather than an open wait.</p>
+<p>Never offer the owner a pause, a break, or "maybe leave this for later". When the session ends is theirs to decide.</p>
+<p>Never offer "go and test it" as the next step. The owner tests as the work goes; proposing it as a step is proposing that they do the agent's verification.</p>
+<h2 id="building--commits">Commits</h2>
+<ul><li>Nothing is committed before the owner has accepted it.</li><li>During iteration on one artifact - a document, a report, a page - the commit waits until the content has settled, rather than one commit per change.</li><li>The message describes the diff and its durable reason. Not the request, not the session, not the conversation. See R6.</li></ul>
+    </section>
+
+    <section id="sec-verifying">
+      <p class="src">skill/verifying.md</p>
+<h1 id="verifying">Verifying</h1>
+<p>Read this when: the work is done and has to be shown to be done.</p>
+<p>The one thing the whole practice turns on: <strong>generation got cheap and verification did not.</strong> Every measured effect of agent-assisted work points the same way - more lines, more complexity, more static-analysis warnings, more time in review - while the number of commits barely moves. The practice does not fight that. It just refuses to let unverified work count as finished.</p>
+<h2 id="verifying--without-a-check-looks-done-is-all-there-is">Without a check, "looks done" is all there is</h2>
+<p>If there is nothing pass/fail to run, the agent stops when the work <em>looks</em> finished. So the work carries something that can fail, and the failure is shown as output.</p>
+<table><thead><tr><th>Not proof</th><th>Proof</th></tr></thead><tbody><tr><td>"the tests pass"</td><td>the test runner's output</td></tr><tr><td>"I verified it works"</td><td>the command and what it printed</td></tr><tr><td>a metric the agent chose</td><td>a check that was already there</td></tr><tr><td>a screenshot the agent read</td><td>the owner's verdict</td></tr><tr><td>"this should be correct now"</td><td>the input that used to fail, now passing</td></tr></tbody></table>
+<h2 id="verifying--the-agent-does-not-judge-its-own-work">The agent does not judge its own work</h2>
+<p>Agents rate their own output generously. So the review is done by something that did not write it:</p>
+<ul><li><strong>A fresh reviewer</strong> - a subagent that never saw the session reads the diff against the restated ask, and is told to skip style. It has not seen the reasoning, which is the point.</li><li><strong>A reviewer is still lenient.</strong> Where the result matters, calibrate it against a case the owner has already judged.</li><li><strong>Do not hand a reviewer the conclusion.</strong> Give it the code and the ask. An agent handed a hypothesis returns it confirmed.</li></ul>
+<h2 id="verifying--the-test-that-guards-a-fix">The test that guards a fix</h2>
+<p>A test written from the same mental model as the fix tests the model, not the code. So the input it asserts is <strong>the one the model says cannot happen.</strong></p>
+<p>And a test is never made to pass by being changed, disabled or deleted. If a test is in the way, the test's claim is now a decision for the owner.</p>
+<h2 id="verifying--a-defect-report-is-a-fact">A defect report is a fact</h2>
+<p>This is R3 and it is the rule most often broken in the wrong direction. When the owner reports something:</p>
+<ol><li>Read the code that produces the thing - the rules, selectors, props, cascade, load order.</li><li>Do not measure first. A measurement that contradicts the report is measuring the wrong thing, because the agent chose it from the same model that produced the defect.</li><li>Never explain a reported defect as perception, taste or an optical effect. That is an answer with no fix in it.</li><li>A second report of the same thing means the cause is still unfound. Go one level deeper - cascade, inheritance, name collisions, load order, one identifier meaning two things - rather than adjusting a value again.</li></ol>
+<h2 id="verifying--when-the-suite-runs">When the suite runs</h2>
+<ul><li><strong>While working:</strong> only the files the change touches.</li><li><strong>Once, at handover:</strong> the full suite - and a second time only if the first failed and the failure was fixed.</li><li><strong>Never</strong> as a before-and-after measurement when one file shows the same thing.</li><li><strong>The exception:</strong> a change to a harness, a shared fixture or a build step, where one file proves nothing. Say so when taking it.</li></ul>
+<h2 id="verifying--after-a-rename">After a rename</h2>
+<p>Running the specs you know about is not the check. Grep the suite - and the documents - for the <strong>old</strong> value: the old label, the old path, the old parameter name.</p>
+    </section>
+
+    <section id="sec-keeping">
+      <p class="src">skill/keeping.md</p>
+<h1 id="keeping">Keepers</h1>
+<p>Read this when: a rule was found, a correction was given twice, or an unkept rule has to be recorded.</p>
+<p>A keeper is the thing that refuses a breach. Every rule has exactly one, named on the same line as the rule, and "nothing" is an allowed answer that must be written down.</p>
+<h2 id="keeping--the-six-kinds-strongest-first">The six kinds, strongest first</h2>
+<table><thead><tr><th>Keeper</th><th>What it is</th><th>Why it ranks here</th></tr></thead><tbody><tr><td><strong>the code</strong></td><td>one definition both sides read</td><td>nothing has to run, and there is no second copy to drift</td></tr><tr><td><strong>a gate</strong></td><td>a hook or deploy script that refuses the act</td><td>the act cannot happen, so no attention is spent</td></tr><tr><td><strong>a check</strong></td><td>a script at every commit, exceptions in a file beside it</td><td>runs unattended, and the exception list is reviewable</td></tr><tr><td><strong>a test</strong></td><td>the behaviour asserted where it is decided</td><td>catches a change of meaning, not only of shape</td></tr><tr><td><strong>the owner</strong></td><td>judgement</td><td>does not scale - spend it only where the others cannot reach</td></tr><tr><td><strong>nothing</strong></td><td>habit</td><td>allowed, but it goes in the list below</td></tr></tbody></table>
+<p><strong>Prefer the code to a check.</strong> A check compares two copies and tells you when they disagree. One definition that both sides read has no second copy, so there is nothing to compare. Where a rule can be turned into a shared definition, that is the better fix.</p>
+<h2 id="keeping--writing-a-rule-down">Writing a rule down</h2>
+<p>One line for the rule, one line for the keeper:</p>
+<pre><code>**A lighter week is hatched, wherever it is said.** A deload is drawn with the hatch and never
+with a colour of its own.
+Keeper: the code - `--hatch-deload` and `--hatch-quiet` are the only two tokens that say it.</code></pre>
+<p>The reason goes on the same line as the rule. There is no separate record of why a rule exists - if the reason will not fit beside the rule, the rule is not understood well enough to write.</p>
+<h2 id="keeping--adding-a-check">Adding a check</h2>
+<p>A check earns its place by refusing something that was actually breached, not something that could be. Three requirements:</p>
+<ol><li><strong>It runs at every commit</strong>, from a place nobody had to install - the CI, not only a local hook.</li><li><strong>Its exceptions live in a file beside it</strong>, one entry per line. An exception that is remembered is not an exception, it is a hole.</li><li><strong>It names every problem it found</strong>, not the first. Chain the pieces and OR the exit codes, so one run is one complete answer.</li></ol>
+<h2 id="keeping--what-nothing-keeps">What nothing keeps</h2>
+<p>Every project carries a section with this name, and it is the most useful section in the document. Two tables:</p>
+<ul><li><strong>Where it could bite</strong> - an unkept rule whose breach would cause a defect, with the exact place it currently rests on habit.</li><li><strong>Loose ends</strong> - an unkept rule whose breach would be untidy rather than harmful.</li></ul>
+<p>Write the place, not the worry: "there is no <code>test:*</code> script for the admin site or the landing page" rather than "test coverage is uneven". A list written as worries is a list nobody acts on.</p>
+<h2 id="keeping--retiring-a-keeper">Retiring a keeper</h2>
+<p>Every rule, hook and check carries a review date. On review the question is not "is this still true" but <strong>"is this still needed"</strong> - a mechanism built for a weakness that no longer exists is a cost with no return. Deleting one is a normal event and needs no justification beyond that.</p>
+    </section>
+
+    <section id="sec-releasing">
+      <p class="src">skill/releasing.md</p>
+<h1 id="releasing">Releasing</h1>
+<p>Read this when: something is going out - a merge to the mainline, a deploy, a publish.</p>
+<h2 id="releasing--release-is-an-act-that-needs-a-yes-and-the-yes-is-enforced">Release is an act that needs a yes, and the yes is enforced</h2>
+<p><strong>The merge is the acceptance point.</strong> Not a promise, not a message, not a plan - the merge, held by a hook, so the ceremony cannot be skipped in a hurry by anybody, the agent included.</p>
+<p>Permission is per change. Approval of one thing is never approval of the next one, and a standing "go ahead" from an earlier piece of work does not carry.</p>
+<h2 id="releasing--what-stops-a-release">What stops a release</h2>
+<ul><li><strong>An open defect the owner reported.</strong> The release stops short while it is unfixed. A known defect going out because the release was already in motion is the one thing the gate exists for.</li><li><strong>A build that nothing has built.</strong> If the artifact is built by the deploy or by the host, then until CI builds it, no gate has ever seen it compile.</li><li><strong>A check that was skipped.</strong> A bypass exists per act and is named (<code>--no-verify</code> and the explicit environment flags). Using one is a decision, and it is said out loud.</li></ul>
+<h2 id="releasing--order">Order</h2>
+<p>Where a change spans a client and a server, the two steps are expand then contract, and the server goes first. Nothing in the code records that order, so it is one of the rules kept by habit - which means it belongs in <em>What nothing keeps</em> until a deploy script refuses the wrong order.</p>
+<h2 id="releasing--attribution-and-disclosure">Attribution and disclosure</h2>
+<p><strong>What is settled, and not by this project.</strong> The projects that have ruled on agent-written code - the Linux kernel, Fedora, Debian, Apache - disagree about nearly everything and converge on one shape: the human is the author and the certifier, the tool is disclosed rather than credited, and an agent may not sign off, because only a person can certify. Apache states it directly: a co-author line naming a tool is not acceptable, because a tool is not an author.</p>
+<p><strong>What this project does is the owner's call, and it is currently inconsistent.</strong> Some repositories carry a hook that requires a trailer naming the model, and others carry nothing. A trailer that records which model produced the code is a factual record, not promotion; a co-author line naming the tool is promotion. The two are different things, and the second one is never added.</p>
+<p>The inconsistency itself is the open item: a convention that holds in some repositories and not others reads, to anyone else, as a rule nobody holds. See <code>team.md</code>.</p>
+<h2 id="releasing--after-it-is-out">After it is out</h2>
+<p>Report what happened plainly. If tests failed, say so with the output. If a step was skipped, say that. When something is done and verified, say it without hedging.</p>
+    </section>
+
+    <section id="sec-documents">
+      <p class="src">skill/documents.md</p>
+<h1 id="documents">Documents</h1>
+<p>Read this when: a document, a README, a doc comment or a code comment is being written.</p>
+<h2 id="documents--what-a-repository-s-documents-are">What a repository's documents are</h2>
+<p>They describe <strong>the current code</strong>. They are not working notes, not a research narrative, not a changelog of where an idea came from, and not a record of the conversation.</p>
+<p>So: no references to how it used to be, no "inferred from", no "mirrors X", no "live backend confirmed", no source attributions, no process meta-narrative. Concise, factual, plain.</p>
+<p>This is the most repeatedly broken rule in the whole practice, and it comes back through the same three doors every time: a doc comment, a research document, and a sentence explaining where the idea came from.</p>
+<h2 id="documents--drift-is-the-default-and-it-is-measurable">Drift is the default, and it is measurable</h2>
+<p>One deliberate pass over a four-month-old tree found <strong>46 places</strong> where the documents and the code disagreed, <strong>14 of them able to mislead a change</strong>. The code was right in every single case.</p>
+<p>The worst class was a derived number restated by hand. One count appeared as three different figures across nine files, and the true figure was a fourth - so every figure derived from it was wrong too.</p>
+<p>Two conclusions, both load-bearing:</p>
+<ol><li><strong>A number in prose needs a check that recomputes it, or it needs its derivation beside it</strong> - at the moment the first one is written, not at the fourth month.</li><li><strong>A stale document is worse than no document</strong>, because an agent will follow the file over the code. A described architecture drifts; a tree does not.</li></ol>
+<h2 id="documents--a-comment">A comment</h2>
+<p>A comment is warranted only for what the code alone cannot show: a genuine edge case, a trap, a non-obvious technical reason a future reader needs.</p>
+<ul><li><strong>A comment asserting what other code does is a claim.</strong> It carries the <code>path:line</code> it was read at, or it is cut.</li><li><strong>No comment narrating a change</strong> - "removed to avoid", "simplified", "no longer needed because".</li><li><strong>No parenthetical explaining something self-explanatory.</strong></li><li>The test before writing one: <em>would this make sense, and add something, to a reader who never saw the conversation?</em></li></ul>
+<h2 id="documents--the-divergence-list">The divergence list</h2>
+<p>When a document is found to disagree with the code, the <strong>code is written down and the disagreement is recorded</strong> - then the document is fixed and the entry is struck, naming what the code says now.</p>
+<p>Two properties make the list worth keeping:</p>
+<ul><li>It is a reading, taken at one commit, and it says so. It is not a standing rule.</li><li>A finding is corrected <strong>in the code or in the document, never only in the list.</strong> A list nobody strikes from becomes a third document to distrust.</li></ul>
+<p>What stays in it after everything fixable is fixed: the places where two settled decisions disagree with each other. Only the owner can rule on those.</p>
+    </section>
+
+    <section id="sec-traps">
+      <p class="src">skill/traps.md</p>
+<h1 id="traps">Tools that lie</h1>
+<p>Read this when: a tool answered something that cannot be right, or a count, an emptiness or an exit code is the conclusion.</p>
+<p>These are not rules to remember. "Remember that this tool lies" is the weakest possible keeper, and every one of these wants a guard that refuses the call. Until the guard exists, the trap is listed here - which is the same convention as <em>What nothing keeps</em>.</p>
+<h2 id="traps--the-pattern">The pattern</h2>
+<p>A tool that filters, summarises or rewrites output is safe when the output is for reading and dangerous when the output <strong>is</strong> the answer. Four shapes where it is the answer:</p>
+<ul><li>a count</li><li>an emptiness ("no matches" as a conclusion)</li><li>an exit code</li><li>a branch ancestry or an ordering</li></ul>
+<p>In any of those, call the command unfiltered.</p>
+<h2 id="traps--the-ones-that-have-bitten">The ones that have bitten</h2>
+<table><thead><tr><th>Tool</th><th>What it does wrong</th><th>Until there is a guard</th></tr></thead><tbody><tr><td>the <code>rtk</code> wrapper</td><td>silently truncates and filters git and grep output; a log reads as shorter than it is and a count comes back wrong</td><td><code>rtk proxy &lt;cmd&gt;</code> whenever emptiness, a count, an exit code or an ancestry is the conclusion</td></tr><tr><td>git in a worktree-isolated session</td><td>the wrapper refuses every git call</td><td>call <code>/usr/bin/git</code></td></tr><tr><td>BSD <code>seq</code> on macOS</td><td>counts <strong>down</strong> when the start is above the end, where GNU <code>seq</code> returns nothing</td><td>never generate a range from computed bounds without checking the order</td></tr><tr><td>an npm <code>override</code></td><td>does nothing until the lockfile is re-resolved, and that must happen in a tree with no <code>node_modules</code></td><td>re-resolve, then verify the resolved version, not the declaration</td></tr><tr><td>a dependency advisory's "first patched version"</td><td>can itself sit inside a later advisory's range</td><td>re-audit after every pin, not once at the end</td></tr><tr><td>a push notification sent to a topic</td><td>a topic is a broadcast and reaches every subscribed device, the owner's phone included</td><td>a test push goes to a device token, never a topic</td></tr><tr><td>a notification deep link on an emulator</td><td>works there and is silently dropped on a current phone, which only fronts the existing task</td><td>verify on a real device</td></tr><tr><td>the macOS menu bar</td><td>neither screen capture nor the scripting bridge can inspect it</td><td>a tray icon is the owner's to judge</td></tr></tbody></table>
+<h2 id="traps--when-a-tool-s-answer-contradicts-a-measurement">When a tool's answer contradicts a measurement</h2>
+<p>Treat the contradiction as evidence that the tool is wrong, not that the surprising fact is true. The first check is to run the same thing unfiltered.</p>
+    </section>
+
+    <section id="sec-team">
+      <p class="src">skill/team.md</p>
+<h1 id="team">When a second person joins</h1>
+<p>Read this when: someone else is about to work on the product, or a decision has to be made that a team would inherit.</p>
+<h2 id="team--the-single-argument-for-every-keeper-in-this-practice">The single argument for every keeper in this practice</h2>
+<p><strong>A keeper transfers to another person. A rule in someone's memory does not.</strong></p>
+<p>Sixty-odd rules on one machine are, to a new person, sixty-odd things the codebase does that nothing explains. Four checks in the repository are four things they cannot get wrong. Everything in <code>keeping.md</code> is written for a team that does not exist yet, and that is the cheapest moment to write it.</p>
+<h2 id="team--what-is-already-settled-so-it-does-not-need-deciding-again">What is already settled, so it does not need deciding again</h2>
+<p>The projects that have ruled on agent-written code - the Linux kernel, Fedora, Debian, Apache - disagree about almost everything and converge on this:</p>
+<ul><li><strong>The human is the author and the certifier.</strong> The submitter reviews, takes responsibility, and signs. An agent may not sign off, because only a person can certify.</li><li><strong>The tool is disclosed, not credited.</strong> A trailer naming the model is the convention; a co-author line naming the tool is explicitly not, because a tool is not an author.</li><li><strong>Agent review is advisory and never the required human approval.</strong> A reviewer may use AI; a reviewer may not fully automate the review.</li></ul>
+<p>And the team rule that follows from this practice's own axiom: <strong>nobody merges their own agent's work.</strong> The reviewer is a person who neither asked for the change nor pushed it. It is the same rule as "the generator is not the judge", one level up.</p>
+<h2 id="team--what-breaks-first-and-the-mitigation">What breaks first, and the mitigation</h2>
+<p><strong>Review capacity.</strong> It breaks before anything else, and the failure is visible from outside: the share of changes merged with no review rising. In a large sample of agent-authored pull requests, the single largest reason one was rejected was that <strong>no human ever came back to it</strong> - not that it was wrong. So:</p>
+<ul><li>cap work in flight <strong>per reviewer</strong>, not per author</li><li>keep a change small enough to be judged in one sitting</li><li>a failing check costs a change its chance of being merged, so a red check is fixed before review is asked for, never alongside it</li></ul>
+<p><strong>Comprehension of code nobody wrote.</strong> Code enters the codebase without anyone building a model of it, and agent-heavy review stops working as a knowledge channel. There is no validated fix for this in the literature. The only thing with evidence behind it is that the <em>why</em> has to sit outside the chat - which is what <code>principles.md</code> and the decisions file are for.</p>
+<p><strong>Onboarding takes longer than greenfield.</strong> Every first-hand account says so. The onboarding document is <code>docs/principles.md</code> with its keepers, plus the decisions file, plus <em>What nothing keeps</em> - which is the single most useful page for a new person, because it says where the project rests on habit.</p>
+<p><strong>Knowledge in sessions does not transfer.</strong> A handover carries four things: current state, settled decisions, failed attempts, blockers. None of them needs a per-task record; all of them need somewhere in the repository to sit, written once, at the handover.</p>
+<h2 id="team--two-things-to-decide-before-the-first-hire-not-after">Two things to decide before the first hire, not after</h2>
+<ol><li><strong>Whether the model trailer is for every repository or only some.</strong> It is currently only some, and a team reads an inconsistency as a rule nobody holds.</li><li><strong>Whether the licensing position has been checked where it applies.</strong> The published copyright and litigation findings are United States ones. Nothing here has been checked against Polish or EU law, and before a product is sold or licensed that is a lawyer's question, not an agent's.</li></ol>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,60 @@
+# Starting a product
+
+Read this when: a new product or service is being created, before the first feature.
+
+A project that starts without its gates will not get them later, and retrofitting them means every
+earlier commit was green only on one machine. The evidence for this is local and unambiguous: of
+ten repositories, the gates, the commit convention, the tests and the instruction file were decided
+from scratch in each one, and the decisions do not correlate with the project's size or age.
+
+## Day one, before the first feature
+
+| What | Why it is day one |
+| --- | --- |
+| **CI with three separate jobs** - rules, suites, builds | they must run where nobody had to install them, and three jobs mean a red suite, a broken rule and a build that stopped compiling are three answers rather than one |
+| **a build job** | otherwise a change that passes every rule and every suite and then fails to bundle is found at the release, by the person releasing it |
+| **`commit-msg` hook** - the subject convention | the convention is worthless retroactively; a log with a convention is searchable, one without it is prose |
+| **`pre-merge-commit` hook** - the acceptance gate | the merge is where acceptance is recorded, so the gate is what makes R7 real |
+| **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
+| **one check** - any one, however small | the first check is the expensive one; the twentieth is a copy |
+
+## What does not go in on day one
+
+- **An instruction file describing the architecture or the file layout.** Repository overviews in an
+  agent context file measurably do not help and raise cost. The layout is readable from the tree,
+  and a described layout drifts.
+- **A test for everything.** The first suite covers the thing that would be most expensive to get
+  wrong silently, which is usually the data model, not the screens.
+- **An abstraction for the second case.** No primitive without a named caller.
+
+## What the instruction file holds
+
+Short, and only what the code cannot show:
+
+- the commands that verify - how to run the checks, the suites, the build
+- the places the code misleads - a name that means two things, a module that is not what it sounds
+  like
+- decisions taken outside the repository
+- **anything that has been corrected twice** and does not yet have a keeper
+
+Not the architecture. Not the file layout. Not a description of the domain. A long instruction file
+is a liability: when it drifts, the agent follows the file over the code.
+
+## Naming
+
+One naming language, carried from the ask to the test. A behavioural claim is written once and
+travels unchanged:
+
+```
+the ask      a sheet leaves the bubble from the mark a band at the top while it shows
+the branch   fix/bubble-band
+the commit   fix/<area>: a sheet leaves the bubble from the mark a band at the top while it shows
+the test     the same sentence again, as the file name
+```
+
+Three of those four are one real chain from one repository. The fourth is the convention applied:
+a test file is named as the claim it asserts - `a-day-is-read-against-the-plan-that-stood.test.mjs`
+- rather than after the unit it touches. A test named after the unit says what it covers; a test
+named after the claim says what breaks.
+
+This is the single reason a history stays readable months later, and it costs nothing at the time.

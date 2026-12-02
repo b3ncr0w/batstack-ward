@@ -1,0 +1,71 @@
+# Deciding, and where the why lives
+
+Read this when: something about the product has to be settled, a settled thing has to change, or a
+question is about to be put to the owner.
+
+## Two kinds of question, and only one of them is a decision
+
+**A decision** constrains future work: "amounts are always in PLN", "there are no accounts", "the
+status is what the groups are named by". It is the owner's, it outlives the task that raised it, and
+it is worth writing down.
+
+**A choice inside a task** does not: which helper to extract, what to name a local, whether to
+split a function. It is the agent's, it dies with the task, and writing it down costs more than it
+returns.
+
+Most things are the second kind. Treat a question as a decision only when a later piece of work
+would have to obey it.
+
+## Putting a decision to the owner
+
+Options, the arguments for and against each, and only then a recommendation that follows from them.
+Never a menu with no steer - a menu without a recommendation is a non-answer. Never two decisions
+joined by "and".
+
+When the owner points at a problem rather than asking a question, that is not a request for
+options: pick the best fix and make it. They are the quality check, not the editor.
+
+## Where the why lives
+
+A per-task record is ruled out. So a *why* survives only if it rides on an artifact the code needs
+anyway. Four places, and nothing else:
+
+| The why of... | Lives in | Written when |
+| --- | --- | --- |
+| **a rule** | the same line as the rule, in `docs/principles.md` | once, when the rule is found |
+| **a product decision** | one entry in the decisions file | when something is settled - rare |
+| **a change** | the commit message, from the repository's point of view | per commit, already required |
+| **a behaviour** | the test's own name, written as the claim | per test, already required |
+
+Three of the four are artifacts that already exist. Only the decisions file is an addition, and it
+is deliberately the smallest possible one.
+
+## The decisions file
+
+One entry per settled thing. Four fields and no more:
+
+```
+- what: Amounts are always in PLN
+  why: One currency in the model and in every screen; a second one is a feature, not a format.
+  area: [pricing, invoices]
+  replaces: <the id of the entry this overturns, if any>
+```
+
+**A reversal is written as a reversal.** The old entry stays and the new one points at it with
+`replaces`. It is never an edit to the old text - a decision log that can be edited silently is a
+decision log nobody can trust, and the reversals are the most informative part of it. Over four
+months, 28 of 171 decisions were reversals, and some of them reversed the same thing more than
+once.
+
+**Before reversing one, say what it cost.** Not as an apology - as the thing the owner needs to
+decide with.
+
+**An entry is written when the decision is made, not when it is implemented.** A decision file
+back-filled from memory is dated wrong and reasoned backwards, and the earliest, most consequential
+decisions are the ones that lose their reason first.
+
+## What a word means
+
+When the owner says what a term means in this product - "X means Y here" - that is a decision, and
+it goes in the same file. A glossary that lives only in a conversation is the fastest thing to lose
+and the most expensive to rebuild.

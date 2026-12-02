@@ -1,0 +1,202 @@
+/* Ward - BatStack palette, taken from the family site's own tokens
+   (Website/batstack/app/globals.css): text #000/#eee, secondary #666/#888, neutrals 100-500,
+   accent #00AAFF, selection #a3e0ff/#004e75.
+
+   Two values are derived rather than taken, because the family palette has no token for them:
+   --faint, a third text tone for file labels and footnotes, and --link, the accent darkened for
+   light mode. #00AAFF on #f5f5f5 is about 2.7:1 and fails AA for body text, so the accent keeps
+   its brand value for the mark, hover and rules, and links use #0077b3 (about 4.9:1) instead. */
+
+:root {
+  --fg: #000;
+  --dim: #666;
+  --faint: #8a8a8a;
+
+  --bg: #f5f5f5;        /* neutral-150 */
+  --panel: #fff;        /* neutral-100 */
+  --rule: #ddd;         /* neutral-300 */
+  --code-bg: #eee;      /* neutral-200 */
+
+  --accent: #00aaff;
+  --link: #0077b3;
+
+  --measure: 40rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #eee;
+    --dim: #888;
+    --faint: #6a6a6a;
+    --bg: #0b0b0b;
+    --panel: #000;
+    --rule: #222;
+    --code-bg: #111;
+    --link: #00aaff;
+  }
+}
+
+::selection { background: #a3e0ff; color: #000 }
+@media (prefers-color-scheme: dark) { ::selection { background: #004e75; color: #eee } }
+
+* { box-sizing: border-box }
+
+html { scroll-behavior: smooth; scrollbar-color: var(--rule) var(--bg) }
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 17.5rem 1fr;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.62 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- nav ---------- */
+
+nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 2rem 1.25rem 2rem 1.75rem;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.brand { display: flex; align-items: center; gap: 0.65rem; margin: 0 0 1rem }
+.brand svg { width: 2.1rem; height: 2.1rem; flex: none; color: var(--fg) }
+.brand .names { display: flex; flex-direction: column; line-height: 1.2 }
+.brand .n { font-size: 1.12rem; font-weight: 680; letter-spacing: -0.015em }
+.brand .f {
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+nav .sub { margin: 0 0 1.6rem; color: var(--dim); font-size: 0.78rem }
+
+nav ol, nav ul { margin: 0; padding: 0; list-style: none }
+nav > ol > li { margin-bottom: 0.9rem }
+
+nav a { color: var(--dim); text-decoration: none; display: block; padding: 0.1rem 0 }
+nav a:hover { color: var(--accent) }
+nav a.file { color: var(--fg); font-weight: 600; font-size: 0.86rem }
+nav ul a { padding-left: 0.85rem; border-left: 1px solid var(--rule); font-size: 0.79rem }
+nav ul a:hover { border-left-color: var(--accent) }
+
+nav .foot {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 0.74rem;
+}
+
+/* ---------- content ---------- */
+
+main { padding: 3.5rem 3rem 8rem; min-width: 0 }
+
+section {
+  max-width: var(--measure);
+  padding-bottom: 3.5rem;
+  margin-bottom: 3.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+section:last-child { border-bottom: 0 }
+
+.src {
+  margin: 0 0 0.4rem;
+  font: 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+
+h1, h2, h3 { line-height: 1.22; letter-spacing: -0.012em; scroll-margin-top: 1.5rem }
+h1 { margin: 0 0 1.4rem; font-size: 1.95rem; font-weight: 680 }
+h2 { margin: 2.6rem 0 0.9rem; padding-top: 0.2rem; font-size: 1.22rem; font-weight: 650 }
+h3 { margin: 1.9rem 0 0.6rem; font-size: 1rem; font-weight: 650; color: var(--dim) }
+
+p { margin: 0 0 1.05rem }
+strong { font-weight: 650 }
+em { color: var(--dim) }
+a { color: var(--link) }
+hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--rule) }
+
+ul, ol { margin: 0 0 1.1rem; padding-left: 1.3rem }
+li { margin-bottom: 0.4rem }
+li::marker { color: var(--faint) }
+
+code {
+  font: 0.86em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--code-bg);
+  padding: 0.1em 0.34em;
+  border-radius: 3px;
+}
+
+pre {
+  margin: 0 0 1.2rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--code-bg);
+  border-radius: 5px;
+  overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: 0.82rem; line-height: 1.55 }
+
+blockquote {
+  margin: 0 0 1.1rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--accent);
+  color: var(--dim);
+}
+
+/* ---------- tables ---------- */
+
+table {
+  width: 100%;
+  margin: 0 0 1.4rem;
+  border-collapse: collapse;
+  font-size: 0.89rem;
+  line-height: 1.5;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.8rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+th {
+  padding-bottom: 0.4rem;
+  border-bottom-color: var(--fg);
+  color: var(--faint);
+  font-weight: 650;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+tbody tr:last-child td { border-bottom: 0 }
+td:first-child { padding-right: 1.1rem }
+
+/* ---------- narrow ---------- */
+
+@media (max-width: 62rem) {
+  body { grid-template-columns: 1fr }
+  nav {
+    position: static;
+    height: auto;
+    padding: 1.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  nav > ol > li > ul { display: none }
+  main { padding: 2rem 1.5rem 5rem }
+}

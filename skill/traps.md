@@ -1,0 +1,38 @@
+# Tools that lie
+
+Read this when: a tool answered something that cannot be right, or a count, an emptiness or an exit
+code is the conclusion.
+
+These are not rules to remember. "Remember that this tool lies" is the weakest possible keeper, and
+every one of these wants a guard that refuses the call. Until the guard exists, the trap is listed
+here - which is the same convention as *What nothing keeps*.
+
+## The pattern
+
+A tool that filters, summarises or rewrites output is safe when the output is for reading and
+dangerous when the output **is** the answer. Four shapes where it is the answer:
+
+- a count
+- an emptiness ("no matches" as a conclusion)
+- an exit code
+- a branch ancestry or an ordering
+
+In any of those, call the command unfiltered.
+
+## The ones that have bitten
+
+| Tool | What it does wrong | Until there is a guard |
+| --- | --- | --- |
+| the `rtk` wrapper | silently truncates and filters git and grep output; a log reads as shorter than it is and a count comes back wrong | `rtk proxy <cmd>` whenever emptiness, a count, an exit code or an ancestry is the conclusion |
+| git in a worktree-isolated session | the wrapper refuses every git call | call `/usr/bin/git` |
+| BSD `seq` on macOS | counts **down** when the start is above the end, where GNU `seq` returns nothing | never generate a range from computed bounds without checking the order |
+| an npm `override` | does nothing until the lockfile is re-resolved, and that must happen in a tree with no `node_modules` | re-resolve, then verify the resolved version, not the declaration |
+| a dependency advisory's "first patched version" | can itself sit inside a later advisory's range | re-audit after every pin, not once at the end |
+| a push notification sent to a topic | a topic is a broadcast and reaches every subscribed device, the owner's phone included | a test push goes to a device token, never a topic |
+| a notification deep link on an emulator | works there and is silently dropped on a current phone, which only fronts the existing task | verify on a real device |
+| the macOS menu bar | neither screen capture nor the scripting bridge can inspect it | a tray icon is the owner's to judge |
+
+## When a tool's answer contradicts a measurement
+
+Treat the contradiction as evidence that the tool is wrong, not that the surprising fact is true.
+The first check is to run the same thing unfiltered.
