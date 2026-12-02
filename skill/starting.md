@@ -17,6 +17,8 @@ carries four [E17].
 | **a build job** | otherwise a change that passes every rule and every suite and then fails to bundle is found at the release, by the person releasing it |
 | **`commit-msg` hook** - the subject convention | the convention is worthless retroactively; a log with a convention is searchable, one without it is prose |
 | **`pre-merge-commit` hook** - the acceptance gate | the merge is where acceptance is recorded, so the gate is what makes `R1` real |
+| **`pre-commit` hook** - the mainline is reached by a merge | a plain commit on the mainline runs no gate, and a refused merge is otherwise completed by hand with `git commit` |
+| **`docs/decisions.md`**, empty | the format is cheap and the location is not: the first decision is taken under pressure, and a file that does not exist yet is a file nothing goes into |
 | **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
 | **one check** - any one, however small | the first check is the expensive one; the twentieth is a copy |
 
@@ -26,12 +28,19 @@ Everything in that table is installed by one command, run against the new checko
 bin/ward-init <path to the checkout>
 ```
 
-It copies both hooks, links them into `.git/hooks`, writes the check runner with one check and one
-test so the gate has something to refuse with, seeds `docs/principles.md` with the rules it just
-installed and an empty *What nothing keeps*, writes the three CI jobs, and sets `merge.ff false`.
+It copies the three hooks, links them into `.git/hooks`, writes the check runner with one check and
+one test so the gate has something to refuse with, seeds `docs/principles.md` with the rules it just
+installed and an empty *What nothing keeps*, seeds an empty `docs/decisions.md`, writes the three CI
+jobs, and sets `merge.ff false`. In a repository with no commits it makes the first one itself,
+because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
+that is green before it has anything to read is worse than no check, since it is read as an answer.
+
 It never touches a file it did not write, so a repository that already carries some of this keeps
-what it has. What it cannot guess, and so does not write, is the suite covering this product's own
-data model, and the decisions file.
+what it has - and it says out loud what that leaves unkept, because those are the cases that read
+as installed and are not: a hook of the repository's own that git runs instead of this one, a
+workflow that does not run the checks, a `core.hooksPath` that may not delegate to `.git/hooks`,
+and a project that is not node, where everything seeded is. What it cannot guess, and so does not
+write, is the suite covering this product's own data model.
 
 ## What does not go in on day one
 

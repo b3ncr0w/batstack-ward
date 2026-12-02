@@ -23,6 +23,26 @@ case "$subject" in
   "fixup!"*|"squash!"*|"Revert "*|"Merge "*) exit 0 ;;
 esac
 
+# Type `merge` names a commit with two parents, and a merge in progress has already returned above -
+# so reaching here with that type means the commit has one parent. The log would then read as if
+# this commit had been through the acceptance gate at a merge, when nothing ran. Of everything a
+# subject asserts, this is the one part the repository itself can contradict.
+case "$subject" in
+  merge/*)
+    echo >&2
+    echo "commit-msg: the subject says merge, and no merge is in progress." >&2
+    echo >&2
+    echo "  got: $subject" >&2
+    echo >&2
+    echo "  This commit will have one parent. Type merge is for the commit a merge produces," >&2
+    echo "  which is where the acceptance gate runs - so on a plain commit the type claims an" >&2
+    echo "  acceptance that did not happen." >&2
+    echo >&2
+    echo "  Use the type that names what the change is, or make the merge." >&2
+    exit 1
+    ;;
+esac
+
 fail() {
   echo >&2
   echo "commit-msg: the subject does not carry the convention" >&2
@@ -30,7 +50,7 @@ fail() {
   echo "  got:      $subject" >&2
   echo "  expected: <type>/<area>: <the claim, as a sentence>" >&2
   echo >&2
-  echo "  type      feat fix chore docs check test merge" >&2
+  echo "  type      feat fix chore docs check test - and merge, only on a commit a merge makes" >&2
   echo "  area      one lowercase word - the part of the repository it lands in" >&2
   echo "  claim     what is true after this commit, lowercase, no full stop, under 72 columns" >&2
   echo >&2

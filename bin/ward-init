@@ -11,10 +11,12 @@
 # What goes in, and nothing else:
 #
 #   .githooks/commit-msg        the subject convention, copied from this base
+#   .githooks/pre-commit        the refusal of a plain commit onto the mainline
 #   .githooks/pre-merge-commit  the acceptance gate, copied from this base
-#   .git/hooks/<name>           links to both, so git runs them
+#   .git/hooks/<name>           links to all three, so git runs them
 #   checks/                     the runner, the list, and one check
 #   tests/                      one test, so the gate has a suite to run
+#   docs/decisions.md           where a decision of the owner's is written down
 #   docs/principles.md          the Keeper: convention, seeded with the rules installed here
 #   .github/workflows/check.yml three jobs: rules, suites, builds
 #   merge.ff false              or the acceptance gate is unreachable
@@ -84,16 +86,22 @@ echo
 # The gates. Copied rather than linked: a product repository that stops working when this base is
 # moved has a dependency nobody declared.
 # ---------------------------------------------------------------------------
-for hook in commit-msg pre-merge-commit; do
+HOOKS="commit-msg pre-commit pre-merge-commit"
+dead=""
+
+for hook in $HOOKS; do
   put ".githooks/$hook" < "$WARD/.githooks/$hook"
   chmod +x "$TARGET/.githooks/$hook" 2>/dev/null || true
 done
 
 mkdir -p "$GITDIR/hooks"
-for hook in commit-msg pre-merge-commit; do
+for hook in $HOOKS; do
   target="$GITDIR/hooks/$hook"
   if [ -e "$target" ] && [ ! -L "$target" ]; then
+    # The versioned copy is now in the tree and nothing runs it. That reads as a repository with
+    # the convention, so it is named at the end rather than passed over in one line here.
     echo "  kept    .git/hooks/$hook - a real file, not a link, left alone"
+    dead="$dead $hook"
     continue
   fi
   ln -sf "$TARGET/.githooks/$hook" "$target"
@@ -171,7 +179,18 @@ export default {
   run () {
     const ex = exceptions('references-resolve')
     const problems = []
-    for (const rel of markdownFiles()) {
+    const files = markdownFiles()
+    // A check with nothing to read passes, and a passing check is read as an answer. Before the
+    // first commit this one has no input at all, so it would report the repository sound on the
+    // day it is least sound. It says so instead.
+    if (files.length === 0) {
+      return [{
+        file: '.',
+        line: 0,
+        problem: 'this check reads what git tracks, and git tracks nothing yet - it is passing on an empty input, not on a sound tree',
+      }]
+    }
+    for (const rel of files) {
       if (ex.file(rel)) continue
       lines(rel).forEach((text, i) => {
         if (ex.line(rel, text)) return
@@ -237,13 +256,44 @@ test('the check names a file and a line for each problem it finds', () => {
   for (const problem of check.run()) {
     assert.ok(problem.file, 'a problem carries the file it is in')
     assert.ok(Number.isInteger(problem.line), 'a problem carries the line it is on')
-    assert.match(problem.problem, /does not exist/)
+    assert.ok(problem.problem.length > 0, 'a problem says what is wrong')
   }
 })
 
 test('the tree it runs against has no unresolved reference', () => {
   assert.deepEqual(check.run(), [], 'a path named in the text points at nothing')
 })
+WARD
+
+# ---------------------------------------------------------------------------
+# Where a decision of the owner's is written down. The format is in skill/deciding.md; what this
+# seeds is the location, because a decision kept in a conversation is a decision that gets reopened
+# and re-argued, and the agent that re-argues it has no way of knowing it was settled.
+# ---------------------------------------------------------------------------
+put docs/decisions.md <<'WARD'
+# Decisions
+
+What the owner has settled about this product. Not a log of changes - a change is in the git log.
+A decision goes here when it is the owner's to make and later work will stand on it: what the
+product is for, who it is for, what it will not do, a number or a unit the whole product obeys.
+
+One entry per decision, appended, never renumbered and never edited in place:
+
+```
+- id: D1
+  what: <the decision, as a sentence that is true of the product>
+  why: <what made this the answer, in one line>
+  area: [<the parts it binds, so an agent can tell whether it applies here>]
+  reverse-when: <the fact that would make this wrong - only on a decision that is hard to undo>
+  replaces: <the id this overturns, if any>
+```
+
+`reverse-when` is what tells a settled decision from an untested opinion, and it is required of a
+decision whose undoing costs far more than its making. A decision that is replaced is not edited
+or deleted: the new entry names it in `replaces` and the old one stays readable, because the reason
+it was taken is the reason it will be proposed again.
+
+The format is one file's worth of convention and it lives in skill/deciding.md, not here.
 WARD
 
 # ---------------------------------------------------------------------------
@@ -270,6 +320,13 @@ Keeper: a gate - `.githooks/commit-msg`.
 the suite run before it is recorded.
 Keeper: a gate - `.githooks/pre-merge-commit`.
 
+**The mainline is reached by a merge** - a plain commit made on it runs no gate at all, and a merge
+the gate refused may not be completed by hand.
+Keeper: a gate - `.githooks/pre-commit`.
+
+**A decision of the owner's is written down where it can be found**, in `docs/decisions.md`.
+Keeper: nothing.
+
 **A path named in the text exists.**
 Keeper: a check - `checks/references-resolve.mjs`.
 
@@ -283,6 +340,7 @@ The queue. A rule lands here when it is found and leaves when something refuses 
 | The rule | What would hold it |
 | --- | --- |
 | a test is named as the claim it asserts | a check reading the test file names against a pattern |
+| a decision of the owner's is written down | nothing can see a decision that was never written |
 WARD
 
 # ---------------------------------------------------------------------------
@@ -340,12 +398,89 @@ git -C "$TARGET" config merge.ff false
 git -C "$TARGET" config pull.ff only
 echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
 
+# ---------------------------------------------------------------------------
+# What this installation cannot hold. Each of these leaves the repository looking kept while
+# something is not, which is worse than an obvious gap - so each one is said out loud, once, here.
+# ---------------------------------------------------------------------------
 echo
 echo "$made written, $kept left alone."
+echo
+
+warned=0
+warn () { echo "!  $1"; shift; for l in "$@"; do echo "   $l"; done; echo; warned=$((warned + 1)); }
+
+# git runs hooks from core.hooksPath when it is set, and not from .git/hooks. A dispatcher there
+# usually delegates to .git/hooks/<name>, which is why this script links rather than taking it over
+# - but a directory that does not delegate makes every link above dead without an error anywhere.
+HOOKPATH="$(git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null || true)"
+case "$HOOKPATH" in /*) ;; *) HOOKPATH="$(cd "$TARGET" && cd "$(dirname "$HOOKPATH")" 2>/dev/null && pwd)/$(basename "$HOOKPATH")" ;; esac
+if [ "$HOOKPATH" != "$GITDIR/hooks" ]; then
+  missing=""
+  for hook in $HOOKS; do
+    [ -e "$HOOKPATH/$hook" ] || missing="$missing $hook"
+  done
+  if [ -n "$missing" ]; then
+    warn "git runs hooks from $HOOKPATH, which has no:$missing" \
+      "The links in $GITDIR/hooks are then never reached, and nothing reports it." \
+      "Add a file of that name there which execs .git/hooks/<name>, or unset core.hooksPath."
+  else
+    warn "git runs hooks from $HOOKPATH, not from .git/hooks." \
+      "It has a file for every gate, so it is presumably a dispatcher that delegates." \
+      "Verify once: make a commit with a subject the convention refuses and see it refused."
+  fi
+fi
+
+if [ -n "$dead" ]; then
+  warn "the tree now carries .githooks/ files that git does not run:$dead" \
+    "A repository that holds the convention and does not apply it reads as kept and is not." \
+    "Fold what the existing hook does into .githooks/<name> and link it, or delete the copy."
+fi
+
+if [ -e "$TARGET/.github/workflows/check.yml" ] && ! grep -q 'node checks/run.mjs' "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
+  warn "the workflow that was already there does not run the checks." \
+    "A gate in a local hook is installed per machine; CI is the copy nobody can skip." \
+    "Add the three jobs - rules, suites, builds - to that workflow."
+fi
+
+# Everything seeded above is node: the check runner, the suite, the gate's two commands and the CI
+# node version. In another language the three jobs are the same three jobs, and none of this code is.
+if [ ! -f "$TARGET/package.json" ] \
+   && [ -z "$(git -C "$TARGET" ls-files '*.mjs' '*.js' '*.ts' 2>/dev/null | head -1)" ] \
+   && [ -n "$(ls -1 "$TARGET" 2>/dev/null | grep -E '^(pyproject\.toml|Cargo\.toml|go\.mod|build\.gradle(\.kts)?|pom\.xml|Gemfile|mix\.exs|composer\.json|Package\.swift|pubspec\.yaml)$' | head -1)" ]; then
+  warn "this is not a node project, and what was just seeded is node." \
+    "checks/, tests/, the two commands in .githooks/pre-merge-commit and the CI node version all" \
+    "assume it. Rewrite those in this project's language - the three jobs do not change, only the" \
+    "runner - and keep the file names, so what skill/starting.md says stays true here."
+fi
+
+# A check that has nothing to read passes. Until the first commit, git tracks nothing, so the
+# seeded check is passing on an empty input - it says so itself, and the fix is one commit.
+if ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  if [ -z "$(git -C "$TARGET" status --porcelain 2>/dev/null | grep -v '^?? ')" ]; then
+    git -C "$TARGET" add .githooks checks tests docs .github >/dev/null 2>&1 || true
+    if WARD_SKIP_GATE=1 WARD_SKIP_SUBJECT=1 git -C "$TARGET" \
+         commit -q -m "chore/repo: the keepers are in place before the first feature" >/dev/null 2>&1; then
+      echo "committed the keepers - the seeded check now reads a tracked tree rather than nothing"
+      echo
+    else
+      warn "nothing is committed yet, so the seeded check is reading an empty tree." \
+        "It reports that rather than passing. Commit what was just written."
+    fi
+  else
+    warn "nothing is committed yet, so the seeded check is reading an empty tree." \
+      "It reports that rather than passing, and this tree already has staged changes of its own," \
+      "so the first commit is yours to make."
+  fi
+fi
+
+if [ "$warned" -gt 0 ]; then
+  echo "$warned thing(s) above are not kept by anything until somebody acts on them."
+fi
 echo
 echo "The gate runs: node checks/run.mjs, then node --test \"tests/*.test.mjs\"."
 echo "Both exist now, so it refuses something from the first merge rather than from the first check"
 echo "somebody remembers to add."
 echo
 echo "Not installed, because it cannot be guessed: the suite that covers this product's own data"
-echo "model, and the decisions file. See skill/starting.md and skill/deciding.md."
+echo "model. docs/decisions.md is seeded empty, and the first real decision goes in it before the"
+echo "work that stands on it. See skill/starting.md and skill/deciding.md."
