@@ -20,6 +20,19 @@ carries four [E17].
 | **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
 | **one check** - any one, however small | the first check is the expensive one; the twentieth is a copy |
 
+Everything in that table is installed by one command, run against the new checkout:
+
+```
+bin/ward-init <path to the checkout>
+```
+
+It copies both hooks, links them into `.git/hooks`, writes the check runner with one check and one
+test so the gate has something to refuse with, seeds `docs/principles.md` with the rules it just
+installed and an empty *What nothing keeps*, writes the three CI jobs, and sets `merge.ff false`.
+It never touches a file it did not write, so a repository that already carries some of this keeps
+what it has. What it cannot guess, and so does not write, is the suite covering this product's own
+data model, and the decisions file.
+
 ## What does not go in on day one
 
 - **An instruction file describing the architecture or the file layout.** One evaluation found such

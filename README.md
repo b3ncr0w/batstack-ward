@@ -19,6 +19,7 @@ listed as such rather than believed. Seventeen of the twenty-four currently are.
 | `docs/principles.md` | how this repository itself is kept, and its own *What nothing keeps* |
 | `inbox/` | what agents and readers found wrong with the base, one file per report |
 | `bin/ward-report` | one command that writes a report into `inbox/` from anywhere |
+| `bin/ward-init` | one command that puts the gates, one check, one test and `docs/principles.md` into another repository |
 | `site/` | three generated pages - `index.html` from `skill/`, `library.html` and `biblioteka.html` from `library/` - built by `site/build.mjs` from the manifest in `site/pages.mjs` |
 | `install.sh` | links the skill and the gates into this machine |
 
@@ -73,6 +74,10 @@ noticing the conflict does not change it (`skill/evidence.md`, E5).
 ```
 
 ```
+bin/ward-init <path to a git checkout>
+```
+
+```
 node checks/run.mjs
 ```
 
@@ -85,9 +90,11 @@ node site/build.mjs
 ```
 
 `install.sh` links the skill, links the gates into this clone and sets `merge.ff false` so the
-acceptance gate is reachable at all; `--copy` writes the skill's files instead of linking them.
-CI runs the first three as three separate jobs, because a broken rule, a failing suite and a page
-that no longer builds are three different answers.
+acceptance gate is reachable at all; `--copy` writes the skill's files instead of linking them. It
+covers this clone only: `bin/ward-init` is the same job for a product repository, and it copies
+rather than links, so that repository does not stop working when this one moves. Neither touches a
+file it did not write. CI runs the three node commands as three separate jobs, because a broken
+rule, a failing suite and a page that no longer builds are three different answers.
 
 ## What nothing keeps
 

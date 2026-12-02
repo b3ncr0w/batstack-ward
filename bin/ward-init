@@ -1,0 +1,340 @@
+#!/bin/bash
+# Put the keepers into a product repository, on the day it starts.
+#
+#   ward-init <path to a git checkout>
+#
+# install.sh links the skill, which reminds. This puts in the part that refuses, and it is a
+# separate script because the two have different scopes: the skill is linked once per machine, the
+# gates are installed once per repository. Without this, a new product carries the rules of
+# skill/RULES.md and none of their keepers, which is the state skill/starting.md is written against.
+#
+# What goes in, and nothing else:
+#
+#   .githooks/commit-msg        the subject convention, copied from this base
+#   .githooks/pre-merge-commit  the acceptance gate, copied from this base
+#   .git/hooks/<name>           links to both, so git runs them
+#   checks/                     the runner, the list, and one check
+#   tests/                      one test, so the gate has a suite to run
+#   docs/principles.md          the Keeper: convention, seeded with the rules installed here
+#   .github/workflows/check.yml three jobs: rules, suites, builds
+#   merge.ff false              or the acceptance gate is unreachable
+#
+# It never overwrites a file it did not write: an existing path is reported and left alone, so
+# running it twice is safe and running it on a live repository is safe.
+set -euo pipefail
+
+WARD="$(cd "$(dirname "$0")" && cd .. && pwd)"
+TARGET="${1:-}"
+
+if [ -z "$TARGET" ]; then
+  echo "usage: $(basename "$0") <path to a git checkout>" >&2
+  exit 2
+fi
+if [ ! -d "$TARGET" ]; then
+  echo "no such directory: $TARGET" >&2
+  exit 1
+fi
+
+TARGET="$(cd "$TARGET" && pwd)"
+GITDIR="$(git -C "$TARGET" rev-parse --git-common-dir 2>/dev/null || true)"
+if [ -z "$GITDIR" ]; then
+  echo "$TARGET is not a git checkout. A gate is installed into a repository, so run git init first." >&2
+  exit 1
+fi
+case "$GITDIR" in /*) ;; *) GITDIR="$(cd "$TARGET" && cd "$GITDIR" && pwd)" ;; esac
+
+if [ "$TARGET" = "$WARD" ]; then
+  echo "$TARGET is this base itself; install.sh does this one." >&2
+  exit 1
+fi
+
+made=0
+kept=0
+
+# Write a file only if nothing is there. $1 path relative to the target, then the content on stdin.
+put () {
+  local rel="$1" path="$TARGET/$1"
+  if [ -e "$path" ]; then
+    echo "  kept    $rel - already there, left alone"
+    kept=$((kept + 1))
+    cat > /dev/null
+    return 0
+  fi
+  mkdir -p "$(dirname "$path")"
+  cat > "$path"
+  echo "  wrote   $rel"
+  made=$((made + 1))
+}
+
+echo "ward-init $TARGET"
+echo
+
+# ---------------------------------------------------------------------------
+# The gates. Copied rather than linked: a product repository that stops working when this base is
+# moved has a dependency nobody declared.
+# ---------------------------------------------------------------------------
+for hook in commit-msg pre-merge-commit; do
+  put ".githooks/$hook" < "$WARD/.githooks/$hook"
+  chmod +x "$TARGET/.githooks/$hook" 2>/dev/null || true
+done
+
+mkdir -p "$GITDIR/hooks"
+for hook in commit-msg pre-merge-commit; do
+  target="$GITDIR/hooks/$hook"
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    echo "  kept    .git/hooks/$hook - a real file, not a link, left alone"
+    continue
+  fi
+  ln -sf "$TARGET/.githooks/$hook" "$target"
+  echo "  linked  .git/hooks/$hook -> .githooks/$hook"
+done
+
+# ---------------------------------------------------------------------------
+# The checks. Same names and same shape as this base uses, so what skill/starting.md says about
+# them is true in the product too.
+# ---------------------------------------------------------------------------
+put checks/lib.mjs <<'WARD'
+// Shared plumbing for the checks. A check returns every problem it found, never the first.
+
+import { readFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const HERE = dirname(fileURLToPath(import.meta.url))
+export const ROOT = join(HERE, '..')
+
+export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
+export const lines = rel => read(rel).split('\n')
+
+// Every tracked markdown file. Taken from git rather than from a list, so a new file is covered the
+// moment it is added and a deleted one stops being checked without an edit here.
+export const markdownFiles = () =>
+  [...new Set(execFileSync('git', ['-C', ROOT, 'ls-files', '*.md'], { encoding: 'utf8' })
+    .split('\n').filter(Boolean))]
+    .filter(f => existsSync(join(ROOT, f)))
+    .sort()
+
+// Exceptions live in a file beside the check, one per line, `#` for a comment. An entry is
+// `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).
+export function exceptions (name) {
+  const path = join(HERE, `${name}.exceptions`)
+  if (!existsSync(path)) return { file: () => false, line: () => false }
+  const entries = readFileSync(path, 'utf8').split('\n')
+    .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
+    .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })
+  return {
+    file: rel => entries.some(e => e.f === rel && !e.m),
+    line: (rel, text) => entries.some(e => e.f === rel && e.m && text.includes(e.m)),
+  }
+}
+
+// Fenced code is quoted, not written, so the prose conventions do not apply to it.
+export function classify (rel) {
+  const ls = lines(rel)
+  const kind = []
+  let fenced = false
+  for (const l of ls) {
+    if (/^```/.test(l)) { fenced = !fenced; kind.push('fence'); continue }
+    if (fenced) { kind.push('code'); continue }
+    kind.push(/^\|/.test(l) ? 'table' : 'prose')
+  }
+  return { ls, kind }
+}
+WARD
+
+put checks/references-resolve.mjs <<'WARD'
+// The first check, and the cheapest one that is true of any repository: a path named in the text
+// has to exist. A reference to a file that was renamed or removed sends a reader somewhere empty,
+// and it stays invisible until somebody follows it.
+
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { ROOT, lines, markdownFiles, exceptions } from './lib.mjs'
+
+const REF = /`([a-zA-Z0-9_./-]+\.(?:md|mjs|js|ts|tsx|json|sh|css|svg|html|yml|yaml|toml|rs|kt|py))`/g
+
+export default {
+  name: 'references-resolve',
+  describe: 'every file referenced in the text exists',
+  run () {
+    const ex = exceptions('references-resolve')
+    const problems = []
+    for (const rel of markdownFiles()) {
+      if (ex.file(rel)) continue
+      lines(rel).forEach((text, i) => {
+        if (ex.line(rel, text)) return
+        for (const m of text.matchAll(REF)) {
+          const ref = m[1]
+          // Relative to the repository root, or to the directory the mention sits in.
+          const here = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''
+          if (![ref, join(here, ref)].some(c => existsSync(join(ROOT, c)))) {
+            problems.push({ file: rel, line: i + 1, problem: `references ${ref}, which does not exist` })
+          }
+        }
+      })
+    }
+    return problems
+  },
+}
+WARD
+
+put checks/all.mjs <<'WARD'
+// The list of checks, in the order they run. A check is added here and nowhere else.
+
+import refs from './references-resolve.mjs'
+
+export default [refs]
+WARD
+
+put checks/run.mjs <<'WARD'
+#!/usr/bin/env node
+// One run is one complete answer: every check runs, every problem is named, the exit code is the
+// OR of all of them.
+
+import checks from './all.mjs'
+
+let failed = 0
+for (const check of checks) {
+  const problems = check.run()
+  if (problems.length === 0) { console.log(`ok    ${check.name} - ${check.describe}`); continue }
+  failed++
+  console.log(`FAIL  ${check.name} - ${check.describe}`)
+  for (const p of problems) console.log(`      ${p.file}${p.line ? ':' + p.line : ''} - ${p.problem}`)
+}
+console.log(`\n${checks.length - failed}/${checks.length} checks pass`)
+process.exit(failed ? 1 : 0)
+WARD
+
+put checks/references-resolve.exceptions <<'WARD'
+# One entry per line. `path` exempts the whole file; `path:marker` exempts the lines of that file
+# containing the marker. A path named here is a path the check may not reach - a file produced by a
+# build, or a mention of a file that lives in another repository.
+WARD
+
+# ---------------------------------------------------------------------------
+# One test, so the gate has a suite to refuse with. A test is named as the claim it asserts, not
+# after the unit it touches: a test named after the claim says what breaks.
+# ---------------------------------------------------------------------------
+put tests/a-reference-to-a-missing-file-is-refused.test.mjs <<'WARD'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import check from '../checks/references-resolve.mjs'
+
+test('the check names a file and a line for each problem it finds', () => {
+  for (const problem of check.run()) {
+    assert.ok(problem.file, 'a problem carries the file it is in')
+    assert.ok(Number.isInteger(problem.line), 'a problem carries the line it is on')
+    assert.match(problem.problem, /does not exist/)
+  }
+})
+
+test('the tree it runs against has no unresolved reference', () => {
+  assert.deepEqual(check.run(), [], 'a path named in the text points at nothing')
+})
+WARD
+
+# ---------------------------------------------------------------------------
+# Where a rule and its keeper are written down. It exists before there is a rule to put in it, or
+# the first rules end up in a comment.
+# ---------------------------------------------------------------------------
+put docs/principles.md <<'WARD'
+# How this repository is
+
+One line per rule, and every rule names the thing that refuses a breach. Six kinds, strongest
+first: **the code** (the breach will not compile or run), **a gate** (a hook refuses the commit or
+the merge), **a check** (a run names it), **a test** (a suite fails), **the owner** (they see it and
+say so), **nothing**.
+
+`nothing` is allowed and has to be written down. A rule whose keeper is nothing is a rule held by
+whoever remembers it, which is a thing worth knowing about a repository rather than a thing to hide.
+
+## The rules
+
+**The subject carries the convention** - `<type>/<area>: <the claim, as a sentence>`.
+Keeper: a gate - `.githooks/commit-msg`.
+
+**Nothing half-built reaches the mainline** - the merge is the acceptance point, and the checks and
+the suite run before it is recorded.
+Keeper: a gate - `.githooks/pre-merge-commit`.
+
+**A path named in the text exists.**
+Keeper: a check - `checks/references-resolve.mjs`.
+
+**A test is named as the claim it asserts**, not after the unit it touches.
+Keeper: nothing.
+
+## What nothing keeps
+
+The queue. A rule lands here when it is found and leaves when something refuses it.
+
+| The rule | What would hold it |
+| --- | --- |
+| a test is named as the claim it asserts | a check reading the test file names against a pattern |
+WARD
+
+# ---------------------------------------------------------------------------
+# CI. Three jobs, because a broken rule, a failing suite and a build that stopped compiling are
+# three answers and one red tick cannot say which. They run where nobody had to install them.
+# ---------------------------------------------------------------------------
+put .github/workflows/check.yml <<'WARD'
+# Three jobs, not one: a broken rule, a failing suite and a build that no longer compiles are three
+# different answers, and one red tick cannot say which. They run here rather than only in a local
+# hook because a check has to run from a place nobody had to install.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: node checks/run.mjs
+
+  suites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: node --test "tests/*.test.mjs"
+
+  builds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      # A change that passes every rule and every suite and then fails to build is otherwise found
+      # at the release, by whoever is releasing it. The guard keeps this job green before there is
+      # anything to build, and it stops being a formality the moment there is.
+      - run: |
+          if [ ! -f package.json ]; then echo "no package.json, so nothing to build yet"; exit 0; fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run build --if-present
+WARD
+
+# ---------------------------------------------------------------------------
+# WHY MERGES MAY NOT FAST-FORWARD. git runs pre-merge-commit only when a merge produces a commit, so
+# a fast-forward leaves the acceptance gate silently unreachable.
+# ---------------------------------------------------------------------------
+git -C "$TARGET" config merge.ff false
+git -C "$TARGET" config pull.ff only
+echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
+
+echo
+echo "$made written, $kept left alone."
+echo
+echo "The gate runs: node checks/run.mjs, then node --test \"tests/*.test.mjs\"."
+echo "Both exist now, so it refuses something from the first merge rather than from the first check"
+echo "somebody remembers to add."
+echo
+echo "Not installed, because it cannot be guessed: the suite that covers this product's own data"
+echo "model, and the decisions file. See skill/starting.md and skill/deciding.md."
