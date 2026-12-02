@@ -47,3 +47,40 @@ is a new entry naming the old one in `replaces` rather than an edit to it.
   area: [delivery, skill]
   reverse-when: a second skill about products exists on the same machine and the names collide.
 ```
+
+## What a word means here
+
+Each of these is a word this base uses in a narrower sense than it carries elsewhere, and each one
+has been read the wrong way at least once. A word appears here once.
+
+```
+- id: D6
+  word: a keeper
+  means: the thing that refuses a breach of a rule - the code, a gate, a check, a test, the owner,
+    or nothing. Never a person responsible for remembering, and never the rule's wording.
+
+- id: D7
+  word: a claim
+  means: the sentence saying what is true after a change. It is written once and carried unchanged
+    into the branch name, the commit subject and the test's file name. Not a title, not a summary,
+    and not the name of the unit the change touches.
+
+- id: D8
+  word: a gate, a check, a test
+  means: three kinds of keeper that are not interchangeable. A gate refuses an act as it happens
+    and is a git hook. A check names every problem it finds in one run and refuses nothing by
+    itself. A test fails a suite. A rule held by a gate and a rule held by a check are refused at
+    different moments, which is why the kind is named rather than the mechanism.
+
+- id: D9
+  word: the line
+  means: the branch a product is judged on, recorded as ward.mainline, which the gates guard and
+    which is reached only by a merge. Not whichever branch is checked out, and not necessarily
+    named main.
+
+- id: D10
+  word: the owner
+  means: the one party whose judgement cannot be delegated, checked or inferred - scope, the shape
+    of a change, what a word means, the verdict on anything a person reads or sees, what counts as
+    done, and whether it goes out. A role in the practice, not a job title and not a reviewer.
+```

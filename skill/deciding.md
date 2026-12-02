@@ -81,3 +81,24 @@ decisions are the ones that lose their reason first.
 When the owner says what a term means in this product - "X means Y here" - that is a decision, and
 it goes in the same file. A glossary that lives only in a conversation is the fastest thing to lose
 and the most expensive to rebuild.
+
+It goes in a **part of its own**, after the decisions, because the two are read differently. A
+decision is read once, when the work that stands on it is being done. A glossary is read as a list,
+by someone learning the product - and a list of forty terms interleaved with forty decisions is
+neither. One id sequence covers both parts: an entry is a decision wherever it sits, nothing is
+renumbered, and a meaning that changes is a new entry naming the old one in `replaces`.
+
+```
+## What a word means here
+
+- id: D8
+  word: a day
+  means: the twenty-four hours of the user's own timezone, never UTC
+  why: every number the product shows is read against the day the person lived.
+  replaces: D3
+```
+
+`why` is optional here and required for a decision, because a definition is usually its own reason.
+What is not optional is that the word appears **once**: a term that means two things in one product
+is the single most expensive kind of drift, and `starting.md` names it as one of the few things an
+instruction file has to carry. Nothing checks it, so it is read for by whoever adds the entry.

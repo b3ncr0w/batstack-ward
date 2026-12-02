@@ -38,6 +38,11 @@ refuses the next breach.
    work going forward and are still believed. A decision reconstructed from memory is dated wrong
    and reasoned backwards, so where the reason is gone the entry says so rather than inventing one.
 
+   The glossary part is where an existing product gains the most, and it is the opposite case from a
+   new one: the vocabulary is already in use, already in the code, and already means two things
+   somewhere. Documents built by reading the tree say how the product is, which is a different
+   question from what its words mean and what was settled on purpose.
+
 ## What not to do on the first day
 
 - **Do not add twenty checks.** Each one is an assertion about a tree nobody wrote with it in mind,
