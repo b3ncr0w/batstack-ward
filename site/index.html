@@ -164,6 +164,13 @@ blockquote {
   color: var(--dim);
 }
 
+/* A bare URL is one unbreakable token. The sources are cited as full addresses, so without this
+   a single line sets the width of the whole page and a narrow screen scrolls sideways. */
+
+p, li, td, th, dt, dd, blockquote {
+  overflow-wrap: break-word;
+}
+
 /* ---------- tables ---------- */
 
 table {

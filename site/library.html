@@ -164,6 +164,13 @@ blockquote {
   color: var(--dim);
 }
 
+/* A bare URL is one unbreakable token. The sources are cited as full addresses, so without this
+   a single line sets the width of the whole page and a narrow screen scrolls sideways. */
+
+p, li, td, th, dt, dd, blockquote {
+  overflow-wrap: break-word;
+}
+
 /* ---------- tables ---------- */
 
 table {
@@ -256,7 +263,7 @@ td:first-child { padding-right: 1.1rem }
       <p class="src">library/en/README.md</p>
 <h1 id="readme">Library</h1>
 <p>Reference material for a person. Nothing here is loaded by an agent, and nothing here is a rule - <code>skill/</code> holds the rules. This is the background they came from, and the part worth knowing even where it changed nothing.</p>
-<table><thead><tr><th>File</th><th>What is in it</th></tr></thead><tbody><tr><td><code>flow.md</code></td><td>how work moves, and why the amount open is the thing to control</td></tr><tr><td><code>decisions.md</code></td><td>reversibility, migration, and the ideas about change that keep paying</td></tr><tr><td><code>discovery.md</code></td><td>choosing what to build, and the honest state of the methods for it</td></tr><tr><td><code>measurement.md</code></td><td>measuring a product and a practice, and how measurement goes wrong</td></tr><tr><td><code>agents.md</code></td><td>what is actually known about building software with an AI agent</td></tr></tbody></table>
+<table><thead><tr><th>File</th><th>What is in it</th></tr></thead><tbody><tr><td><code>flow.md</code></td><td>how work moves, and why the amount open is the thing to control</td></tr><tr><td><code>decisions.md</code></td><td>reversibility, migration, and the ideas about change that keep paying</td></tr><tr><td><code>discovery.md</code></td><td>choosing what to build, and the honest state of the methods for it</td></tr><tr><td><code>measurement.md</code></td><td>measuring a product and a practice, and how measurement corrupts what it measures</td></tr><tr><td><code>agents.md</code></td><td>what is actually known about building software with an AI agent</td></tr></tbody></table>
 <p>A Polish version of each file is in <code>library/pl/</code>.</p>
 <h2 id="readme--how-a-source-is-marked">How a source is marked</h2>
 <p>Two markers, because the difference matters and hiding it would be the exact failure this base is built against.</p>

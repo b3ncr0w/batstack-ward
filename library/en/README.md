@@ -9,7 +9,7 @@ where it changed nothing.
 | `flow.md` | how work moves, and why the amount open is the thing to control |
 | `decisions.md` | reversibility, migration, and the ideas about change that keep paying |
 | `discovery.md` | choosing what to build, and the honest state of the methods for it |
-| `measurement.md` | measuring a product and a practice, and how measurement goes wrong |
+| `measurement.md` | measuring a product and a practice, and how measurement corrupts what it measures |
 | `agents.md` | what is actually known about building software with an AI agent |
 
 A Polish version of each file is in `library/pl/`.
