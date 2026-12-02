@@ -362,6 +362,11 @@ WARD
 put docs/principles.md <<'WARD'
 # How this repository is
 
+**This file is the only list of what this repository enforces.** The base's RULES.md describes the
+practice and travels everywhere; its Status lines are about Ward's own repository, not this one. A
+rule of the base that nothing here holds is kept by whoever is typing, and the way to tell is that
+it is not named below.
+
 One line per rule, and every rule names the thing that refuses a breach. Six kinds, strongest
 first: **the code** (the breach will not compile or run), **a gate** (a hook refuses the commit or
 the merge), **a check** (a run names it), **a test** (a suite fails), **the owner** (they see it and
@@ -391,6 +396,15 @@ Keeper: a check - `checks/references-resolve.mjs`.
 
 **A test is named as the claim it asserts**, not after the unit it touches.
 Keeper: nothing.
+
+## What of the base this repository holds
+
+By id, so a reader of RULES.md can tell what is installed here from what is described there. A rule
+not listed is held by nothing in this repository.
+
+| Rule | What holds it here |
+| --- | --- |
+| `R1` - nothing moves without the owner's yes for that change | the two gates above, at the merge and on the mainline |
 
 ## What nothing keeps
 
