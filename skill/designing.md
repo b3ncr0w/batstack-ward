@@ -9,7 +9,7 @@ the shape is a decision and it comes before the code.**
 ## The order
 
 1. **Read the code that already does something similar.** A pattern that works in this tree is
-   replicated rather than redesigned. This is R11 and it is first because it usually ends the
+   replicated rather than redesigned. This is `R24` and it is first because it usually ends the
    design question outright.
 2. **State the options with their arguments**, then the recommendation that follows. See
    `deciding.md`.

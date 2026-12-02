@@ -12,7 +12,7 @@ because a wrong reading caught here costs a sentence and caught later costs the 
 **2. Design.** Only where the change has a shape. See `designing.md`.
 *Skipped for: a closed fix, where the shape is already settled.*
 
-**3. Build.** The agent works. Closed sub-steps go down to a cheaper model under R9. Nothing is
+**3. Build.** The agent works. Closed sub-steps go down to a cheaper model under `R17`. Nothing is
 committed. While working, only the tests for the touched files run - the suite is not a progress
 indicator, and a question that one file answers is never worth a full run.
 
@@ -50,4 +50,4 @@ step is proposing that they do the agent's verification.
 - During iteration on one artifact - a document, a report, a page - the commit waits until the
   content has settled, rather than one commit per change.
 - The message describes the diff and its durable reason. Not the request, not the session, not the
-  conversation. See R6.
+  conversation. See `R3`.

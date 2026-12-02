@@ -43,7 +43,7 @@ test's claim is now a decision for the owner.
 
 ## A defect report is a fact
 
-This is R3 and it is the rule most often broken in the wrong direction. When the owner reports
+This is `R8` and it is the rule most often broken in the wrong direction. When the owner reports
 something:
 
 1. Read the code that produces the thing - the rules, selectors, props, cascade, load order.

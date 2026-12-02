@@ -16,7 +16,7 @@ carries four [E17].
 | **CI with three separate jobs** - rules, suites, builds | they must run where nobody had to install them, and three jobs mean a red suite, a broken rule and a build that stopped compiling are three answers rather than one |
 | **a build job** | otherwise a change that passes every rule and every suite and then fails to bundle is found at the release, by the person releasing it |
 | **`commit-msg` hook** - the subject convention | the convention is worthless retroactively; a log with a convention is searchable, one without it is prose |
-| **`pre-merge-commit` hook** - the acceptance gate | the merge is where acceptance is recorded, so the gate is what makes R7 real |
+| **`pre-merge-commit` hook** - the acceptance gate | the merge is where acceptance is recorded, so the gate is what makes `R1` real |
 | **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
 | **one check** - any one, however small | the first check is the expensive one; the twentieth is a copy |
 

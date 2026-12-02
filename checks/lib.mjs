@@ -11,7 +11,7 @@ export const skillFiles = () =>
   readdirSync(join(ROOT, 'skill')).filter(f => f.endsWith('.md')).sort()
 
 export const markdownFiles = () =>
-  [...skillFiles().map(f => `skill/${f}`), 'README.md', 'docs/principles.md']
+  [...skillFiles().map(f => `skill/${f}`), 'README.md', 'docs/principles.md', 'inbox/README.md']
     .filter(f => existsSync(join(ROOT, f)))
 
 export const read = rel => readFileSync(join(ROOT, rel), 'utf8')

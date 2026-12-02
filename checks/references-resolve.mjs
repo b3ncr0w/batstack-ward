@@ -1,5 +1,6 @@
 // A reference to a file that is not there, or to a rule that was renumbered, sends a reader
-// somewhere empty. Both are invisible until someone follows one.
+// somewhere empty. Both are invisible until someone follows one. A rule id is matched whether or
+// not it is quoted: a reference this check cannot see is the one that drifts.
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,7 +25,7 @@ export default {
             problems.push({ file: rel, line: i + 1, problem: `references ${ref}, which does not exist` })
           }
         }
-        for (const m of text.matchAll(/`(R\d+)`/g)) {
+        for (const m of text.matchAll(/\b(R\d+)\b/g)) {
           if (!ids.has(m[1])) problems.push({ file: rel, line: i + 1, problem: `references ${m[1]}, which is not a rule` })
         }
       })
