@@ -10,7 +10,14 @@ of what follows is held by it.
 The second part is therefore not an appendix. It is the list `keeping.md` requires every project to
 carry, and it is the only honest statement of what this base actually enforces.
 
-## Part one - a mechanism refuses the breach
+**WHERE THESE MECHANISMS ARE.** Every *Status* line below is about Ward's own repository, which is
+where these rules are written and kept. In any other product the keeper is whatever that product's
+own `docs/principles.md` says it is, and nothing until it says so. The distinction is not pedantry:
+`.githooks/pre-merge-commit` is the only place git lets a gate sit at a merge, so a product that
+gates its merges at all has a file of exactly that name, doing something else - and a *Status* line
+naming the path goes on looking true while it has become false.
+
+## Part one - a mechanism refuses the breach, in Ward
 
 **R1 - Nothing moves without the owner's yes for that change.**
 No commit before acceptance. No merge to the mainline and no deploy without permission for that
@@ -18,16 +25,17 @@ specific change. Approval of one thing is not approval of the next. A release st
 reported defect is open.
 *Keeper: a gate* - the merge produces a commit and the hook runs on it, so the merge is where
 acceptance is recorded.
-*Status: exists in this repository as two gates - `.githooks/pre-merge-commit` at the merge, and
-`.githooks/pre-commit`, which refuses a plain commit onto the mainline and re-runs the gate when a
-refused merge is being completed by hand.*
+*Status: in Ward, two gates - `.githooks/pre-merge-commit` at the merge, and `.githooks/pre-commit`,
+which refuses a plain commit onto the mainline and re-runs the gate when a refused merge is being
+completed by hand. Elsewhere: whatever that product installed, and nothing by default.*
 
 **R2 - Work is judged by something that did not produce it.**
 The agent does not clear its own work. Judgement comes from a check, a test, a gate, or a reader
 that did not write it - and a reviewer fed the author's conclusion is not one of those.
 *Keeper: a gate plus a separate reviewer* - the merge refuses what the checks and the suite refuse,
 and a reviewer that did not write the change reads it before the owner does.
-*Status: the gate exists here. The separate reviewer is a convention described in `verifying.md`.*
+*Status: in Ward, the gate. The separate reviewer is a convention described in `verifying.md`,
+kept by nothing anywhere.*
 
 **R3 - An artifact describes the system. The conversation stays out.**
 No prompt echo. No "removed to avoid", no "simplified per request", no "no longer needed because".
@@ -35,7 +43,7 @@ No source attributions or process narrative in documents. A commit message descr
 the repository's point of view.
 *Keeper: a gate plus a check* - the `commit-msg` hook holds the subject, and
 `checks/no-conversation-in-text.mjs` holds the documents, with its exceptions beside it.
-*Status: both exist in this repository.*
+*Status: both checks exist in Ward. Elsewhere: nothing.*
 
 **R4 - A figure is generated from its source, or it carries the source.**
 A total, a share, a multiplier or a count that cannot be recomputed is fabricated. Where the figure
@@ -43,7 +51,7 @@ can be produced from the thing it counts, it is generated; where it comes from o
 machine, it carries a marker naming its entry in `evidence.md`.
 *Keeper: the code, then a check* - the page is generated from `skill/`, so there is no second copy
 to drift, and `checks/claims-are-sourced.mjs` refuses an unmarked figure.
-*Status: exists in this repository.*
+*Status: in Ward, the check. Elsewhere: nothing.*
 *This replaces the weaker form that asked for a derivation written beside the figure: a derivation
 written by hand is a second copy, and `keeping.md` prefers the code to a check for that reason.*
 
@@ -52,8 +60,8 @@ No function name, flag, field, error code or behaviour stated from memory. A sta
 other code does carries the `path:line` it was read at, or it is cut. What cannot be verified is
 marked unverified rather than presented as fact.
 *Keeper: a check* for the half that lands in a document or a comment.
-*Status: partial, and the split matters - a claim made in chat has no keeper at all and belongs in
-part two. The written half is held here.*
+*Status: partial, and the split matters - a claim made in chat has no keeper anywhere and belongs in
+part two. In Ward the written half is held by the check named above.*
 
 **R6 - Work-cost and duration are not arguments.**
 Never "the right answer would have needed more refactoring". Never "this will take a while". The
@@ -61,12 +69,14 @@ right design is chosen and the migration happens at the same moment regardless. 
 breadth are described; duration is not.
 *Keeper: a check* - the banned-phrase list in `checks/no-conversation-in-text.mjs` holds the
 phrases, and a figure in hours or days is refused by its pattern.
-*Status: exists in this repository.*
+*Status: in Ward, the check. Elsewhere: nothing, and the phrases are the agent's to avoid.*
 
 **R7 - A rule in this base carries its keeper and whether that keeper exists.**
 A rule written without both reads as enforced, and a reader counting kept rules counts it.
-*Keeper: a check* - `checks/every-rule-has-a-keeper.mjs` refuses a rule missing either line.
-*Status: exists.*
+*Keeper: a check* - `checks/every-rule-has-a-keeper.mjs` refuses a rule missing either line, and
+`checks/status-lines-name-their-repository.mjs` refuses a Status line that does not say where its
+keeper is. This rule is about this file, so Ward is the only place it can be held.
+*Status: in Ward, both checks.*
 
 ## Part two - nothing refuses the breach
 
@@ -158,7 +168,8 @@ owner's to set. Within a scale already set, closing a brief and handing a step d
 to do, and a step whose brief needs "appropriate", "correct", "best" or "if needed" is not closed
 yet. The reviewer that judges the work is part of the loop, not an agent taken.
 *Keeper: the owner, for the scale.*
-*Status: exists - the scale is set where the session is configured, which is the owner's to change.*
+*Status: the scale is set where the session is configured, in any project, which is the owner's to
+change.*
 *What would hold the rest: nothing available.* Nothing refuses an open brief.
 
 **R18 - Concurrent agents get one working tree each.**
@@ -223,8 +234,9 @@ assertion about a quantity the rewrite may not change - the number of records, a
 still sum to what it summed to - checked after it has run, against the real data.
 *Keeper: a test* - the assertion is the test, and it runs against the store on the real run rather
 than against a fixture written from the same reading as the migration.
-*Status: the assertion is per-migration and exists only where somebody writes it. Nothing holds the
-copy: a gate could read a migration for a read of the store before its first write, and none does.*
+*Status: the assertion is per-migration and exists only where somebody writes it, in any project.
+Nothing holds the copy anywhere: a gate could read a migration for a read of the store before its
+first write, and none does.*
 
 ## Not a rule
 

@@ -34,6 +34,22 @@ Keeper: the code - `--hatch-deload` and `--hatch-quiet` are the only two tokens 
 The reason goes on the same line as the rule. There is no separate record of why a rule exists -
 if the reason will not fit beside the rule, the rule is not understood well enough to write.
 
+## The project's own file is the only list
+
+`RULES.md` travels to every product and describes the practice. Its *Status* lines are about Ward's
+own repository, where those rules are written and kept. **What a given product enforces is only
+what that product's `docs/principles.md` says**, and nothing until it says so.
+
+This has been got wrong once, in the way that is hardest to catch. A rule named a gate by its path;
+the product being read had a file at that exact path doing something else entirely - which is not a
+coincidence to design around, because `.githooks/pre-merge-commit` is the only place git lets a gate
+sit at a merge. The rule read as installed, a commit went onto a line without the owner's yes, and
+nothing was being bypassed: there was no gate to bypass.
+
+So a product's file carries a short section naming which of the base's rules have a keeper there, by
+id. Where nothing in the product holds a rule, it is not listed - the absence is the answer, and an
+unlisted rule is kept by whoever is typing.
+
 ## Adding a check
 
 A check earns its place by refusing something that was actually breached, not something that could

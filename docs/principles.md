@@ -5,7 +5,9 @@ the keeper, and *nothing* written down where that is the answer.
 
 `skill/RULES.md` is a different document and the two are not duplicates. **It says how work is
 done, and travels to every product. This file says how this one repository is, and stays here.**
-Every product carries a file like this one; only Ward carries the other.
+Every product carries a file like this one; only Ward carries the other. **A file like this one is
+the only list of what its repository enforces** - read anywhere else, `RULES.md` describes a
+practice and not an installation.
 
 Run them all with `node checks/run.mjs`. One run is one complete answer.
 
@@ -24,6 +26,13 @@ Keeper: a check - `checks/page-matches-skill.mjs` builds to a temporary file and
 nothing says so and names the mechanism that would hold it; anything else names whether its keeper
 exists yet.
 Keeper: a check - `checks/every-rule-has-a-keeper.mjs`.
+
+**A Status line in `skill/RULES.md` says which repository its keeper is in.** Read from inside
+another product, "exists in this repository" was taken as meaning the keeper existed there, and the
+lines that named a hook by its path stayed plausible because that product had a file at the same
+path doing something else.
+Keeper: a check - `checks/status-lines-name-their-repository.mjs`, which requires each line to name
+Ward or to say that the answer holds in any project.
 
 **A figure about the world outside this machine carries a marker naming its entry in
 `skill/evidence.md`.** Figures are what a reader cannot check while reading.
@@ -100,6 +109,7 @@ Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 | Nothing checks that... | Where it rests today |
 | --- | --- |
 | a decision was written down when it was made | `docs/decisions.md` exists and nothing refuses work that stands on an unwritten decision; back-filling it later dates it wrong and reasons it backwards |
+| a product's own list of what it holds is true | the `What of the base this repository holds` table that `bin/ward-init` seeds is written by hand in each product, and nothing there compares it with what is installed; a check reading the hooks and the checks directory would hold it, and belongs in the product rather than here |
 | a word means one thing | the glossary part of `docs/decisions.md` is written by hand, and a term entered twice with two meanings reads as two decisions; a check over the `word:` lines would hold it, and is not worth writing until the list is long enough to hide one |
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
