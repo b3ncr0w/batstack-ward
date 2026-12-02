@@ -18,8 +18,9 @@ specific change. Approval of one thing is not approval of the next. A release st
 reported defect is open.
 *Keeper: a gate* - the merge produces a commit and the hook runs on it, so the merge is where
 acceptance is recorded.
-*Status: exists in this repository (`.githooks/pre-merge-commit`), which is the only place it is
-wired at present.*
+*Status: exists in this repository as two gates - `.githooks/pre-merge-commit` at the merge, and
+`.githooks/pre-commit`, which refuses a plain commit onto the mainline and re-runs the gate when a
+refused merge is being completed by hand.*
 
 **R2 - Work is judged by something that did not produce it.**
 The agent does not clear its own work. Judgement comes from a check, a test, a gate, or a reader
@@ -192,6 +193,10 @@ and a check can refuse it. See `direction.md` and `deciding.md`.
 **R22 - A shape change goes expand, then contract.**
 Add the new shape, move everything to it, remove the old one, as separate steps that each ship.
 That is how a one-way door becomes two two-way ones.
+*Where it does not apply:* when nothing outside this change reads the old shape - no deployed
+client, no other process, no data already written - there is no interval for the two shapes to
+coexist across, and the three steps are ceremony. What the risk actually sits in there is the data,
+which `R25` covers.
 *Keeper: nothing.*
 *What would hold it: a check* on the deploy order, where a deploy script can see it.
 
@@ -210,6 +215,16 @@ without a named caller and the problem it solves that the caller could not solve
 *The framework choice is not a conduct rule:* which framework a product uses is a decision about
 the product and belongs in its own decisions file, where a check on the dependency manifest can
 hold it.
+
+**R25 - A change that rewrites a store copies it first, and asserts what it must preserve.**
+The checks and the suite read code, so a migration that destroys data passes both: the gate sees a
+diff, not a store. The copy is taken before the migration runs, and the migration carries one
+assertion about a quantity the rewrite may not change - the number of records, a total that must
+still sum to what it summed to - checked after it has run, against the real data.
+*Keeper: a test* - the assertion is the test, and it runs against the store on the real run rather
+than against a fixture written from the same reading as the migration.
+*Status: the assertion is per-migration and exists only where somebody writes it. Nothing holds the
+copy: a gate could read a migration for a read of the store before its first write, and none does.*
 
 ## Not a rule
 

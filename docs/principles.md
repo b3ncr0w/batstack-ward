@@ -48,6 +48,24 @@ Keeper: a gate - `.githooks/pre-merge-commit`. It is reachable only because `ins
 `merge.ff false`: git runs the hook only when a merge produces a commit. Liftable for one merge
 with `WARD_SKIP_GATE=1`.
 
+**`main` is reached by a merge.** A plain commit made while standing on it runs no gate at all,
+and a merge the acceptance gate refused is not completed by hand - git offers `git commit` for
+exactly that, and a plain commit is how the gate was skipped once already.
+Keeper: a gate - `.githooks/pre-commit`, which refuses the commit and re-runs the acceptance gate
+when a merge is in progress, and refuses rather than passes when it cannot find that gate. Liftable
+with `WARD_SKIP_GATE=1`, and the first commit of a repository is allowed because it has no branch to
+come from. Asserted by `tests/a-plain-commit-onto-the-mainline-is-refused.test.mjs`, which runs git
+for real: a gate that exits 0 by accident is indistinguishable from no rule at all.
+
+**A commit may not claim an acceptance that did not happen.** Type `merge` names a commit with two
+parents; on a single-parent commit it makes the log read as though the gate had run.
+Keeper: a gate - `.githooks/commit-msg` refuses that type when no merge is in progress.
+
+**What the owner settles about the product is in `docs/decisions.md`**, in the format
+`skill/deciding.md` prescribes. This file is how the repository is kept; that one is how the product
+is.
+Keeper: nothing. Nothing can see a decision that was never written down.
+
 **The markdown converter is asserted, not assumed.** A converter that silently mis-renders produces
 a page that looks finished and says something else than the source.
 Keeper: a test - `tests/`, named after the claims they assert rather than the unit they touch.
@@ -74,10 +92,11 @@ Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 
 | Nothing checks that... | Where it rests today |
 | --- | --- |
+| a decision was written down when it was made | `docs/decisions.md` exists and nothing refuses work that stands on an unwritten decision; back-filling it later dates it wrong and reasons it backwards |
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
-| the rules with no keeper are shrinking | seventeen of the twenty-four rules in `skill/RULES.md` are kept by nothing, and nothing counts them over time |
+| the rules with no keeper are shrinking | 16 of the 25 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
 | `skill/evidence.md` still says what its sources say | a source is superseded without the file knowing, and one entry here was already stale once before it was checked |
 
 ### Loose ends

@@ -42,14 +42,26 @@ is deliberately the smallest possible one.
 
 ## The decisions file
 
-One entry per settled thing. Four fields and no more:
+**`docs/principles.md` is how the repository is kept; `docs/decisions.md` is how the product is.**
+Both sit in the tree, beside the code they bind, because a decision that lives in a conversation is
+one the next session cannot see - and `bin/ward-init` seeds the second one empty on day one, so the
+location is never a thing to choose under pressure.
+
+One entry per settled thing. Four fields always, and two more only where they apply:
 
 ```
-- what: Amounts are always in PLN
+- id: D7
+  what: Amounts are always in PLN
   why: One currency in the model and in every screen; a second one is a feature, not a format.
   area: [pricing, invoices]
-  replaces: <the id of the entry this overturns, if any>
+  reverse-when: a second market is taken on, which is a product decision and not a format change
+  replaces: D2
 ```
+
+`id` is a name, not a position: entries are appended, nothing is renumbered, and a reversal points
+at an id that still means what it meant. `reverse-when` is required of a one-way door and of
+nothing else (`R21`) - it is the line that tells a settled decision from an untested opinion.
+`replaces` is present only on an entry that overturns another.
 
 **A reversal is written as a reversal.** The old entry stays and the new one points at it with
 `replaces`. It is never an edit to the old text - a decision log that can be edited silently is a

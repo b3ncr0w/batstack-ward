@@ -5,7 +5,8 @@ an agent from the same files.
 
 A ward is both the act of guarding and the thing placed under guard. That is what this is: every
 rule in it names the thing that refuses a breach - its *keeper* - and a rule with no keeper is
-listed as such rather than believed. Seventeen of the twenty-four currently are.
+listed as such rather than believed. 16 of the 25 rules currently are, and a check refuses that
+figure once it stops matching the file.
 
 ## Layout
 
@@ -15,11 +16,12 @@ listed as such rather than believed. Seventeen of the twenty-four currently are.
 | `library/` | reference material for a person, in English and Polish, not loaded by any agent |
 | `checks/` | the checks, with each one's exceptions in a file beside it |
 | `tests/` | the suite, named after the claims it asserts |
-| `.githooks/` | the gates: the commit convention, and the acceptance gate at the merge |
+| `.githooks/` | the gates: the commit convention, the acceptance gate at the merge, and the refusal of a plain commit onto `main` |
 | `docs/principles.md` | how this repository itself is kept, and its own *What nothing keeps* |
+| `docs/decisions.md` | what is settled about Ward as a product, in the format `skill/deciding.md` prescribes |
 | `inbox/` | what agents and readers found wrong with the base, one file per report |
 | `bin/ward-report` | one command that writes a report into `inbox/` from anywhere |
-| `bin/ward-init` | one command that puts the gates, one check, one test and `docs/principles.md` into another repository |
+| `bin/ward-init` | one command that puts the gates, one check, one test, `docs/principles.md` and an empty `docs/decisions.md` into another repository |
 | `site/` | three generated pages - `index.html` from `skill/`, `library.html` and `biblioteka.html` from `library/` - built by `site/build.mjs` from the manifest in `site/pages.mjs` |
 | `install.sh` | links the skill and the gates into this machine |
 

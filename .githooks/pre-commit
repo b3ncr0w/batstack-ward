@@ -1,0 +1,60 @@
+#!/bin/sh
+# THE MAINLINE IS REACHED BY A MERGE. pre-merge-commit is the acceptance gate, and git runs it only
+# when a merge produces a commit - so a plain commit made while standing on the mainline runs
+# nothing at all, and the acceptance point is simply absent. This refuses that commit.
+#
+# It also closes the way out of a refused merge: when the gate rejects one, git leaves the merge
+# staged and says that `git commit` will complete it. That completion is a plain commit, so the
+# gate does not run a second time. Here it does.
+#
+# Lifted for one commit with WARD_SKIP_GATE=1.
+
+[ -n "$WARD_SKIP_GATE" ] && exit 0
+
+branch=$(git symbolic-ref --short -q HEAD)
+[ "$branch" = main ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+cd "$root" || exit 0
+
+# A merge is being completed by hand - after a conflict, or after this gate refused it. The
+# verification is the same one pre-merge-commit would have run, so this looks for that hook rather
+# than repeating what it does. Three places, because the hook is reached by whichever path git was
+# told about: beside this file, in the tree, or in the hooks directory git is using.
+#
+# NOT FINDING IT IS A REFUSAL. Exiting 0 on a missing gate is the failure this whole hook exists to
+# close: the commit goes through, nothing ran, and no output says so.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  mine=$(dirname "$0")
+  for candidate in "$mine/pre-merge-commit" .githooks/pre-merge-commit \
+                   "$(git rev-parse --git-path hooks)/pre-merge-commit"; do
+    if [ -x "$candidate" ]; then
+      "$candidate" || exit 1
+      exit 0
+    fi
+  done
+  echo >&2
+  echo "pre-commit: a merge is being completed by hand and the acceptance gate was not found." >&2
+  echo "  Looked beside $0, in .githooks/, and in $(git rev-parse --git-path hooks)." >&2
+  echo "  Nothing has verified this merge, so it is refused rather than passed." >&2
+  echo "  Lift this for one commit with WARD_SKIP_GATE=1." >&2
+  exit 1
+fi
+
+# An initial commit has no branch to come from, so it is the one commit the mainline takes directly.
+if ! git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+
+echo >&2
+echo "pre-commit: this commit is being made directly on $branch." >&2
+echo >&2
+echo "  The mainline is reached by a merge, because the merge is where acceptance is" >&2
+echo "  recorded and where the checks and the suite run. A commit made here runs neither." >&2
+echo >&2
+echo "  git switch -c <a-branch-named-after-the-claim>" >&2
+echo "  git commit ..." >&2
+echo "  git switch $branch && git merge --no-ff <that branch>" >&2
+echo >&2
+echo "  Lift this for one commit with WARD_SKIP_GATE=1." >&2
+exit 1

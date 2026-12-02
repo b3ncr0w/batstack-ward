@@ -64,6 +64,27 @@ something:
 - **The exception:** a change to a harness, a shared fixture or a build step, where one file proves
   nothing. Say so when taking it.
 
+## A change that rewrites a store
+
+The checks read files and the suite reads code. Neither reads the data, so a migration that
+destroys most of it passes a green gate - the merge shows one changed line in a JSON file, which is
+what a rewritten store looks like in a diff. This is the one change where every keeper in the
+repository is blind at once, and the only proof is made by hand:
+
+1. **A copy before anything is written**, taken by the migration itself rather than by whoever
+   remembers. A copy made by hand is a copy that exists on one machine on one day.
+2. **One quantity that may not change**, named before the migration runs: the number of records, a
+   total that must still sum to what it summed to, a balance that must still be zero. Not "the data
+   looks right" - a figure, read before and read after.
+3. **The assertion in the migration**, not beside it. It runs against the real store on the real
+   run, refuses to finish when the quantity moved, and leaves the copy in place when it refuses.
+4. **A second run that changes nothing.** A migration that is not idempotent is a migration that
+   cannot be re-run after a partial failure, which is the state it will be found in.
+
+What this rules out is the plausible version: a migration with a unit test over a fixture. The
+fixture is written from the same reading of the data as the migration, so it agrees with it - and
+the records that break it are the ones the reading did not account for.
+
 ## After a rename
 
 Running only the specs already known is not the check. Grep the suite - and the documents - for the

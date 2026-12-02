@@ -2,3 +2,10 @@
 # cannot tell a measurement from a setting, so the settings are named here.
 docs/principles.md:Prose wraps at 100 columns
 docs/principles.md:exempt from the column limit
+
+# A count of this repository's own rules, verified continuously by
+# checks/the-keeper-count-is-current.mjs. An evidence entry would say less than the check does: the
+# source of the figure is the file next to it. The markers avoid the digits, so the exception does
+# not have to be edited every time the count moves.
+README.md:and a check refuses that
+docs/principles.md:the count is checked but the trend is not
