@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, symlinkSync, mkdirSync, appendFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -105,5 +105,49 @@ test('a merge the acceptance gate refused cannot be completed by hand', () => {
   const byHand = git(dir, ['commit', '-m', 'merge/repo: a second line is appended'])
   assert.ok(!byHand.ok, 'the merge was completed by hand')
   assert.equal(git(dir, ['rev-list', '--count', 'HEAD']).out.trim(), '1')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('the gate guards the branch the repository names, not the word main', () => {
+  const dir = repo()
+  git(dir, ['branch', '-m', 'main', 'master'])
+  git(dir, ['config', 'ward.mainline', 'master'])
+  git(dir, ['commit', '-m', 'chore/repo: the keepers are in place'])
+  const r = commit(dir, 'fix/repo: a second line is appended')
+  assert.ok(!r.ok, 'the commit was allowed on a mainline called master')
+  assert.match(r.out, /being made directly on master/)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a suite command that matches no file refuses the merge rather than passing it', () => {
+  const dir = repo()
+  // The gate runs the checks first, so it needs one that passes to reach the suite step at all.
+  mkdirSync(join(dir, 'checks'))
+  writeFileSync(join(dir, 'checks', 'run.mjs'), 'process.exit(0)\n')
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-m', 'chore/repo: the keepers are in place'])
+  git(dir, ['switch', '-q', '-c', 'fix/second'])
+  commit(dir, 'fix/repo: a second line is appended')
+  git(dir, ['switch', '-q', 'main'])
+  const r = git(dir, ['merge', '--no-ff', '-m', 'merge/repo: a second line is appended', 'fix/second'])
+  assert.ok(!r.ok, 'the merge was allowed with no test file in the tree')
+  assert.match(r.out, /matches no file/)
+  assert.equal(git(dir, ['rev-list', '--count', 'HEAD']).out.trim(), '1')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('the gate runs the suite the repository records, and names it when it fails', () => {
+  const dir = repo()
+  mkdirSync(join(dir, 'checks'))
+  writeFileSync(join(dir, 'checks', 'run.mjs'), 'process.exit(0)\n')
+  git(dir, ['config', 'ward.suite', 'exit 3'])
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-m', 'chore/repo: the keepers are in place'])
+  git(dir, ['switch', '-q', '-c', 'fix/second'])
+  commit(dir, 'fix/repo: a second line is appended')
+  git(dir, ['switch', '-q', 'main'])
+  const r = git(dir, ['merge', '--no-ff', '-m', 'merge/repo: a second line is appended', 'fix/second'])
+  assert.ok(!r.ok, 'the merge was allowed with a failing suite')
+  assert.match(r.out, /Run: exit 3/)
   rmSync(dir, { recursive: true, force: true })
 })

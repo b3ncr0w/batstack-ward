@@ -61,6 +61,35 @@ if [ "$TARGET" = "$WARD" ]; then
   exit 1
 fi
 
+# WHICH BRANCH IS THE LINE. The gates refuse a commit onto the mainline and verify the merge into
+# it, so a wrong name makes both exit 0 on everything and report nothing. It is resolved once, here,
+# and written into the repository's config rather than guessed at every commit.
+MAINLINE="$(git -C "$TARGET" config --get ward.mainline 2>/dev/null || true)"
+if [ -z "$MAINLINE" ]; then
+  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || true)"
+fi
+if [ -z "$MAINLINE" ]; then
+  for candidate in main master trunk; do
+    if git -C "$TARGET" show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then MAINLINE="$candidate"; break; fi
+  done
+fi
+# A repository with no commits yet has a branch name and no ref for it.
+if [ -z "$MAINLINE" ]; then
+  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q HEAD 2>/dev/null || true)"
+fi
+[ -n "$MAINLINE" ] || MAINLINE=main
+
+# WHICH SUITE THE GATE RUNS. A project that already tests itself has a command for it, and a gate
+# that runs a seeded example instead reports a sound merge having never touched the real suite -
+# the same green-on-nothing failure as a check with no input, and harder to notice, because a test
+# does run. Resolved here and recorded, so the gate reads it rather than assuming node.
+SUITE=""
+if [ -f "$TARGET/package.json" ] && grep -qE '"test"[[:space:]]*:' "$TARGET/package.json"; then
+  if [ -f "$TARGET/pnpm-lock.yaml" ]; then SUITE="pnpm test"
+  elif [ -f "$TARGET/yarn.lock" ]; then SUITE="yarn test"
+  else SUITE="npm test"; fi
+fi
+
 made=0
 kept=0
 
@@ -77,6 +106,19 @@ put () {
   cat > "$path"
   echo "  wrote   $rel"
   made=$((made + 1))
+}
+
+# Write a file only where there is a reason to. $1 is that reason's absence: empty means write.
+skipped=0
+put_unless () {
+  local why="$1" rel="$2"
+  if [ -n "$why" ]; then
+    echo "  skip    $rel - $why"
+    skipped=$((skipped + 1))
+    cat > /dev/null
+    return 0
+  fi
+  put "$rel"
 }
 
 echo "ward-init $TARGET"
@@ -246,7 +288,8 @@ WARD
 # One test, so the gate has a suite to refuse with. A test is named as the claim it asserts, not
 # after the unit it touches: a test named after the claim says what breaks.
 # ---------------------------------------------------------------------------
-put tests/a-reference-to-a-missing-file-is-refused.test.mjs <<'WARD'
+put_unless "${SUITE:+this project has a suite of its own, which the gate will run instead}" \
+  tests/a-reference-to-a-missing-file-is-refused.test.mjs <<'WARD'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -347,6 +390,9 @@ WARD
 # CI. Three jobs, because a broken rule, a failing suite and a build that stopped compiling are
 # three answers and one red tick cannot say which. They run where nobody had to install them.
 # ---------------------------------------------------------------------------
+wf_existed=0
+[ -e "$TARGET/.github/workflows/check.yml" ] && wf_existed=1
+
 put .github/workflows/check.yml <<'WARD'
 # Three jobs, not one: a broken rule, a failing suite and a build that no longer compiles are three
 # different answers, and one red tick cannot say which. They run here rather than only in a local
@@ -373,6 +419,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
+      # The same command the acceptance gate runs, which is this repository's ward.suite - a gate
+      # and a job that run different suites are two answers to one question.
       - run: node --test "tests/*.test.mjs"
 
   builds:
@@ -390,6 +438,19 @@ jobs:
           npm run build --if-present
 WARD
 
+if [ "$wf_existed" = 0 ]; then
+  if [ "$MAINLINE" != main ]; then
+    sed -i '' "s|branches: \[main\]|branches: [$MAINLINE]|" "$TARGET/.github/workflows/check.yml"
+    echo "  set     the workflow runs on $MAINLINE"
+  fi
+  # CI cannot read ward.suite: git config is per clone and is not committed. So the command is
+  # written into the workflow, which is the only copy of it that travels with the repository.
+  if [ -n "$SUITE" ]; then
+    sed -i '' "s|      - run: node --test \"tests/\*.test.mjs\"|      - run: $SUITE|" "$TARGET/.github/workflows/check.yml"
+    echo "  set     the suites job runs $SUITE"
+  fi
+fi
+
 # ---------------------------------------------------------------------------
 # WHY MERGES MAY NOT FAST-FORWARD. git runs pre-merge-commit only when a merge produces a commit, so
 # a fast-forward leaves the acceptance gate silently unreachable.
@@ -397,13 +458,19 @@ WARD
 git -C "$TARGET" config merge.ff false
 git -C "$TARGET" config pull.ff only
 echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
+git -C "$TARGET" config ward.mainline "$MAINLINE"
+echo "  set     ward.mainline $MAINLINE - the branch both gates guard"
+if [ -n "$SUITE" ]; then
+  git -C "$TARGET" config ward.suite "$SUITE"
+  echo "  set     ward.suite $SUITE - the command the acceptance gate runs"
+fi
 
 # ---------------------------------------------------------------------------
 # What this installation cannot hold. Each of these leaves the repository looking kept while
 # something is not, which is worse than an obvious gap - so each one is said out loud, once, here.
 # ---------------------------------------------------------------------------
 echo
-echo "$made written, $kept left alone."
+echo "$made written, $kept left alone, $skipped declined."
 echo
 
 warned=0

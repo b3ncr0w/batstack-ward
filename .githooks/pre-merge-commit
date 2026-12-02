@@ -10,23 +10,58 @@
 
 [ -n "$WARD_SKIP_GATE" ] && exit 0
 
+# WHICH BRANCH IS THE LINE. Written down by bin/ward-init as ward.mainline, because a gate that
+# guesses the name of the mainline and guesses wrong exits 0 on every commit and reports nothing -
+# the failure looks exactly like a repository with no rule in it. The fallbacks are for a clone
+# where nobody ran the installer.
+mainline=$(git config --get ward.mainline 2>/dev/null || true)
+if [ -z "$mainline" ]; then
+  mainline=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+fi
+if [ -z "$mainline" ]; then
+  for candidate in main master trunk; do
+    if git show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then mainline=$candidate; break; fi
+  done
+fi
+[ -n "$mainline" ] || mainline=main
+
 branch=$(git symbolic-ref --short -q HEAD)
-[ "$branch" = main ] || exit 0
+[ "$branch" = "$mainline" ] || exit 0
 
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 0
 
 if ! node checks/run.mjs; then
   echo >&2
-  echo "pre-merge-commit: a check refused this merge into main." >&2
+  echo "pre-merge-commit: a check refused this merge into $mainline." >&2
   echo "  Fix what is named above, or lift this one merge with WARD_SKIP_GATE=1." >&2
   exit 1
 fi
 
-if ! node --test "tests/*.test.mjs" >/dev/null 2>&1; then
+# WHICH SUITE. bin/ward-init records the project's own command as ward.suite, because the gate that
+# matters is the one that runs the tests this product actually has. Without it the default below
+# applies, and the default is checked for the failure it would otherwise hide: node's runner exits 0
+# when the pattern matches no file, so a project whose tests are named differently - any project
+# that took this practice on later - would get a green gate having run nothing at all.
+suite=$(git config --get ward.suite 2>/dev/null || true)
+
+if [ -z "$suite" ]; then
+  set -- tests/*.test.mjs
+  if [ ! -e "$1" ]; then
+    echo >&2
+    echo "pre-merge-commit: no suite command is recorded and the default matches no file." >&2
+    echo '  The default is node --test over tests/*.test.mjs, and nothing there matches it.' >&2
+    echo "  Record this project's own command:  git config ward.suite '<the command>'" >&2
+    echo "  A gate that runs no tests and passes is worse than no gate." >&2
+    exit 1
+  fi
+  suite='node --test "tests/*.test.mjs"'
+fi
+
+if ! sh -c "$suite" >/dev/null 2>&1; then
   echo >&2
-  echo "pre-merge-commit: the suite fails, so this merge does not go into main." >&2
-  echo '  Run: node --test "tests/*.test.mjs"' >&2
+  echo "pre-merge-commit: the suite fails, so this merge does not go into $mainline." >&2
+  echo "  Run: $suite" >&2
   exit 1
 fi
 

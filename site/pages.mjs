@@ -11,7 +11,7 @@ export const PAGES = [
     // product, with the sources last because they are reference rather than reading.
     order: [
       'SKILL.md', 'RULES.md',
-      'starting.md', 'deciding.md', 'designing.md', 'building.md',
+      'starting.md', 'adopting.md', 'deciding.md', 'designing.md', 'building.md',
       'verifying.md', 'keeping.md', 'releasing.md', 'documents.md',
       'direction.md', 'traps.md', 'team.md', 'evidence.md',
     ],

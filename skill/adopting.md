@@ -1,0 +1,58 @@
+# Taking this on in a product that already exists
+
+Read this when: a product with a history takes this practice on. For a product that does not exist
+yet, `starting.md` is the file, and it is the easier case by a distance.
+
+Everything here applies forward and nothing applies backward. The log before today stays prose, the
+commits before today were green on one machine, and no amount of work changes either. What is worth
+having is the next commit, so the question is never what to do about the history - it is what
+refuses the next breach.
+
+## The order, and why it is this order
+
+1. **`bin/ward-init <path>`.** It writes only what is missing, so it is safe on a live repository,
+   and it ends by naming what the installation could not hold. Those warnings are the work list;
+   everything below is them, in order of what bites first.
+2. **Read what it says about the mainline.** It resolves the branch the gates guard and records it
+   as `ward.mainline`. A gate pointed at a branch that does not exist refuses nothing and says
+   nothing, which is the one failure that looks exactly like a repository with no rules in it.
+3. **Make the suite command the project's own.** The seeded gate runs node's own test runner over
+   `tests/*.test.mjs` and refuses when that matches no file - deliberately, because a pattern that
+   matches nothing
+   exits 0 and reports a sound merge. In a project with another runner, the gate's two commands are
+   replaced and the file names kept: a test is still named as the claim it asserts. `ward-init`
+   does this by itself where the project declares a test script, recording the command as
+   `ward.suite` and declining to seed an example test at all.
+
+   Both `ward.suite` and `ward.mainline` live in the clone's own config, which is not committed, so
+   a fresh clone has neither. Running `ward-init` again there is the answer, and it is safe: it
+   writes only what is missing. The workflow carries the command as well, because CI has no clone
+   config to read.
+4. **One check, and it is not a general one.** The first check is the one that would have caught the
+   last defect that reached the line. A repository with a history has the answer in it already,
+   which a new product does not, and this is the single advantage of adopting late.
+5. **The convention, from here on.** `.githooks/commit-msg` applies to the next commit. Nothing is
+   back-filled and the history is not rewritten: a convention applied retroactively is a false
+   record, and the searchable half of the log is the half that comes after today.
+6. **`docs/decisions.md`, only for what still stands.** Entries are written for decisions that bind
+   work going forward and are still believed. A decision reconstructed from memory is dated wrong
+   and reasoned backwards, so where the reason is gone the entry says so rather than inventing one.
+
+## What not to do on the first day
+
+- **Do not add twenty checks.** Each one is an assertion about a tree nobody wrote with it in mind,
+  and twenty at once produce a red gate that gets lifted rather than fixed. `R23` then applies to
+  every merge, which is the state this practice exists to avoid.
+- **Do not rewrite history** to satisfy a convention that did not exist when it was written.
+- **Do not let the gate be green on nothing.** A check with no input and a suite with no matching
+  file both pass. Both are read as an answer, and both are worse than no gate at all, because the
+  absence of a gate is at least visible.
+- **Do not install the gates in a repository that is not ours.** `ward-init` refuses a client
+  origin, and that refusal is the whole of what a mechanism can hold there.
+
+## The case that is not a retrofit
+
+A project whose tests, checks or hooks already exist and already work does not need these
+replaced. What it needs is the one missing layer: almost always the acceptance gate, because a
+project that grew without one has no single place where a rule can refuse anything. Install that,
+leave the rest, and let the warnings say what is still only convention.
