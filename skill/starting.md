@@ -28,17 +28,25 @@ Everything in that table is installed by one command, run against the new checko
 bin/ward-init <path to the checkout>
 ```
 
-It copies the three hooks, links them into `.git/hooks`, writes the check runner with one check and
+It copies the three hooks, links them into `.git/hooks` unless `core.hooksPath` already points at
+`.githooks/` - where it does, the copies are already the files git runs and a link would be a
+second one nothing reads - writes the check runner with one check and
 one test so the gate has something to refuse with, seeds `docs/principles.md` with the rules it just
 installed and an empty *What nothing keeps*, seeds an empty `docs/decisions.md`, writes the three CI
 jobs, and sets `merge.ff false`. In a repository with no commits it makes the first one itself,
 because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
 that is green before it has anything to read is worse than no check, since it is read as an answer.
 
-It resolves two things rather than assuming them, and records both in the clone's config: the branch
-the gates guard (`ward.mainline`) and the command the suite runs (`ward.suite`, taken from the
-project's own test script where it has one, in which case no example test is seeded at all). A gate
-that assumes either and assumes wrong exits 0 on everything.
+It resolves three things rather than assuming them, and records all three in the clone's config:
+the branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`) and the
+command the checks run (`ward.checks`). The last two are taken from the project's own test and
+check scripts where it has them, in which case no example test is seeded and no `checks/` is
+written at all - a second, red, unwired runner beside a working one is the shape that gets lifted
+rather than fixed. A gate that assumes any of the three and assumes wrong exits 0 on everything.
+
+`ward.mainline` holds one branch. A repository with a second protected line - a beta, a staging
+branch - has that line guarded by nothing, and the run names the branches it found rather than
+picking one and going quiet.
 
 It never touches a file it did not write, so a repository that already carries some of this keeps
 what it has - and it says out loud what that leaves unkept, because those are the cases that read
@@ -46,6 +54,13 @@ as installed and are not: a hook of the repository's own that git runs instead o
 workflow that does not run the checks, a `core.hooksPath` that may not delegate to `.git/hooks`,
 and a project that is not node, where everything seeded is. What it cannot guess, and so does not
 write, is the suite covering this product's own data model.
+
+The one case it reports first, and the only one where the installation is missing its point:
+`.githooks/pre-merge-commit` already existed. That path is the only place git lets a gate sit at a
+merge, so a project that gates its merges at all has a file of exactly that name doing something
+else. Everything else goes in and the acceptance gate does not, so the run says so and prints the
+two commands for the file that was kept. It does not say what the gate runs, because there is no
+gate of ours to run it.
 
 ## What does not go in on day one
 

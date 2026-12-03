@@ -31,9 +31,28 @@ branch=$(git symbolic-ref --short -q HEAD)
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 0
 
-if ! node checks/run.mjs; then
+# WHICH CHECKS. bin/ward-init records the project's own command as ward.checks, for the reason it
+# records the suite one paragraph down: a project that already checks itself has a runner of its
+# own, and a gate running a seeded example instead passes a merge having never read this product's
+# rules. Without it the default below applies, and a missing default refuses rather than skipping.
+checks=$(git config --get ward.checks 2>/dev/null || true)
+
+if [ -z "$checks" ]; then
+  if [ ! -f checks/run.mjs ]; then
+    echo >&2
+    echo "pre-merge-commit: no check command is recorded and the default is not here." >&2
+    echo "  The default is node checks/run.mjs, and there is no such file." >&2
+    echo "  Record this project's own command:  git config ward.checks '<the command>'" >&2
+    echo "  A gate that runs no checks and passes is worse than no gate." >&2
+    exit 1
+  fi
+  checks='node checks/run.mjs'
+fi
+
+if ! sh -c "$checks"; then
   echo >&2
   echo "pre-merge-commit: a check refused this merge into $mainline." >&2
+  echo "  Ran: $checks" >&2
   echo "  Fix what is named above, or lift this one merge with WARD_SKIP_GATE=1." >&2
   exit 1
 fi

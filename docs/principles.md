@@ -102,6 +102,29 @@ Reordering the file is what broke this once: each reference still resolved, beca
 existed, and all five pointed at a different rule.
 Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 
+**An installer does not report a keeper it did not install.** `bin/ward-init` ended every run by
+naming the two commands the acceptance gate runs - including the run where that gate was the one
+thing it could not install, because `.githooks/pre-merge-commit` is the only path git lets a merge
+gate sit at and the project already had a file there. The run then read as a kept repository and
+was not one. A kept file at that path now ends in a refusal to claim otherwise, with the two
+commands printed for the file that was kept.
+Keeper: a test - `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`.
+
+**The acceptance gate runs this project's own checks and suite, or it refuses the merge.** The gate
+reads `ward.checks` and `ward.suite`, recorded by `bin/ward-init` from the project's own scripts.
+Where neither is recorded and the default is not in the tree, the merge is refused: a gate cannot
+tell a suite of nothing from a suite that passes, and the same holds one layer earlier for a check
+runner that is not there.
+Keeper: a gate and a test - `.githooks/pre-merge-commit`, with four cases in
+`tests/a-plain-commit-onto-the-mainline-is-refused.test.mjs`.
+
+**Where git reads hooks decides whether linking is the right act.** With `core.hooksPath` on the
+tree's own `.githooks/`, the gates written there are the ones git runs and a link into `.git/hooks`
+is a copy git never reads. The installer resolves that path before it links anything, and where the
+path is neither of the two it knows, it states which files are there and leaves the conclusion
+unmade.
+Keeper: a test - the `core.hooksPath` case of the installer's test file.
+
 ## What nothing keeps
 
 ### Where it could bite
@@ -115,6 +138,7 @@ Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
 | the rules with no keeper are shrinking | 16 of the 25 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
+| both protected lines of a repository are guarded | `ward.mainline` holds one branch name and both gates read it; `bin/ward-init` names the other long-lived branches it finds and refuses nothing, so a commit or a merge onto those runs neither gate |
 | `skill/evidence.md` still says what its sources say | a source is superseded without the file knowing, and one entry here was already stale once before it was checked |
 
 ### Loose ends

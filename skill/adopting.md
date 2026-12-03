@@ -22,9 +22,13 @@ refuses the next breach.
    exits 0 and reports a sound merge. In a project with another runner, the gate's two commands are
    replaced and the file names kept: a test is still named as the claim it asserts. `ward-init`
    does this by itself where the project declares a test script, recording the command as
-   `ward.suite` and declining to seed an example test at all.
+   `ward.suite` and declining to seed an example test at all. The check runner is the same shape one
+   layer earlier: a `check` script of the project's own is recorded as `ward.checks`, and then no
+   `checks/` is seeded - a red runner nothing calls, beside a green one that is wired up, is read as
+   a broken repository rather than as a spare part.
 
-   Both `ward.suite` and `ward.mainline` live in the clone's own config, which is not committed, so
+   All three of `ward.checks`, `ward.suite` and `ward.mainline` live in the clone's own config,
+   which is not committed, so
    a fresh clone has neither. Running `ward-init` again there is the answer, and it is safe: it
    writes only what is missing. The workflow carries the command as well, because CI has no clone
    config to read.
@@ -61,3 +65,11 @@ A project whose tests, checks or hooks already exist and already work does not n
 replaced. What it needs is the one missing layer: almost always the acceptance gate, because a
 project that grew without one has no single place where a rule can refuse anything. Install that,
 leave the rest, and let the warnings say what is still only convention.
+
+That layer is also the one `ward-init` cannot install there, and for a reason that has nothing to
+do with the project: `.githooks/pre-merge-commit` is the only path git runs at a merge, so a
+project with any merge rule of its own already occupies it. The run reports that as its first
+warning and prints the two commands - the checks, then the suite - to add to that file before
+whatever it already does. Adding them is the whole retrofit. Until they are in it, the repository
+holds every reminder in this base and nothing that refuses a red merge, which is the state the
+warnings exist to keep visible.

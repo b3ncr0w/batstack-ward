@@ -13,8 +13,8 @@
 #   .githooks/commit-msg        the subject convention, copied from this base
 #   .githooks/pre-commit        the refusal of a plain commit onto the mainline
 #   .githooks/pre-merge-commit  the acceptance gate, copied from this base
-#   .git/hooks/<name>           links to all three, so git runs them
-#   checks/                     the runner, the list, and one check
+#   .git/hooks/<name>           links to all three, unless core.hooksPath already runs .githooks/
+#   checks/                     the runner, the list, and one check - unless the project has its own
 #   tests/                      one test, so the gate has a suite to run
 #   docs/decisions.md           where a decision of the owner's is written down
 #   docs/principles.md          the Keeper: convention, seeded with the rules installed here
@@ -23,6 +23,12 @@
 #
 # It never overwrites a file it did not write: an existing path is reported and left alone, so
 # running it twice is safe and running it on a live repository is safe.
+#
+# And it never reports a gate it did not install. .githooks/pre-merge-commit is the only place git
+# lets a gate sit at a merge, so a repository that gates its merges at all has a file of exactly
+# that name doing something else - which is the one case where everything here goes in except the
+# layer skill/adopting.md says such a repository actually needs. That case ends in a refusal to
+# claim otherwise, with the two commands printed for the file that was kept.
 set -euo pipefail
 
 WARD="$(cd "$(dirname "$0")" && cd .. && pwd)"
@@ -90,22 +96,41 @@ if [ -f "$TARGET/package.json" ] && grep -qE '"test"[[:space:]]*:' "$TARGET/pack
   else SUITE="npm test"; fi
 fi
 
+# WHICH CHECKS THE GATE RUNS. Same failure as the suite, one layer earlier: a project that already
+# checks itself has a runner of its own, and a gate that runs a seeded example instead passes a
+# merge having never read this product's own rules. Resolved here and recorded, and where it is set
+# the seeded checks/ is not written at all - a second, red, unwired runner beside a working one is
+# the shape adopting.md warns about, because a red gate on day one gets lifted rather than fixed.
+CHECKS=""
+if [ -f "$TARGET/package.json" ] && grep -qE '"check"[[:space:]]*:' "$TARGET/package.json"; then
+  if [ -f "$TARGET/pnpm-lock.yaml" ]; then CHECKS="pnpm run -s check"
+  elif [ -f "$TARGET/yarn.lock" ]; then CHECKS="yarn -s check"
+  else CHECKS="npm run -s check"; fi
+fi
+
+CHECKS_CMD="${CHECKS:-node checks/run.mjs}"
+SUITE_CMD="${SUITE:-node --test \"tests/*.test.mjs\"}"
+
 made=0
 kept=0
 
 # Write a file only if nothing is there. $1 path relative to the target, then the content on stdin.
+# PUT_WROTE says which of the two happened, because the closing report is only true of one of them.
+PUT_WROTE=0
 put () {
   local rel="$1" path="$TARGET/$1"
   if [ -e "$path" ]; then
     echo "  kept    $rel - already there, left alone"
     kept=$((kept + 1))
     cat > /dev/null
+    PUT_WROTE=0
     return 0
   fi
   mkdir -p "$(dirname "$path")"
   cat > "$path"
   echo "  wrote   $rel"
   made=$((made + 1))
+  PUT_WROTE=1
 }
 
 # Write a file only where there is a reason to. $1 is that reason's absence: empty means write.
@@ -116,6 +141,7 @@ put_unless () {
     echo "  skip    $rel - $why"
     skipped=$((skipped + 1))
     cat > /dev/null
+    PUT_WROTE=0
     return 0
   fi
   put "$rel"
@@ -131,30 +157,49 @@ echo
 HOOKS="commit-msg pre-commit pre-merge-commit"
 dead=""
 
+GATE_WROTE=1
 for hook in $HOOKS; do
   put ".githooks/$hook" < "$WARD/.githooks/$hook"
+  if [ "$hook" = pre-merge-commit ]; then GATE_WROTE=$PUT_WROTE; fi
   chmod +x "$TARGET/.githooks/$hook" 2>/dev/null || true
 done
 
-mkdir -p "$GITDIR/hooks"
-for hook in $HOOKS; do
-  target="$GITDIR/hooks/$hook"
-  if [ -e "$target" ] && [ ! -L "$target" ]; then
-    # The versioned copy is now in the tree and nothing runs it. That reads as a repository with
-    # the convention, so it is named at the end rather than passed over in one line here.
-    echo "  kept    .git/hooks/$hook - a real file, not a link, left alone"
-    dead="$dead $hook"
-    continue
-  fi
-  ln -sf "$TARGET/.githooks/$hook" "$target"
-  echo "  linked  .git/hooks/$hook -> .githooks/$hook"
-done
+# WHERE GIT RUNS HOOKS FROM, resolved before anything is linked, because the answer decides whether
+# linking is the right act at all. With core.hooksPath pointing at the tree's own .githooks, the
+# files written just above are already the ones git runs, and a link into .git/hooks is a second
+# copy git never reads - three dead links, reported as installed.
+HOOKPATH="$(git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null || true)"
+case "$HOOKPATH" in
+  /*) ;;
+  *)  HOOKPATH="$(cd "$TARGET" && cd "$(dirname "$HOOKPATH")" 2>/dev/null && pwd)/$(basename "$HOOKPATH")" ;;
+esac
+
+if [ "$HOOKPATH" = "$TARGET/.githooks" ]; then
+  echo "  set     git runs hooks from .githooks/ already, so nothing was linked into .git/hooks"
+else
+  mkdir -p "$GITDIR/hooks"
+  for hook in $HOOKS; do
+    target="$GITDIR/hooks/$hook"
+    if [ -e "$target" ] && [ ! -L "$target" ]; then
+      # The versioned copy is now in the tree and nothing runs it. That reads as a repository with
+      # the convention, so it is named at the end rather than passed over in one line here.
+      echo "  kept    .git/hooks/$hook - a real file, not a link, left alone"
+      dead="$dead $hook"
+      continue
+    fi
+    ln -sf "$TARGET/.githooks/$hook" "$target"
+    echo "  linked  .git/hooks/$hook -> .githooks/$hook"
+  done
+fi
 
 # ---------------------------------------------------------------------------
 # The checks. Same names and same shape as this base uses, so what skill/starting.md says about
-# them is true in the product too.
+# them is true in the product too - or not written at all, where the project already has a runner
+# of its own and the gate was pointed at it instead.
 # ---------------------------------------------------------------------------
-put checks/lib.mjs <<'WARD'
+CHECKS_WHY="${CHECKS:+this project checks itself with: $CHECKS}"
+
+put_unless "$CHECKS_WHY" checks/lib.mjs <<'WARD'
 // Shared plumbing for the checks. A check returns every problem it found, never the first.
 
 import { readFileSync, existsSync } from 'node:fs'
@@ -204,7 +249,7 @@ export function classify (rel) {
 }
 WARD
 
-put checks/references-resolve.mjs <<'WARD'
+put_unless "$CHECKS_WHY" checks/references-resolve.mjs <<'WARD'
 // The first check, and the cheapest one that is true of any repository: a path named in the text
 // has to exist. A reference to a file that was renamed or removed sends a reader somewhere empty,
 // and it stays invisible until somebody follows it.
@@ -251,7 +296,7 @@ export default {
 }
 WARD
 
-put checks/all.mjs <<'WARD'
+put_unless "$CHECKS_WHY" checks/all.mjs <<'WARD'
 // The list of checks, in the order they run. A check is added here and nowhere else.
 
 import refs from './references-resolve.mjs'
@@ -259,7 +304,7 @@ import refs from './references-resolve.mjs'
 export default [refs]
 WARD
 
-put checks/run.mjs <<'WARD'
+put_unless "$CHECKS_WHY" checks/run.mjs <<'WARD'
 #!/usr/bin/env node
 // One run is one complete answer: every check runs, every problem is named, the exit code is the
 // OR of all of them.
@@ -278,7 +323,7 @@ console.log(`\n${checks.length - failed}/${checks.length} checks pass`)
 process.exit(failed ? 1 : 0)
 WARD
 
-put checks/references-resolve.exceptions <<'WARD'
+put_unless "$CHECKS_WHY" checks/references-resolve.exceptions <<'WARD'
 # One entry per line. `path` exempts the whole file; `path:marker` exempts the lines of that file
 # containing the marker. A path named here is a path the check may not reach - a file produced by a
 # build, or a mention of a file that lives in another repository.
@@ -288,7 +333,13 @@ WARD
 # One test, so the gate has a suite to refuse with. A test is named as the claim it asserts, not
 # after the unit it touches: a test named after the claim says what breaks.
 # ---------------------------------------------------------------------------
-put_unless "${SUITE:+this project has a suite of its own, which the gate will run instead}" \
+TEST_WHY="${SUITE:+this project has a suite of its own, which the gate will run instead}"
+if [ -z "$TEST_WHY" ] && [ -n "$CHECKS" ]; then
+  TEST_WHY="it asserts the seeded check, which this project's own runner replaced"
+fi
+
+TEST_WROTE=0
+put_unless "$TEST_WHY" \
   tests/a-reference-to-a-missing-file-is-refused.test.mjs <<'WARD'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -307,6 +358,7 @@ test('the tree it runs against has no unresolved reference', () => {
   assert.deepEqual(check.run(), [], 'a path named in the text points at nothing')
 })
 WARD
+TEST_WROTE=$PUT_WROTE
 
 # ---------------------------------------------------------------------------
 # Where a decision of the owner's is written down. The format is in skill/deciding.md; what this
@@ -479,6 +531,10 @@ if [ "$wf_existed" = 0 ]; then
     sed -i '' "s|      - run: node --test \"tests/\*.test.mjs\"|      - run: $SUITE|" "$TARGET/.github/workflows/check.yml"
     echo "  set     the suites job runs $SUITE"
   fi
+  if [ -n "$CHECKS" ]; then
+    sed -i '' "s|      - run: node checks/run.mjs|      - run: $CHECKS|" "$TARGET/.github/workflows/check.yml"
+    echo "  set     the rules job runs $CHECKS"
+  fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -492,7 +548,11 @@ git -C "$TARGET" config ward.mainline "$MAINLINE"
 echo "  set     ward.mainline $MAINLINE - the branch both gates guard"
 if [ -n "$SUITE" ]; then
   git -C "$TARGET" config ward.suite "$SUITE"
-  echo "  set     ward.suite $SUITE - the command the acceptance gate runs"
+  echo "  set     ward.suite $SUITE - the suite the acceptance gate runs"
+fi
+if [ -n "$CHECKS" ]; then
+  git -C "$TARGET" config ward.checks "$CHECKS"
+  echo "  set     ward.checks $CHECKS - the checks the acceptance gate runs"
 fi
 
 # ---------------------------------------------------------------------------
@@ -506,25 +566,65 @@ echo
 warned=0
 warn () { echo "!  $1"; shift; for l in "$@"; do echo "   $l"; done; echo; warned=$((warned + 1)); }
 
-# git runs hooks from core.hooksPath when it is set, and not from .git/hooks. A dispatcher there
-# usually delegates to .git/hooks/<name>, which is why this script links rather than taking it over
-# - but a directory that does not delegate makes every link above dead without an error anywhere.
-HOOKPATH="$(git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null || true)"
-case "$HOOKPATH" in /*) ;; *) HOOKPATH="$(cd "$TARGET" && cd "$(dirname "$HOOKPATH")" 2>/dev/null && pwd)/$(basename "$HOOKPATH")" ;; esac
-if [ "$HOOKPATH" != "$GITDIR/hooks" ]; then
-  missing=""
+# THE ACCEPTANCE GATE IS THE ONE LAYER NOTHING HERE CAN SEED AROUND, so a kept file at that path
+# is said first and said plainly. The earlier version of this script printed "The gate runs ..."
+# at the end of every run, kept file or not - the same false Status the RULES.md preamble describes,
+# committed by the installer itself.
+if [ "$GATE_WROTE" = 0 ]; then
+  warn "the acceptance gate was NOT installed: .githooks/pre-merge-commit was already there." \
+    "That file belongs to this project and is unchanged, so a merge into $MAINLINE is verified by" \
+    "whatever it already did, and by nothing that was put in today. Add these two commands to it:" \
+    "" \
+    "     $CHECKS_CMD || exit 1" \
+    "     $SUITE_CMD || exit 1" \
+    "" \
+    "See skill/adopting.md, the closing section."
+fi
+
+# git runs hooks from core.hooksPath when it is set, and not from .git/hooks. Where that directory
+# is the tree's own .githooks/, the files written above are the ones git runs and there is nothing
+# to report. Anywhere else the links are reached only through a file of the same name there that
+# delegates to them, which is stated as the condition it is: a directory holding three files of the
+# right names may just as well hold three gates of somebody else's.
+if [ "$HOOKPATH" != "$GITDIR/hooks" ] && [ "$HOOKPATH" != "$TARGET/.githooks" ]; then
+  present=""
+  absent=""
   for hook in $HOOKS; do
-    [ -e "$HOOKPATH/$hook" ] || missing="$missing $hook"
+    if [ -e "$HOOKPATH/$hook" ]; then present="$present $hook"; else absent="$absent $hook"; fi
   done
-  if [ -n "$missing" ]; then
-    warn "git runs hooks from $HOOKPATH, which has no:$missing" \
-      "The links in $GITDIR/hooks are then never reached, and nothing reports it." \
-      "Add a file of that name there which execs .git/hooks/<name>, or unset core.hooksPath."
-  else
-    warn "git runs hooks from $HOOKPATH, not from .git/hooks." \
-      "It has a file for every gate, so it is presumably a dispatcher that delegates." \
-      "Verify once: make a commit with a subject the convention refuses and see it refused."
+  warn "git runs hooks from $HOOKPATH, not from .git/hooks." \
+    "Present there:${present:- nothing}. Absent:${absent:- nothing}." \
+    "The links in $GITDIR/hooks are reached only where each of those files delegates to them." \
+    "Verify rather than assume: commit with a subject the convention refuses, and see it refused."
+fi
+
+# A DEFAULT SUITE THAT MATCHES NOTHING. The gate refuses a merge rather than passing one when its
+# default pattern finds no file - that refusal is the point - but it arrives at the first merge
+# instead of here, where the fix is one command. Only reachable where the project has no test
+# script to record and the seeded test was declined, which is the shape of a project that checks
+# itself and tests itself under names of its own.
+if [ -z "$SUITE" ] && [ "$TEST_WROTE" = 0 ]; then
+  warn "no suite command is recorded and no file matches the gate's default pattern." \
+    "The gate refuses every merge into $MAINLINE until this is recorded - correctly, since it" \
+    "cannot tell an empty suite from a passing one. Record this project's own command:" \
+    "" \
+    "     git config ward.suite '<the command that runs the tests>'"
+fi
+
+# ward.mainline holds one branch and both gates read that one name. A repository with a second
+# protected line has that line unguarded, and the gap looks exactly like a repository with no rule
+# in it. Which branches are protected is not something this script can read, so it names candidates
+# rather than deciding.
+others=""
+for candidate in beta staging stage release develop dev production prod next; do
+  if [ "$candidate" != "$MAINLINE" ] && git -C "$TARGET" show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then
+    others="$others $candidate"
   fi
+done
+if [ -n "$others" ]; then
+  warn "ward.mainline holds one branch, $MAINLINE, and this repository also has:$others" \
+    "Both gates read that one name, so a commit or a merge onto those branches runs neither." \
+    "Where more than one line is protected, the gates need the list and not a single name."
 fi
 
 if [ -n "$dead" ]; then
@@ -533,10 +633,13 @@ if [ -n "$dead" ]; then
     "Fold what the existing hook does into .githooks/<name> and link it, or delete the copy."
 fi
 
-if [ -e "$TARGET/.github/workflows/check.yml" ] && ! grep -q 'node checks/run.mjs' "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
+# Only about a workflow that was already here. The run rewrites the rules job of the one it writes
+# itself to the project's own check command, which is the string this grep used to look for - so it
+# warned about the file it had just written, in the voice of a file somebody else wrote.
+if [ "$wf_existed" = 1 ] && ! grep -qF "$CHECKS_CMD" "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
   warn "the workflow that was already there does not run the checks." \
     "A gate in a local hook is installed per machine; CI is the copy nobody can skip." \
-    "Add the three jobs - rules, suites, builds - to that workflow."
+    "Add the three jobs - rules, suites, builds - to that workflow, running: $CHECKS_CMD"
 fi
 
 # Everything seeded above is node: the check runner, the suite, the gate's two commands and the CI
@@ -551,10 +654,16 @@ if [ ! -f "$TARGET/package.json" ] \
 fi
 
 # A check that has nothing to read passes. Until the first commit, git tracks nothing, so the
-# seeded check is passing on an empty input - it says so itself, and the fix is one commit.
-if ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+# seeded check is passing on an empty input - it says so itself, and the fix is one commit. Where
+# no check was seeded, because the project has a runner of its own, there is nothing here to say:
+# that runner reads the working tree it always read.
+if [ -z "$CHECKS" ] && ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 2>&1; then
   if [ -z "$(git -C "$TARGET" status --porcelain 2>/dev/null | grep -v '^?? ')" ]; then
-    git -C "$TARGET" add .githooks checks tests docs .github >/dev/null 2>&1 || true
+    staged=""
+    for path in .githooks checks tests docs .github; do
+      if [ -e "$TARGET/$path" ]; then staged="$staged $path"; fi
+    done
+    git -C "$TARGET" add $staged >/dev/null 2>&1 || true
     if WARD_SKIP_GATE=1 WARD_SKIP_SUBJECT=1 git -C "$TARGET" \
          commit -q -m "chore/repo: the keepers are in place before the first feature" >/dev/null 2>&1; then
       echo "committed the keepers - the seeded check now reads a tracked tree rather than nothing"
@@ -574,9 +683,14 @@ if [ "$warned" -gt 0 ]; then
   echo "$warned thing(s) above are not kept by anything until somebody acts on them."
 fi
 echo
-echo "The gate runs: node checks/run.mjs, then node --test \"tests/*.test.mjs\"."
-echo "Both exist now, so it refuses something from the first merge rather than from the first check"
-echo "somebody remembers to add."
+if [ "$GATE_WROTE" = 1 ]; then
+  echo "The gate runs: $CHECKS_CMD, then $SUITE_CMD."
+  echo "Both exist now, so it refuses something from the first merge rather than from the first check"
+  echo "somebody remembers to add."
+else
+  echo "The gate is the first warning above: this project's own .githooks/pre-merge-commit was kept,"
+  echo "so until those two commands are in it, nothing installed today verifies a merge."
+fi
 echo
 echo "Not installed, because it cannot be guessed: the suite that covers this product's own data"
 echo "model. docs/decisions.md is seeded empty, and the first real decision goes in it before the"
