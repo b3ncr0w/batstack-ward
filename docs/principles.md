@@ -148,6 +148,7 @@ beside it.
 | the rules with no keeper are shrinking | 16 of the 25 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
 | both protected lines of a repository are guarded | `ward.mainline` holds one branch name and both gates read it; `bin/ward-init` names the other long-lived branches it finds and refuses nothing, so a commit or a merge onto those runs neither gate |
 
+| a date a document carries about itself is true | nothing here carries one, so there is nothing to hold; the rule is `R4` and the keeper belongs in a product with published pages, as a check refusing a commit that edits a page whose `changed` field did not move |
 | the restatement of phase 1 happened | the route to it is checked and the act is not; the owner learns it was skipped by never having been asked anything, which reads the same as an ask that needed no restating |
 | `skill/evidence.md` still says what its sources say | a source is superseded without the file knowing, and one entry here was already stale once before it was checked |
 
