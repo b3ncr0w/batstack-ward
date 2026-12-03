@@ -106,8 +106,8 @@ at the fix. It is finished when the thing that would have caught it exists.
 | a new product, before the first feature | `starting.md` |
 | a product that already exists takes this on | `adopting.md` |
 | something about the product has to be settled | `deciding.md` |
+| any piece of work, from its first line | `building.md` |
 | the change has a shape and the shape is not settled | `designing.md` |
-| the work is understood and is about to start | `building.md` |
 | the work is done and has to be shown to be done | `verifying.md` |
 | a rule was found, or an unkept one has to be recorded | `keeping.md` |
 | it is going out | `releasing.md` |

@@ -250,11 +250,11 @@ td:first-child { padding-right: 1.1rem }
       <li><a class="file" href="#deciding">Deciding, and where the why lives</a>
         <ul><li><a href="#deciding--two-kinds-of-question-and-only-one-of-them-is-a-decision">Two kinds of question, and only one of them is a decision</a></li><li><a href="#deciding--putting-a-decision-to-the-owner">Putting a decision to the owner</a></li><li><a href="#deciding--where-the-why-lives">Where the why lives</a></li><li><a href="#deciding--the-decisions-file">The decisions file</a></li><li><a href="#deciding--what-a-word-means">What a word means</a></li></ul>
       </li>
-      <li><a class="file" href="#designing">Designing</a>
-        <ul><li><a href="#designing--the-order">The order</a></li><li><a href="#designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</a></li><li><a href="#designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</a></li><li><a href="#designing--what-does-not-get-designed">What does not get designed</a></li></ul>
-      </li>
       <li><a class="file" href="#building">The loop</a>
         <ul><li><a href="#building--progress">Progress</a></li><li><a href="#building--commits">Commits</a></li></ul>
+      </li>
+      <li><a class="file" href="#designing">Designing</a>
+        <ul><li><a href="#designing--the-order">The order</a></li><li><a href="#designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</a></li><li><a href="#designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</a></li><li><a href="#designing--what-does-not-get-designed">What does not get designed</a></li></ul>
       </li>
       <li><a class="file" href="#verifying">Verifying</a>
         <ul><li><a href="#verifying--without-a-check-looks-done-is-all-there-is">Without a check, "looks done" is all there is</a></li><li><a href="#verifying--the-agent-does-not-judge-its-own-work">The agent does not judge its own work</a></li><li><a href="#verifying--the-test-that-guards-a-fix">The test that guards a fix</a></li><li><a href="#verifying--a-defect-report-is-a-fact">A defect report is a fact</a></li><li><a href="#verifying--when-the-suite-runs">When the suite runs</a></li><li><a href="#verifying--a-change-that-rewrites-a-store">A change that rewrites a store</a></li><li><a href="#verifying--after-a-rename">After a rename</a></li></ul>
@@ -315,7 +315,7 @@ td:first-child { padding-right: 1.1rem }
 <h2 id="skill--three-standing-constraints">Three standing constraints</h2>
 <ol><li><strong>A correction that recurs moves from a rule to a keeper.</strong> A rule costs attention in every session, forever, and decays as the list grows. A keeper costs its construction once.</li><li><strong>The always-loaded layer stays small, and some of it expires.</strong> Every rule and hook is a bet on a current weakness. Deleting one because it is no longer needed is a normal event.</li><li><strong>The owner's review capacity is the only input that cannot be increased.</strong> Nothing a check could refuse is allowed to reach it, and work in flight is capped rather than grown.</li></ol>
 <h2 id="skill--where-to-read-next">Where to read next</h2>
-<table><thead><tr><th>Situation</th><th>File</th></tr></thead><tbody><tr><td>the standing rules, one line each</td><td><code>RULES.md</code></td></tr><tr><td>a new product, before the first feature</td><td><code>starting.md</code></td></tr><tr><td>a product that already exists takes this on</td><td><code>adopting.md</code></td></tr><tr><td>something about the product has to be settled</td><td><code>deciding.md</code></td></tr><tr><td>the change has a shape and the shape is not settled</td><td><code>designing.md</code></td></tr><tr><td>the work is understood and is about to start</td><td><code>building.md</code></td></tr><tr><td>the work is done and has to be shown to be done</td><td><code>verifying.md</code></td></tr><tr><td>a rule was found, or an unkept one has to be recorded</td><td><code>keeping.md</code></td></tr><tr><td>it is going out</td><td><code>releasing.md</code></td></tr><tr><td>a document, a README or a comment is being written</td><td><code>documents.md</code></td></tr><tr><td>the direction changed, or a new ask arrived mid-task</td><td><code>direction.md</code></td></tr><tr><td>a figure or a finding has to be checked, or a new one written down</td><td><code>evidence.md</code></td></tr><tr><td>a tool answered something that cannot be right</td><td><code>traps.md</code></td></tr><tr><td>a second person is joining</td><td><code>team.md</code></td></tr><tr><td>a step might go to a cheaper model</td><td>the <code>delegate</code> skill</td></tr></tbody></table>
+<table><thead><tr><th>Situation</th><th>File</th></tr></thead><tbody><tr><td>the standing rules, one line each</td><td><code>RULES.md</code></td></tr><tr><td>a new product, before the first feature</td><td><code>starting.md</code></td></tr><tr><td>a product that already exists takes this on</td><td><code>adopting.md</code></td></tr><tr><td>something about the product has to be settled</td><td><code>deciding.md</code></td></tr><tr><td>any piece of work, from its first line</td><td><code>building.md</code></td></tr><tr><td>the change has a shape and the shape is not settled</td><td><code>designing.md</code></td></tr><tr><td>the work is done and has to be shown to be done</td><td><code>verifying.md</code></td></tr><tr><td>a rule was found, or an unkept one has to be recorded</td><td><code>keeping.md</code></td></tr><tr><td>it is going out</td><td><code>releasing.md</code></td></tr><tr><td>a document, a README or a comment is being written</td><td><code>documents.md</code></td></tr><tr><td>the direction changed, or a new ask arrived mid-task</td><td><code>direction.md</code></td></tr><tr><td>a figure or a finding has to be checked, or a new one written down</td><td><code>evidence.md</code></td></tr><tr><td>a tool answered something that cannot be right</td><td><code>traps.md</code></td></tr><tr><td>a second person is joining</td><td><code>team.md</code></td></tr><tr><td>a step might go to a cheaper model</td><td>the <code>delegate</code> skill</td></tr></tbody></table>
 <h2 id="skill--what-this-practice-does-not-record">What this practice does not record</h2>
 <p><strong>No per-task record.</strong> Nothing is written about why <em>this</em> piece of work went the way it did - no intent file, no session log, no decision diary. A record earns its cost only where it is read back, and the cost of a per-task record is paid on every task while the reading is occasional at best; worse, it falls on the acts that need to stay cheap - starting something, and changing direction. It is a settled decision here, not an open question. <code>direction.md</code> says what is done instead when the direction moves.</p>
 <p>What is given up by that, stated once so it is not rediscovered as a surprise: the reasoning behind an individual change is recoverable only from its diff and its commit message, and nothing records whose idea it was. The four places a <em>why</em> does survive are in <code>deciding.md</code>, and all four ride on artifacts the code needs anyway.</p>
@@ -450,31 +450,13 @@ the test     the same sentence again, as the file name</code></pre>
 <p><code>why</code> is optional here and required for a decision, because a definition is usually its own reason. What is not optional is that the word appears <strong>once</strong>: a term that means two things in one product is the single most expensive kind of drift, and <code>starting.md</code> names it as one of the few things an instruction file has to carry. Nothing checks it, so it is read for by whoever adds the entry.</p>
     </section>
 
-    <section id="sec-designing">
-      <p class="src">skill/designing.md</p>
-<h1 id="designing">Designing</h1>
-<p>Read this when: the change has a shape, and the shape is not already settled.</p>
-<p>Most work has no shape to decide - a defect with one cause, a rename, a check. This file is for the rest, and the test is simple: <strong>if two reasonable implementations would look different to the owner, the shape is a decision and it comes before the code.</strong></p>
-<h2 id="designing--the-order">The order</h2>
-<ol><li><strong>Read the code that already does something similar.</strong> A pattern that works in this tree is replicated rather than redesigned. This is <code>R24</code> and it is first because it usually ends the design question outright.</li><li><strong>State the options with their arguments</strong>, then the recommendation that follows. See <code>deciding.md</code>.</li><li><strong>The owner picks.</strong> Then the code is written.</li></ol>
-<h2 id="designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</h2>
-<p>Three signals that the shape was never decided and the work is now layering patches:</p>
-<ul><li>the same area has been corrected more than twice</li><li>a fix needs a second fix to hold</li><li>the explanation of the change needs the history of the previous attempts</li></ul>
-<p>At any of those, stop and redesign rather than adding another patch. A compensating value - a colour, a size, a spacing nudged to counteract something that cannot be explained - leaves the real cause in place and adds an exception that later reads as deliberate.</p>
-<h2 id="designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</h2>
-<p>A preview, mock or sample <strong>changes only what the proposal states.</strong> Anything else in it is a second change smuggled past approval, and it is the one thing that makes a preview untrustworthy.</p>
-<p>Where a shape is visual, the owner judges it. The agent's reading of a rendered result is unreliable, and a metric the agent chose is not proof - see <code>verifying.md</code>.</p>
-<h2 id="designing--what-does-not-get-designed">What does not get designed</h2>
-<ul><li><strong>A primitive for a case that does not exist.</strong> No new API, contract or abstraction without a named caller and the problem it solves that the caller could not solve itself. An audit's suggestion is a proposal, not a requirement.</li><li><strong>A process.</strong> A project already has a rhythm for how things go out. Inventing a batching rule, a holding rule or an approval step on top of it is a change to how the owner works, and it is not the agent's to propose unasked.</li></ul>
-    </section>
-
     <section id="sec-building">
       <p class="src">skill/building.md</p>
 <h1 id="building">The loop</h1>
-<p>Read this when: the work is understood and is about to start.</p>
+<p>Read this when: any piece of work is starting. This is the file that holds the first act, so it is read before the one that fits the situation and not after it - phase 1 is what makes the work understood, so a file read only once the work is understood is a file read too late.</p>
 <p>Six phases. Most work skips two, and a skip is named rather than implied.</p>
 <p><strong>1. Restate.</strong> The agent restates the ask in one line and names what it assumed - what it chose that nobody said. The owner corrects it or says nothing. One line, in the chat, not a file. <em>Never skipped.</em> This is the cheapest keeper in the practice and the one with the highest return, because a wrong reading caught here costs a sentence and caught later costs the work.</p>
-<p><strong>2. Design.</strong> Only where the change has a shape. See <code>designing.md</code>. <em>Skipped for: a closed fix, where the shape is already settled.</em></p>
+<p><strong>2. Design.</strong> Only where the change has a shape. See <code>designing.md</code>, which carries its own order for this phase and hands back here at the end of it. <em>Skipped for: a closed fix, where the shape is already settled.</em></p>
 <p><strong>3. Build.</strong> The agent works. Closed sub-steps go down to a cheaper model under <code>R17</code>. Nothing is committed. While working, only the tests for the touched files run - the suite is not a progress indicator, and a question that one file answers is never worth a full run.</p>
 <p><strong>4. Prove.</strong> The checks and the touched tests run, and their <strong>output</strong> is shown rather than a summary of it. Then a reviewer that never saw the session reads the diff against the restated ask. See <code>verifying.md</code>. <em>Skipped for: nothing that changes behaviour.</em></p>
 <p><strong>5. Accept.</strong> The owner looks at the thing, not at the report. Their yes is what unlocks the commit, and the merge is where the acceptance is recorded. <em>Never skipped.</em></p>
@@ -486,6 +468,25 @@ the test     the same sentence again, as the file name</code></pre>
 <p>Never offer "go and test it" as the next step. The owner tests as the work goes; proposing it as a step is proposing that they do the agent's verification.</p>
 <h2 id="building--commits">Commits</h2>
 <ul><li>Nothing is committed before the owner has accepted it.</li><li>During iteration on one artifact - a document, a report, a page - the commit waits until the content has settled, rather than one commit per change.</li><li>The message describes the diff and its durable reason. Not the request, not the session, not the conversation. See <code>R3</code>.</li></ul>
+    </section>
+
+    <section id="sec-designing">
+      <p class="src">skill/designing.md</p>
+<h1 id="designing">Designing</h1>
+<p>Read this when: the change has a shape, and the shape is not already settled.</p>
+<p>Most work has no shape to decide - a defect with one cause, a rename, a check. This file is for the rest, and the test is simple: <strong>if two reasonable implementations would look different to the owner, the shape is a decision and it comes before the code.</strong></p>
+<p>This file is not the whole procedure. The restatement is phase 1 of <code>building.md</code> and it comes before any of this: a shape argued from a wrong reading of the ask is a shape that gets built, and the reading is what phase 1 is for. Everything below is phase 2 of that loop.</p>
+<h2 id="designing--the-order">The order</h2>
+<ol><li><strong>Read the code that already does something similar.</strong> A pattern that works in this tree is replicated rather than redesigned. This is <code>R24</code> and it is first because it usually ends the design question outright.</li><li><strong>State the options with their arguments</strong>, then the recommendation that follows. See <code>deciding.md</code>.</li><li><strong>The owner picks.</strong> Then the code is written, which is <code>building.md</code> from phase 3 on - the proof and the acceptance are phases of that loop, not of this file.</li></ol>
+<h2 id="designing--when-design-is-being-avoided-rather-than-skipped">When design is being avoided rather than skipped</h2>
+<p>Three signals that the shape was never decided and the work is now layering patches:</p>
+<ul><li>the same area has been corrected more than twice</li><li>a fix needs a second fix to hold</li><li>the explanation of the change needs the history of the previous attempts</li></ul>
+<p>At any of those, stop and redesign rather than adding another patch. A compensating value - a colour, a size, a spacing nudged to counteract something that cannot be explained - leaves the real cause in place and adds an exception that later reads as deliberate.</p>
+<h2 id="designing--showing-a-shape-before-it-is-built">Showing a shape before it is built</h2>
+<p>A preview, mock or sample <strong>changes only what the proposal states.</strong> Anything else in it is a second change smuggled past approval, and it is the one thing that makes a preview untrustworthy.</p>
+<p>Where a shape is visual, the owner judges it. The agent's reading of a rendered result is unreliable, and a metric the agent chose is not proof - see <code>verifying.md</code>.</p>
+<h2 id="designing--what-does-not-get-designed">What does not get designed</h2>
+<ul><li><strong>A primitive for a case that does not exist.</strong> No new API, contract or abstraction without a named caller and the problem it solves that the caller could not solve itself. An audit's suggestion is a proposal, not a requirement.</li><li><strong>A process.</strong> A project already has a rhythm for how things go out. Inventing a batching rule, a holding rule or an approval step on top of it is a change to how the owner works, and it is not the agent's to propose unasked.</li></ul>
     </section>
 
     <section id="sec-verifying">
