@@ -5,10 +5,11 @@ import stable from './rule-ids-are-stable.mjs'
 import count from './the-keeper-count-is-current.mjs'
 import scoped from './status-lines-name-their-repository.mjs'
 import router from './router-covers-every-file.mjs'
+import loop from './nothing-routes-around-the-loop.mjs'
 import refs from './references-resolve.mjs'
 import prose from './no-conversation-in-text.mjs'
 import wrapped from './lines-are-wrapped.mjs'
 import page from './page-matches-skill.mjs'
 import sourced from './claims-are-sourced.mjs'
 
-export default [keeper, stable, count, scoped, router, refs, prose, wrapped, page, sourced]
+export default [keeper, stable, count, scoped, router, loop, refs, prose, wrapped, page, sourced]

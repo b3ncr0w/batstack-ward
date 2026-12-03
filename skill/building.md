@@ -1,6 +1,8 @@
 # The loop
 
-Read this when: the work is understood and is about to start.
+Read this when: any piece of work is starting. This is the file that holds the first act, so it is
+read before the one that fits the situation and not after it - phase 1 is what makes the work
+understood, so a file read only once the work is understood is a file read too late.
 
 Six phases. Most work skips two, and a skip is named rather than implied.
 
@@ -9,7 +11,8 @@ that nobody said. The owner corrects it or says nothing. One line, in the chat, 
 *Never skipped.* This is the cheapest keeper in the practice and the one with the highest return,
 because a wrong reading caught here costs a sentence and caught later costs the work.
 
-**2. Design.** Only where the change has a shape. See `designing.md`.
+**2. Design.** Only where the change has a shape. See `designing.md`, which carries its own order
+for this phase and hands back here at the end of it.
 *Skipped for: a closed fix, where the shape is already settled.*
 
 **3. Build.** The agent works. Closed sub-steps go down to a cheaper model under `R17`. Nothing is

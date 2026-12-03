@@ -125,6 +125,14 @@ path is neither of the two it knows, it states which files are there and leaves 
 unmade.
 Keeper: a test - the `core.hooksPath` case of the installer's test file.
 
+**Nothing routes around the loop.** `designing.md` carried a numbered *The order*, named no other
+file, and sat above `building.md` in the router - so the ordinary route for a change with a shape
+reached a procedure that looked complete and the loop was never opened. Phase 1, the one marked
+never skipped, was then skipped without anybody seeing it, the agent included. The loop is offered
+first now, and a file with a numbered order of its own says that order is a phase of it.
+Keeper: a check - `checks/nothing-routes-around-the-loop.mjs`, with day one exempted in the file
+beside it.
+
 ## What nothing keeps
 
 ### Where it could bite
@@ -139,6 +147,8 @@ Keeper: a test - the `core.hooksPath` case of the installer's test file.
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
 | the rules with no keeper are shrinking | 16 of the 25 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
 | both protected lines of a repository are guarded | `ward.mainline` holds one branch name and both gates read it; `bin/ward-init` names the other long-lived branches it finds and refuses nothing, so a commit or a merge onto those runs neither gate |
+
+| the restatement of phase 1 happened | the route to it is checked and the act is not; the owner learns it was skipped by never having been asked anything, which reads the same as an ask that needed no restating |
 | `skill/evidence.md` still says what its sources say | a source is superseded without the file knowing, and one entry here was already stale once before it was checked |
 
 ### Loose ends

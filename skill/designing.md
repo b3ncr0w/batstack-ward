@@ -6,6 +6,10 @@ Most work has no shape to decide - a defect with one cause, a rename, a check. T
 rest, and the test is simple: **if two reasonable implementations would look different to the owner,
 the shape is a decision and it comes before the code.**
 
+This file is not the whole procedure. The restatement is phase 1 of `building.md` and it comes
+before any of this: a shape argued from a wrong reading of the ask is a shape that gets built, and
+the reading is what phase 1 is for. Everything below is phase 2 of that loop.
+
 ## The order
 
 1. **Read the code that already does something similar.** A pattern that works in this tree is
@@ -13,7 +17,8 @@ the shape is a decision and it comes before the code.**
    design question outright.
 2. **State the options with their arguments**, then the recommendation that follows. See
    `deciding.md`.
-3. **The owner picks.** Then the code is written.
+3. **The owner picks.** Then the code is written, which is `building.md` from phase 3 on - the
+   proof and the acceptance are phases of that loop, not of this file.
 
 ## When design is being avoided rather than skipped
 
