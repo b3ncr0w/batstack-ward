@@ -29,6 +29,11 @@ Two conclusions, both load-bearing:
    at the moment the first one is written, not at the fourth month.
 2. **A stale document is worse than no document**, because an agent will follow the file over the
    code. A described architecture drifts; a tree does not.
+3. **A document can also disagree with itself**, which is the case drift does not cover. A page that
+   states when it last changed, or which version it describes, is wrong the moment the content
+   around that field is edited and the field is not. The disagreement is not with the code and not
+   with a source that can be re-read: it is with the commit that just landed. That is `R4`, and the
+   keeper is a check at the commit rather than a pass over the tree later.
 
 ## A comment
 

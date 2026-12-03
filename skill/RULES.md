@@ -46,12 +46,21 @@ the repository's point of view.
 *Status: both checks exist in Ward. Elsewhere: nothing.*
 
 **R4 - A figure is generated from its source, or it carries the source.**
-A total, a share, a multiplier or a count that cannot be recomputed is fabricated. Where the figure
-can be produced from the thing it counts, it is generated; where it comes from outside this
+A total, a share, a multiplier, a count or a date that cannot be recomputed is fabricated. Where the
+figure can be produced from the thing it counts, it is generated; where it comes from outside this
 machine, it carries a marker naming its entry in `evidence.md`.
+A figure of this kind also goes stale by the act of editing what sits beside it. A document's
+*last changed* date is false the moment the paragraph above it is rewritten and the date is not
+touched - no inspection of the figure against its source finds that, because the source is the
+edit that just landed. The trigger is the commit, so the keeper is at the commit.
 *Keeper: the code, then a check* - the page is generated from `skill/`, so there is no second copy
 to drift, and `checks/claims-are-sourced.mjs` refuses an unmarked figure.
-*Status: in Ward, the check. Elsewhere: nothing.*
+*Status: in Ward, the check, and for figures only. A date a document carries about itself is held by
+no mechanism here, because no document in this repository carries one. In a product the keeper is a
+check at the commit: a page whose `changed` field did not move is refused when the page did. It
+generalises past dates to any version marker a published document carries about itself, and the
+nearest thing to it here is `checks/page-matches-skill.mjs`, which refuses a published page that did
+not move when its source did - the same species of staleness, caught at the same moment.*
 *This replaces the weaker form that asked for a derivation written beside the figure: a derivation
 written by hand is a second copy, and `keeping.md` prefers the code to a check for that reason.*
 
