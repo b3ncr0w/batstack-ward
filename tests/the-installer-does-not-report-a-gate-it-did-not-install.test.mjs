@@ -109,3 +109,25 @@ test('a second protected branch is named, because one ward.mainline cannot hold 
   assert.match(out, /ward\.mainline holds one branch, main, and this repository also has: beta/, out)
   rmSync(dir, { recursive: true, force: true })
 })
+
+test('a workflow this run wrote itself is not reported as one that was already there', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({
+    name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
+  }, null, 2) + '\n')
+  const out = run(dir)
+  // The run rewrites the rules job of the workflow it writes to the project's own command, which
+  // is the string the warning used to look for: it then warned about its own file.
+  assert.doesNotMatch(out, /the workflow that was already there/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a project with no seeded check is not told the seeded check reads an empty tree', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({
+    name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
+  }, null, 2) + '\n')
+  const out = run(dir)
+  assert.doesNotMatch(out, /reading an empty tree/, out)
+  rmSync(dir, { recursive: true, force: true })
+})

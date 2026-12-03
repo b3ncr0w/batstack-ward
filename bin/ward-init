@@ -633,10 +633,13 @@ if [ -n "$dead" ]; then
     "Fold what the existing hook does into .githooks/<name> and link it, or delete the copy."
 fi
 
-if [ -e "$TARGET/.github/workflows/check.yml" ] && ! grep -q 'node checks/run.mjs' "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
+# Only about a workflow that was already here. The run rewrites the rules job of the one it writes
+# itself to the project's own check command, which is the string this grep used to look for - so it
+# warned about the file it had just written, in the voice of a file somebody else wrote.
+if [ "$wf_existed" = 1 ] && ! grep -qF "$CHECKS_CMD" "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
   warn "the workflow that was already there does not run the checks." \
     "A gate in a local hook is installed per machine; CI is the copy nobody can skip." \
-    "Add the three jobs - rules, suites, builds - to that workflow."
+    "Add the three jobs - rules, suites, builds - to that workflow, running: $CHECKS_CMD"
 fi
 
 # Everything seeded above is node: the check runner, the suite, the gate's two commands and the CI
@@ -651,10 +654,16 @@ if [ ! -f "$TARGET/package.json" ] \
 fi
 
 # A check that has nothing to read passes. Until the first commit, git tracks nothing, so the
-# seeded check is passing on an empty input - it says so itself, and the fix is one commit.
-if ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+# seeded check is passing on an empty input - it says so itself, and the fix is one commit. Where
+# no check was seeded, because the project has a runner of its own, there is nothing here to say:
+# that runner reads the working tree it always read.
+if [ -z "$CHECKS" ] && ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 2>&1; then
   if [ -z "$(git -C "$TARGET" status --porcelain 2>/dev/null | grep -v '^?? ')" ]; then
-    git -C "$TARGET" add .githooks checks tests docs .github >/dev/null 2>&1 || true
+    staged=""
+    for path in .githooks checks tests docs .github; do
+      if [ -e "$TARGET/$path" ]; then staged="$staged $path"; fi
+    done
+    git -C "$TARGET" add $staged >/dev/null 2>&1 || true
     if WARD_SKIP_GATE=1 WARD_SKIP_SUBJECT=1 git -C "$TARGET" \
          commit -q -m "chore/repo: the keepers are in place before the first feature" >/dev/null 2>&1; then
       echo "committed the keepers - the seeded check now reads a tracked tree rather than nothing"
