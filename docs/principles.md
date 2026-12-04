@@ -186,6 +186,19 @@ a gate the product wrote is kept however that version reads. Each asserts the fi
 the run and not only what the run said about it, and the older version they compare against is
 built inside a clone from this working tree, so no case rests on a commit that exists only today.
 
+**A gate that cannot pass is not installed.** The push gate refuses a mainline push until CI has
+passed that sha, and refuses equally when no verdict can be read. Both are right on their own, and
+together they make the mainline unpushable wherever nothing will ever run on the verification
+branch - which was every product, the fresh ones included, because the workflow this base seeds
+triggered on the mainline alone. A field report named it: installing a keeper took away the ability
+to push. The seeded workflow now triggers on the verification branch as well, and where a product
+has a workflow of its own that does not, the gate is held back and `R26` is reported as unkept
+there rather than delivered as kept.
+Keeper: a test - the push-gate cases in
+`tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`, which assert that nothing
+is written and nothing is linked, that the warning says which triggers to add, and that the
+workflow this run writes does trigger on that branch.
+
 ## What nothing keeps
 
 ### Where it could bite

@@ -91,6 +91,26 @@ fi
 # not an update, it is a deletion of somebody's work. They are named at the end instead.
 HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 
+# THE BRANCH THE PUSH GATE GETS ITS VERDICT FROM, and whether a run will ever exist for it. That
+# gate refuses a mainline push until CI has passed that exact sha, and it refuses equally when it
+# cannot read a verdict - so in a repository whose workflow never triggers on the verification
+# branch, no such run can ever exist and installing the gate makes the mainline unpushable. A gate
+# that cannot pass is not a gate, so it is held back and named.
+VERIFY="$(git -C "$TARGET" config --get ward.verify 2>/dev/null || true)"
+[ -n "$VERIFY" ] || VERIFY=preview
+
+WF_ANY=0
+VERIFY_TRIGGERED=0
+for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
+  [ -e "$f" ] || continue
+  WF_ANY=1
+  if grep -qE "branches:.*[][, ]$VERIFY([][, ]|$)" "$f"; then VERIFY_TRIGGERED=1; fi
+done
+# With no workflow of its own, this run writes one, and the one it writes triggers on $VERIFY.
+if [ "$WF_ANY" = 0 ]; then VERIFY_TRIGGERED=1; fi
+
+PUSH_HELD=0
+
 # WHERE A COPY CAME FROM, READ FROM THE BYTES. The first version of this asked the product: it
 # recorded ward.base at install and compared against that. A recorded version is a figure written by
 # hand, and it was wrong one act later - re-running the installer on a product seeded months ago
@@ -310,10 +330,21 @@ dead=""
 
 GATE_WROTE=1
 for hook in $HOOKS; do
+  if [ "$hook" = pre-push ] && [ "$VERIFY_TRIGGERED" = 0 ]; then
+    echo "  skip    .githooks/pre-push - no run would ever exist on $VERIFY, so it could never pass"
+    skipped=$((skipped + 1))
+    PUSH_HELD=1
+    continue
+  fi
   put ".githooks/$hook" < "$WARD/.githooks/$hook"
   if [ "$hook" = pre-merge-commit ]; then GATE_WROTE=$PUT_WROTE; fi
   chmod +x "$TARGET/.githooks/$hook" 2>/dev/null || true
 done
+
+# What is linked is what was written. A link to a gate this run held back is a dangling link, which
+# git reports as a missing hook on every push.
+LINKED="$HOOKS"
+if [ "$PUSH_HELD" = 1 ]; then LINKED="commit-msg pre-commit pre-merge-commit"; fi
 
 # WHERE GIT RUNS HOOKS FROM, resolved before anything is linked, because the answer decides whether
 # linking is the right act at all. With core.hooksPath pointing at the tree's own .githooks, the
@@ -329,7 +360,7 @@ if [ "$HOOKPATH" = "$TARGET/.githooks" ]; then
   echo "  set     git runs hooks from .githooks/ already, so nothing was linked into .git/hooks"
 else
   mkdir -p "$GITDIR/hooks"
-  for hook in $HOOKS; do
+  for hook in $LINKED; do
     target="$GITDIR/hooks/$hook"
     if [ -e "$target" ] && [ ! -L "$target" ]; then
       # The versioned copy is now in the tree and nothing runs it. That reads as a repository with
@@ -634,7 +665,9 @@ name: check
 
 on:
   push:
-    branches: [main]
+    # The mainline, and the branch the push gate reads its verdict from. Without the second one the
+    # verdict can only exist after the landing, which is the thing that gate is for.
+    branches: [main, preview]
   pull_request:
 
 jobs:
@@ -672,9 +705,9 @@ jobs:
 WARD
 
 if [ "$wf_existed" = 0 ]; then
-  if [ "$MAINLINE" != main ]; then
-    rewrite .github/workflows/check.yml "s|branches: \[main\]|branches: [$MAINLINE]|"
-    echo "  set     the workflow runs on $MAINLINE"
+  if [ "$MAINLINE" != main ] || [ "$VERIFY" != preview ]; then
+    rewrite .github/workflows/check.yml "s|branches: \[main, preview\]|branches: [$MAINLINE, $VERIFY]|"
+    echo "  set     the workflow runs on $MAINLINE and $VERIFY"
   fi
   # CI cannot read ward.suite: git config is per clone and is not committed. So the command is
   # written into the workflow, which is the only copy of it that travels with the repository.
@@ -697,6 +730,8 @@ git -C "$TARGET" config pull.ff only
 echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
 git -C "$TARGET" config ward.mainline "$MAINLINE"
 echo "  set     ward.mainline $MAINLINE - the branch both gates guard"
+git -C "$TARGET" config ward.verify "$VERIFY"
+echo "  set     ward.verify $VERIFY - the branch the push gate reads its verdict from"
 # WHICH VERSION OF THIS BASE THE COPIES CAME FROM, recorded only where it is true of all of them.
 # This run keeps every gate that was already there, so on a product seeded earlier the files are of
 # one vintage and this sha is of another - and a sha stamped over kept files says the product is
@@ -736,6 +771,15 @@ warn () { echo "!  $1"; shift; for l in "$@"; do echo "   $l"; done; echo; warne
 # A GATE THAT WAS ALREADY HERE IS NOT A GATE THIS RUN DELIVERED. This run never overwrites, so a
 # product that took this base earlier keeps the version it had, including every fix made since. It
 # reads as installed either way, which is the shape this whole script exists to refuse.
+if [ "$PUSH_HELD" = 1 ]; then
+  warn "R26 is unkept here: the push gate was NOT installed." \
+    "Its verdict is a CI run on $VERIFY, and no workflow here triggers on that branch, so every" \
+    "mainline push would be refused for want of a verdict that cannot exist." \
+    "Add it to the push triggers of the workflow that runs the checks:" \
+    "  branches: [$MAINLINE, $VERIFY]" \
+    "then run this again."
+fi
+
 if [ -n "$STALE" ]; then
   warn "these gates are not this base's current ones:$STALE" \
     "They were already here, and this run leaves what is already here alone." \
@@ -813,10 +857,27 @@ fi
 # Only about a workflow that was already here. The run rewrites the rules job of the one it writes
 # itself to the project's own check command, which is the string this grep used to look for - so it
 # warned about the file it had just written, in the voice of a file somebody else wrote.
-if [ "$wf_existed" = 1 ] && ! grep -qF "$CHECKS_CMD" "$TARGET/.github/workflows/check.yml" 2>/dev/null; then
-  warn "the workflow that was already there does not run the checks." \
+# WHAT THIS LOOKED FOR, SAID OUT LOUD. It searched for one spelling of the command and warned when
+# it was absent, so a workflow running `npm run check` where this resolved `npm run -s check` was
+# reported as running no checks at all. One false line in a list of three teaches the reader to skip
+# the list. The script's own name is what is searched for now, across every workflow rather than the
+# one filename this base writes, and the warning says what it looked for.
+CHECKS_NEEDLE="$CHECKS_CMD"
+case "$CHECKS_CMD" in
+  *" run "*) CHECKS_NEEDLE="${CHECKS_CMD##* }" ;;
+esac
+wf_runs_checks=0
+if [ "$wf_existed" = 1 ]; then
+  for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
+    [ -e "$f" ] || continue
+    if grep -qF "$CHECKS_NEEDLE" "$f"; then wf_runs_checks=1; fi
+  done
+fi
+if [ "$wf_existed" = 1 ] && [ "$wf_runs_checks" = 0 ]; then
+  warn "no workflow here mentions $CHECKS_NEEDLE, which is what this run took the checks to be." \
     "A gate in a local hook is installed per machine; CI is the copy nobody can skip." \
-    "Add the three jobs - rules, suites, builds - to that workflow, running: $CHECKS_CMD"
+    "If the checks do run there under another name, this warning is the thing that is wrong." \
+    "Otherwise add the three jobs - rules, suites, builds - running: $CHECKS_CMD"
 fi
 
 # Everything seeded above is node: the check runner, the suite, the gate's two commands and the CI
