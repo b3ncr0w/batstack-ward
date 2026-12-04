@@ -134,6 +134,20 @@ fi
 # not an update, it is a deletion of somebody's work. They are named at the end instead.
 HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 
+# THE CHECKS THAT ARE ABOUT ANY REPOSITORY, rather than about this base. They go into a product on
+# the first run and are brought forward by --update on the same terms as the gates: the bytes say
+# whether a file is still this base's copy or the product's own work now.
+CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone"
+
+# Every path this base owns in a product, gates first. OWNED is added where it is missing; a file
+# that only makes sense beside the seeded runner is brought forward where it is already there and
+# never introduced on its own, because alone it imports a list this product does not have.
+OWNED=""
+for h in $HOOKS; do OWNED="$OWNED .githooks/$h"; done
+OWNED="$OWNED checks/log.mjs"
+for c in $CARRIED; do OWNED="$OWNED checks/$c.mjs"; done
+OWNED_IF_PRESENT="checks/every-check-carries-a-breach.mjs tests/every-check-refuses-its-own-breach.test.mjs tests/every-exception-is-still-load-bearing.test.mjs"
+
 # WHICH BRANCH IS THE LINE. The gates refuse a commit onto the mainline and verify the merge into
 # it, so a wrong name makes both exit 0 on everything and report nothing. It is resolved once, here,
 # and written into the repository's config rather than guessed at every commit.
@@ -323,10 +337,11 @@ if [ "$MODE" = update ]; then
 
   moved=0
   held=0
-  for hook in $HOOKS; do
-    rel=".githooks/$hook"
+  for rel in $OWNED $OWNED_IF_PRESENT; do
     here="$TARGET/$rel"
     mine="$WARD/$rel"
+    hook=""
+    case "$rel" in .githooks/*) hook="${rel#.githooks/}" ;; esac
 
     # A GATE THAT CANNOT PASS IS NOT BROUGHT FORWARD EITHER. The install path holds this one back;
     # bringing it forward here would install it through the other door, and the mainline of a
@@ -342,9 +357,13 @@ if [ "$MODE" = update ]; then
     fi
 
     if [ ! -e "$here" ]; then
-      mkdir -p "$TARGET/.githooks"
+      # A file that only works beside the seeded runner is never introduced here: on its own it
+      # imports a list this product does not have, and an update that reds a product's checks is
+      # an update nobody runs twice.
+      case " $OWNED_IF_PRESENT " in *" $rel "*) continue ;; esac
+      mkdir -p "$(dirname "$here")"
       cp "$mine" "$here"
-      chmod +x "$here"
+      if [ -n "$hook" ]; then chmod +x "$here"; fi
       echo "  added   $rel - not in this product yet"
       moved=$((moved + 1))
       continue
@@ -355,7 +374,7 @@ if [ "$MODE" = update ]; then
     fi
     if from_this_base "$rel" "$here"; then
       cp "$mine" "$here"
-      chmod +x "$here"
+      if [ -n "$hook" ]; then chmod +x "$here"; fi
       echo "  updated $rel - it was this base's copy, untouched"
       moved=$((moved + 1))
       continue
@@ -500,8 +519,23 @@ put () {
   PUT_WROTE=1
 }
 
-# Write a file only where there is a reason to. $1 is that reason's absence: empty means write.
 skipped=0
+
+# COPY A FILE THIS BASE OWNS INTO THE PRODUCT. A packaged base ships what package.json lists, and
+# a copy that is missing one of them must say which rather than stop: the gates are the half that
+# matters most and they are written before this runs.
+carry () {
+  local why="$1" rel="$2"
+  if [ ! -f "$WARD/$rel" ]; then
+    echo "  absent  $rel - not in this copy of the base, so no keeper for it was installed"
+    skipped=$((skipped + 1))
+    PUT_WROTE=0
+    return 0
+  fi
+  put_unless "$why" "$rel" < "$WARD/$rel"
+}
+
+# Write a file only where there is a reason to. $1 is that reason's absence: empty means write.
 put_unless () {
   local why="$1" rel="$2"
   if [ -n "$why" ]; then
@@ -586,16 +620,21 @@ fi
 # ---------------------------------------------------------------------------
 CHECKS_WHY="${CHECKS:+this project checks itself with: $CHECKS}"
 
-put_unless "$CHECKS_WHY" checks/lib.mjs <<'WARD'
+put checks/lib.mjs <<'WARD'
 // Shared plumbing for the checks. A check returns every problem it found, never the first.
 
 import { readFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = join(HERE, '..')
+
+// WHICH TREE IS READ. This repository, unless WARD_ROOT names another one. A check that can only
+// ever read one hard-coded tree can never be handed the breach it refuses: it reads the tree that
+// is correct, finds nothing, and rests on having been right when it was written. The gates and CI
+// set nothing, so they read this product; only the suite points a check at a tree built to fail it.
+export const ROOT = process.env.WARD_ROOT ? resolve(process.env.WARD_ROOT) : join(HERE, '..')
 
 export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
 export const lines = rel => read(rel).split('\n')
@@ -612,13 +651,20 @@ export const markdownFiles = () =>
 // `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).
 export function exceptions (name) {
   const path = join(HERE, `${name}.exceptions`)
-  if (!existsSync(path)) return { file: () => false, line: () => false }
+  if (!existsSync(path)) return { file: () => false, line: () => false, names: () => [] }
+  // WARD_EXCEPTIONS_IGNORE drops one entry for one run, which is how the suite asks whether that
+  // entry still exempts anything: an entry whose removal leaves the check green is a hole with a
+  // reason written beside it.
+  const ignore = process.env.WARD_EXCEPTIONS_IGNORE
   const entries = readFileSync(path, 'utf8').split('\n')
     .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
+    .filter(l => l !== ignore)
     .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })
   return {
     file: rel => entries.some(e => e.f === rel && !e.m),
     line: (rel, text) => entries.some(e => e.f === rel && e.m && text.includes(e.m)),
+    // Every plain entry, for a check whose subject is not a file - a commit, say.
+    names: () => entries.filter(e => !e.m).map(e => e.f),
   }
 }
 
@@ -641,7 +687,8 @@ put_unless "$CHECKS_WHY" checks/references-resolve.mjs <<'WARD'
 // has to exist. A reference to a file that was renamed or removed sends a reader somewhere empty,
 // and it stays invisible until somebody follows it.
 
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, lines, markdownFiles, exceptions } from './lib.mjs'
 
@@ -650,6 +697,20 @@ const REF = /`([a-zA-Z0-9_./-]+\.(?:md|mjs|js|ts|tsx|json|sh|css|svg|html|yml|ya
 export default {
   name: 'references-resolve',
   describe: 'every file referenced in the text exists',
+  // THE SMALLEST THING THAT MAKES THIS REFUSE. A check is written from the same reading as the
+  // thing it guards, so a green run says only that nothing its writer thought of has happened.
+  // The breach is what closes that, and the suite puts every check through its own.
+  breach: {
+    says: /references nowhere\.md/,
+    build: dir => {
+      const run = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.email=a@b', '-c', 'user.name=c', ...a], { stdio: 'pipe' })
+      run('init', '-q', '-b', 'main', '.')
+      writeFileSync(join(dir, 'README.md'), 'The shape of it is in `nowhere.md`.\n')
+      run('add', '-A')
+      run('commit', '-qm', 'chore/repo: a reference to a file that is not here')
+      return dir
+    },
+  },
   run () {
     const ex = exceptions('references-resolve')
     const problems = []
@@ -687,9 +748,16 @@ put_unless "$CHECKS_WHY" checks/all.mjs <<'WARD'
 // The list of checks, in the order they run. A check is added here and nowhere else.
 
 import refs from './references-resolve.mjs'
+import log from './the-log-obeys-the-gates.mjs'
+import threads from './one-thread-at-a-time-per-area.mjs'
+import suite from './the-suite-is-never-weakened.mjs'
+import refactoring from './a-refactor-leaves-the-suite-alone.mjs'
+import breaches from './every-check-carries-a-breach.mjs'
 
-export default [refs]
+export default [refs, log, threads, suite, refactoring, breaches]
 WARD
+
+carry "$CHECKS_WHY" checks/every-check-carries-a-breach.mjs
 
 put_unless "$CHECKS_WHY" checks/run.mjs <<'WARD'
 #!/usr/bin/env node
@@ -710,11 +778,61 @@ console.log(`\n${checks.length - failed}/${checks.length} checks pass`)
 process.exit(failed ? 1 : 0)
 WARD
 
+# ---------------------------------------------------------------------------
+# THE KEEPERS THAT ARE ABOUT ANY REPOSITORY, rather than about this base. Ward runs twenty checks
+# and most of them read its own documents - a rule file, a router, a built page - which a product
+# does not have. These four read a log and a suite, so they hold here exactly as they hold there,
+# and they are the ones that give the gates an answer in a clone where nothing was installed.
+#
+# They are copied rather than written out again: a second copy of a check is a second place for
+# the same answer to be wrong in, and this script already had one of those.
+#
+# They are written even where the project runs checks of its own, because the alternative is a
+# product carrying the rules of skill/RULES.md and none of their keepers - which is the state this
+# script exists to prevent. What that case cannot do is put them in the project's own list, so it
+# names that act instead of pretending it happened.
+# ---------------------------------------------------------------------------
+carry "" checks/log.mjs
+for carried in $CARRIED; do
+  carry "" "checks/$carried.mjs"
+  put "checks/$carried.exceptions" <<'WARD'
+# One entry per line, `#` for a comment, and for these checks an entry is a commit: the full sha of
+# one this product can no longer change, with the reason on a comment line above it. A commit that
+# already exists cannot be made to carry a convention, so it is named rather than allowed by shape.
+WARD
+done
+
+# WHERE THE LOG AUDITS START. Everything committed here before today was written under no
+# convention, and an audit with no starting point refuses every line of it - a gate that is red on
+# day one gets lifted rather than fixed. The file is versioned, not a git config, because these
+# audits exist to answer in a clone that installed nothing.
+CARRIED_FROM="$(git -C "$TARGET" rev-parse HEAD 2>/dev/null || true)"
+if [ -n "$CARRIED_FROM" ]; then
+  put checks/audit-from <<WARD
+# The commit these keepers arrived after. The log audits read forward from here, because
+# everything before it was written before there was anything to obey.
+$CARRIED_FROM
+WARD
+else
+  put checks/audit-from <<'WARD'
+# The commit these keepers arrived after. This repository had no commit when they were installed,
+# so there is nothing to read past and the whole log is theirs to audit.
+WARD
+fi
+
 put_unless "$CHECKS_WHY" checks/references-resolve.exceptions <<'WARD'
 # One entry per line. `path` exempts the whole file; `path:marker` exempts the lines of that file
 # containing the marker. A path named here is a path the check may not reach - a file produced by a
 # build, or a mention of a file that lives in another repository.
 WARD
+
+# THE PROOF THAT ANY OF THEM CAN FAIL. A check is written from the same reading as the thing it
+# guards, so a green run says only that nothing its writer thought of has happened - R27. These
+# two close that: one puts every check through the breach it declares and watches it refuse, the
+# other drops each exception in turn and requires the check to go red. Both read what is in
+# checks/, so they cover a check this product writes itself on the day it is written.
+carry "$CHECKS_WHY" tests/every-check-refuses-its-own-breach.test.mjs
+carry "$CHECKS_WHY" tests/every-exception-is-still-load-bearing.test.mjs
 
 # ---------------------------------------------------------------------------
 # One test, so the gate has a suite to refuse with. A test is named as the claim it asserts, not
@@ -879,7 +997,11 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     steps:
+      # THE WHOLE LOG, not the last commit of it. The keepers that read what the per-clone gates
+      # refused need the history those gates were absent for, and on a shallow checkout they
+      # refuse rather than passing - a few commits are not the log.
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: node checks/run.mjs
@@ -887,7 +1009,10 @@ jobs:
   suites:
     runs-on: ubuntu-latest
     steps:
+      # The cases that put a check through its own breach build a repository and read it, and
+      # some of them clone this checkout - a shallow one makes the clone shallow too.
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       # The same command the acceptance gate runs, which is this repository's ward.suite - a gate
@@ -1176,8 +1301,9 @@ if [ -n "$UNTRACKED" ]; then
   warn act "these gates are not in this repository yet:$UNTRACKED" \
     "git runs them in this clone already, and nowhere else. A second clone has none of them, and a" \
     "branch switch in this one deletes the ones no commit holds - both of which read exactly like" \
-    "a repository where the rules are kept. Commit them the way this project commits anything," \
-    "then run this again: it says what is still outside." \
+    "a repository where the rules are kept. Commit them on a branch and merge it - from this run" \
+    "onward a plain commit onto $MAINLINE is the first thing these keepers refuse, and the commit" \
+    "that brings them in is not exempt. Then run this again: it says what is still outside." \
     "This is not a formality. It is how a gate came to be kept in one working copy of a product" \
     "and in no other, with the rule reported as kept."
 fi
@@ -1186,6 +1312,37 @@ if [ "$GATE_UNREADABLE" = 1 ]; then
   echo "What verifies a merge is the first warning above: the file at the gate's path was kept, and"
   echo "this clone's history cannot say whether it is this base's gate or this project's own."
 elif [ "$GATE_OURS" = 1 ]; then
+# THE KEEPERS ARE HERE AND THIS PRODUCT'S OWN RUNNER DOES NOT KNOW THEM. They were written
+# anyway, because a product with the rules and none of their keepers is the state this script
+# exists to prevent - but a file nothing runs keeps nothing either, so the act is named rather
+# than left to be noticed.
+# AN ACT THIS RUN CAN SEE THE END OF. A status that can never fall is a status nobody reads, so
+# this does not ask whether the keepers are wired - it looks. A carried check that no file but its
+# own so much as names is a file in the tree and nothing else; once the product's own list imports
+# it, the name is there and this run stops saying it.
+UNWIRED=""
+if [ -n "$CHECKS" ]; then
+  for carried in $CARRIED; do
+    if ! git -C "$TARGET" grep -qI --untracked -e "$carried" \
+         -- ":(exclude)checks/$carried.mjs" ":(exclude)checks/$carried.exceptions" >/dev/null 2>&1; then
+      UNWIRED="$UNWIRED $carried"
+    fi
+  done
+fi
+if [ -n "$UNWIRED" ]; then
+  warn act "these keepers are in checks/ and nothing in this project names them:$UNWIRED" \
+    "They were written because the rules travel with or without them, and a rule whose keeper" \
+    "stayed behind is a rule kept by nothing. Put them in the list $CHECKS reads:" \
+    "" \
+    "     import log from './checks/the-log-obeys-the-gates.mjs'" \
+    "     import threads from './checks/one-thread-at-a-time-per-area.mjs'" \
+    "     import suite from './checks/the-suite-is-never-weakened.mjs'" \
+    "     import refactoring from './checks/a-refactor-leaves-the-suite-alone.mjs'" \
+    "" \
+    "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
+    "This run looks for the names outside checks/, so it stops saying this once they are there."
+fi
+
   echo "The gate runs: $CHECKS_CMD, then $SUITE_CMD."
   echo "Both exist now, so it refuses something from the first merge rather than from the first check"
   echo "somebody remembers to add."

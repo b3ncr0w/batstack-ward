@@ -87,9 +87,17 @@ test("a project with its own check runner keeps it, and the gate is pointed at i
     name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
   }, null, 2) + '\n')
   const { out } = run(dir)
-  assert.ok(!existsSync(join(dir, 'checks')), 'checks/ was seeded beside a runner that already exists')
+  assert.ok(!existsSync(join(dir, 'checks', 'run.mjs')), 'a second runner was seeded beside a working one')
+  assert.ok(!existsSync(join(dir, 'checks', 'all.mjs')), 'a second check list was seeded beside a working one')
   assert.equal(git(dir, ['config', '--get', 'ward.checks']).trim(), 'npm run -s check')
   assert.match(out, /The gate runs: npm run -s check, then npm test/, out)
+
+  // THE KEEPERS COME EVEN SO. A product carrying the rules and none of what keeps them is the
+  // state this installer exists to prevent, and the project's own runner is no reason to leave
+  // them behind - it is a reason to say they are not in its list yet.
+  assert.ok(existsSync(join(dir, 'checks', 'the-log-obeys-the-gates.mjs')), 'the log keeper stayed behind')
+  assert.ok(existsSync(join(dir, 'checks', 'audit-from')), 'the keepers arrived with no starting point')
+  assert.match(out, /nothing in this project names them/, out)
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -331,6 +339,19 @@ test('a product shaped like a live one reaches a zero status by doing what it wa
 
   git(dir, ['add', '.githooks'])
   git(dir, ['commit', '-q', '-m', 'chore/gates: the push gate is in the repository', '--no-verify'])
+
+  // Act three: the keepers this run put in checks/ go into the list this product's own runner
+  // reads. Nothing here can wire them, and nothing here pretends they are wired - so the status
+  // stays at 1 until the names are somewhere other than the files they came in.
+  const notYet = run(dir)
+  assert.equal(notYet.status, 1, notYet.out)
+  assert.match(notYet.out, /nothing in this project names them/, notYet.out)
+  writeFileSync(join(dir, 'checks', 'all.mjs'),
+    "import log from './the-log-obeys-the-gates.mjs'\n" +
+    "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
+    "import suite from './the-suite-is-never-weakened.mjs'\n" +
+    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n\n" +
+    'export default [log, threads, suite, refactoring]\n')
 
   const third = run(dir)
   assert.equal(third.status, 0, third.out)

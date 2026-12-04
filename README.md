@@ -21,7 +21,7 @@ figure once it stops matching the file.
 | `docs/decisions.md` | what is settled about Ward as a product, in the format `skill/deciding.md` prescribes |
 | `inbox/` | what agents and readers found wrong with the base, one file per report |
 | `bin/ward-report` | one command that writes a report into `inbox/` from anywhere |
-| `bin/ward-init` | one command that puts the gates, one check, one test, `docs/principles.md` and an empty `docs/decisions.md` into another repository |
+| `bin/ward-init` | one command that puts the gates, the keepers that are about any repository, the tests that prove they can fail, `docs/principles.md` and an empty `docs/decisions.md` into another repository |
 | `site/` | three generated pages - `index.html` from `skill/`, `library.html` and `biblioteka.html` from `library/` - built by `site/build.mjs` from the manifest in `site/pages.mjs` |
 | `install.sh` | links the skill and the gates into this machine |
 | `package.json` | what a product depends on to get the gates written into every clone of itself |
