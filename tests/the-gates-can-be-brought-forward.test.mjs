@@ -10,7 +10,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +29,19 @@ const run = (ward, args) => {
 
 // A clone of this base carrying one earlier version of itself: pre-merge-commit with a line this
 // base does not have, and no pre-push at all - the shape of a product seeded before either landed.
+//
+// Both commits are written from THIS WORKING TREE and not from what the clone checked out. The
+// acceptance gate runs this suite with the merge staged, so HEAD is still the version before the
+// change: a clone of HEAD tests the installer as it was, which is the one version this case is not
+// about. Reading the working tree is what makes the gate judge the change in front of it.
+const OWNED = [
+  '.githooks/commit-msg',
+  '.githooks/pre-commit',
+  '.githooks/pre-merge-commit',
+  '.githooks/pre-push',
+  'bin/ward-init',
+]
+
 function baseWithAnOlderVersion () {
   const dir = mkdtempSync(join(tmpdir(), 'ward-base-'))
   const clone = join(dir, 'ward')
@@ -36,26 +49,28 @@ function baseWithAnOlderVersion () {
   git(clone, ['config', 'user.email', 't@example.invalid'])
   git(clone, ['config', 'user.name', 'test'])
 
-  const gate = join(clone, '.githooks', 'pre-merge-commit')
-  const push = join(clone, '.githooks', 'pre-push')
-  const init = join(clone, 'bin', 'ward-init')
-  const now = { gate: readFileSync(gate, 'utf8'), push: readFileSync(push, 'utf8'), init: readFileSync(init, 'utf8') }
+  const wt = rel => readFileSync(join(WARD, rel), 'utf8')
+  const lay = () => {
+    for (const rel of OWNED) {
+      writeFileSync(join(clone, rel), wt(rel))
+      chmodSync(join(clone, rel), 0o755)
+    }
+  }
 
   // The older version comes FIRST and the current one is committed on top of it. Built the other
   // way round, the newer state sits in the past and the update has nothing to bring forward - which
   // is a fixture that passes every assertion about doing nothing.
-  appendFileSync(gate, '\n# an older line\n')
-  rmSync(push)
+  lay()
+  appendFileSync(join(clone, '.githooks', 'pre-merge-commit'), '\n# an older line\n')
+  rmSync(join(clone, '.githooks', 'pre-push'))
   // A version that shipped no pre-push did not name one either. Leaving the name in the list makes
   // the older installer die on a file that is not there, which is a broken fixture and not a case.
-  writeFileSync(init, now.init.replace(' pre-push"', '"'))
+  writeFileSync(join(clone, 'bin', 'ward-init'), wt('bin/ward-init').replace(' pre-push"', '"'))
   git(clone, ['add', '-A'])
   git(clone, ['commit', '-q', '-m', 'chore/gates: an earlier version of this base', '--no-verify'])
   const older = git(clone, ['rev-parse', '--short', 'HEAD'])
 
-  writeFileSync(gate, now.gate)
-  writeFileSync(push, now.push)
-  writeFileSync(init, now.init)
+  lay()
   git(clone, ['add', '-A'])
   git(clone, ['commit', '-q', '-m', 'chore/gates: this base as it stands', '--no-verify'])
   const tip = git(clone, ['rev-parse', '--short', 'HEAD'])

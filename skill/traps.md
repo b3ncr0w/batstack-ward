@@ -31,6 +31,7 @@ In any of those, call the command unfiltered.
 | a push notification sent to a topic | a topic is a broadcast and reaches every subscribed device, the owner's phone included | a test push goes to a device token, never a topic |
 | a notification deep link on an emulator | works there and is silently dropped on a current phone, which only fronts the existing task | verify on a real device |
 | the macOS menu bar | neither screen capture nor the scripting bridge can inspect it | a tray icon is the owner's to judge |
+| the suite at the acceptance gate | the merge is staged, so `HEAD` is still the commit before it; a test that reads committed state tests the version the change replaces, and passes | read the working tree, or the gate judges the wrong code |
 
 ## When a tool's answer contradicts a measurement
 
