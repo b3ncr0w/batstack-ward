@@ -77,6 +77,21 @@ test('a merge is not judged as a plain commit, so its own type is not refused', 
   assert.equal(r.refused, false, `a real merge was read as a plain commit:\n${r.out}`)
 })
 
+// A STASH IS NOT A COMMIT SOMEBODY WROTE. git keeps its own refs under `refs/`, and `refs/stash`
+// points at commits git writes itself, with subjects of its own shape. The walk asked for `--all`,
+// which is every ref under `refs/`, so a stash in the working tree made this audit refuse a merge
+// over a commit no gate was ever going to see - and the message named git's own wording as a
+// broken convention.
+test('a stash in the working tree is not read as a commit that broke the convention', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'in-progress.md'), 'half of something\n')
+  git(dir, 'add', '-A')
+  git(dir, 'stash', 'push', '-m', 'half of something')
+  assert.match(git(dir, 'stash', 'list'), /half of something/, 'this case never managed to make a stash')
+  const r = audit(dir)
+  assert.equal(r.refused, false, `a commit git wrote for a stash was audited as somebody's work:\n${r.out}`)
+})
+
 test('the mainline is the branch the repository recorded, not a guess', () => {
   const dir = repo()
   git(dir, 'branch', '-m', 'trunk')
