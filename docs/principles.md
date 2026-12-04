@@ -133,6 +133,14 @@ first now, and a file with a numbered order of its own says that order is a phas
 Keeper: a check - `checks/nothing-routes-around-the-loop.mjs`, with day one exempted in the file
 beside it.
 
+**A command written on one machine runs on both.** The installer rewrote the workflow with
+`sed -i ''`, which is right on a Mac and, on the Linux runner, reads the substitution as a
+filename. Every check and the whole suite were green here, the acceptance gate passed, and CI
+refused the push - because the gate runs on the machine the mistake is invisible on. A gate cannot
+see a difference its own platform does not have, so the construct itself has to be refused.
+Keeper: a check - `checks/no-platform-only-shell.mjs`, over every file with a shell shebang, each
+flag in its list probed on this Mac rather than recalled.
+
 ## What nothing keeps
 
 ### Where it could bite
