@@ -32,10 +32,20 @@
 set -euo pipefail
 
 WARD="$(cd "$(dirname "$0")" && cd .. && pwd)"
+
+# Two modes, because the first run and every run after it are different acts. The first writes files
+# that are not there; the second brings forward the ones that are, and only those the product has
+# not since made its own. They are not one mode with a flag inside it: a run that overwrites what a
+# product changed is the opposite of what the first run promises by never overwriting anything.
+MODE=install
+case "${1:-}" in
+  --update) MODE=update; shift ;;
+esac
+
 TARGET="${1:-}"
 
 if [ -z "$TARGET" ]; then
-  echo "usage: $(basename "$0") <path to a git checkout>" >&2
+  echo "usage: $(basename "$0") [--update] <path to a git checkout>" >&2
   exit 2
 fi
 if [ ! -d "$TARGET" ]; then
@@ -65,6 +75,127 @@ fi
 if [ "$TARGET" = "$WARD" ]; then
   echo "$TARGET is this base itself; install.sh does this one." >&2
   exit 1
+fi
+
+# The version of this base that is being installed or brought forward. A product records it as
+# ward.base, because a copy with no version on it cannot be told apart from a copy somebody edited.
+WARD_HEAD="$(git -C "$WARD" rev-parse --short HEAD 2>/dev/null || true)"
+if [ -z "$WARD_HEAD" ]; then
+  echo "$WARD is not a git checkout, so there is no version to record or to compare against." >&2
+  exit 1
+fi
+
+# The files this base owns after day one. The gates and nothing else: the seeded checks, the seeded
+# test and the workflow are starters a product rewrites to fit itself, and docs/decisions.md and
+# docs/principles.md hold the product's own rules from their first line. Overwriting any of those is
+# not an update, it is a deletion of somebody's work. They are named at the end instead.
+HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
+
+if [ "$MODE" = update ]; then
+  base="$(git -C "$TARGET" config --get ward.base 2>/dev/null || true)"
+  if [ -z "$base" ]; then
+    echo "$TARGET records no ward.base, so nothing says which version its copies came from." >&2
+    echo "Without it a file this base changed and a file the product changed look identical." >&2
+    echo "If the version is known:  git -C $TARGET config ward.base <that sha>" >&2
+    echo "Otherwise compare the gates by hand against $WARD/.githooks/." >&2
+    exit 1
+  fi
+  if ! git -C "$WARD" cat-file -e "$base^{commit}" 2>/dev/null; then
+    echo "$TARGET records ward.base $base, and this base has no such commit." >&2
+    echo "Fetch this base, or correct the value; a comparison against a version that is not here" >&2
+    echo "would report every file as changed by the product." >&2
+    exit 1
+  fi
+
+  echo "ward-init --update $TARGET"
+  echo "  from    $base"
+  echo "  to      $WARD_HEAD"
+  echo
+
+  if [ "$base" = "$WARD_HEAD" ]; then
+    echo "  already at $WARD_HEAD - nothing to bring forward"
+    echo
+  fi
+
+  moved=0
+  held=0
+  for hook in $HOOKS; do
+    rel=".githooks/$hook"
+    here="$TARGET/$rel"
+    mine="$WARD/$rel"
+    was="$(git -C "$WARD" show "$base:$rel" 2>/dev/null || true)"
+
+    if [ ! -e "$here" ]; then
+      mkdir -p "$TARGET/.githooks"
+      cp "$mine" "$here"
+      chmod +x "$here"
+      echo "  added   $rel - not in this product yet"
+      moved=$((moved + 1))
+      continue
+    fi
+    if cmp -s "$here" "$mine"; then
+      echo "  current $rel"
+      continue
+    fi
+    if [ -z "$was" ]; then
+      # The product has a file of this name and the recorded version of this base had none, so the
+      # file is the product's own and this base is not its author.
+      echo "  kept    $rel - a file of this name was already here, and $base shipped none"
+      held=$((held + 1))
+      continue
+    fi
+    if printf '%s\n' "$was" | cmp -s - "$here"; then
+      cp "$mine" "$here"
+      chmod +x "$here"
+      echo "  updated $rel"
+      moved=$((moved + 1))
+      continue
+    fi
+    echo "  kept    $rel - changed in this product since $base"
+    held=$((held + 1))
+  done
+
+  # A hook written into the tree that git does not run is the failure this base already names: the
+  # versioned copy is there and nothing reads it. So the links are made here too, on the same terms.
+  HOOKPATH="$(git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null || true)"
+  case "$HOOKPATH" in
+    /*) ;;
+    *)  HOOKPATH="$(cd "$TARGET" && cd "$(dirname "$HOOKPATH")" 2>/dev/null && pwd)/$(basename "$HOOKPATH")" ;;
+  esac
+  if [ "$HOOKPATH" = "$TARGET/.githooks" ]; then
+    echo "  set     git runs hooks from .githooks/ already, so nothing was linked into .git/hooks"
+  else
+    mkdir -p "$GITDIR/hooks"
+    for hook in $HOOKS; do
+      target="$GITDIR/hooks/$hook"
+      if [ -e "$target" ] && [ ! -L "$target" ]; then
+        echo "  kept    .git/hooks/$hook - a real file, not a link, left alone"
+        continue
+      fi
+      ln -sf "$TARGET/.githooks/$hook" "$target"
+    done
+    echo "  linked  .git/hooks -> .githooks for $HOOKS"
+  fi
+
+  git -C "$TARGET" config ward.base "$WARD_HEAD"
+  echo "  set     ward.base $WARD_HEAD"
+  echo
+  echo "$moved brought forward, $held left as this product's own."
+  echo
+
+  if [ "$held" -gt 0 ]; then
+    echo "!  A gate left alone above is this product's own file now. Nothing merges it:"
+    echo "   git -C $WARD diff $base..$WARD_HEAD -- .githooks/"
+    echo "   shows what this base changed, and the product decides what of it applies."
+    echo
+  fi
+
+  echo "!  Only the gates are brought forward. The seeded checks, the seeded test and the workflow"
+  echo "   are this product's from the day it took them, and docs/ holds its own rules. What this"
+  echo "   base changed in the starters it hands out:"
+  echo "   git -C $WARD log --oneline $base..$WARD_HEAD -- bin/ward-init"
+  echo
+  exit 0
 fi
 
 # WHICH BRANCH IS THE LINE. The gates refuse a commit onto the mainline and verify the merge into
@@ -164,7 +295,6 @@ echo
 # The gates. Copied rather than linked: a product repository that stops working when this base is
 # moved has a dependency nobody declared.
 # ---------------------------------------------------------------------------
-HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 dead=""
 
 GATE_WROTE=1
@@ -556,6 +686,12 @@ git -C "$TARGET" config pull.ff only
 echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
 git -C "$TARGET" config ward.mainline "$MAINLINE"
 echo "  set     ward.mainline $MAINLINE - the branch both gates guard"
+# WHICH VERSION OF THIS BASE THE COPIES CAME FROM. The gates are copied, so a product keeps the
+# version it was given and nothing in it can tell that a newer one exists. Written down here, a
+# later --update can compare each file against the version it actually came from, which is the only
+# way to tell a file the product changed from a file this base changed.
+git -C "$TARGET" config ward.base "$WARD_HEAD"
+echo "  set     ward.base ${WARD_HEAD} - the version of this base these copies came from"
 if [ -n "$SUITE" ]; then
   git -C "$TARGET" config ward.suite "$SUITE"
   echo "  set     ward.suite $SUITE - the suite the acceptance gate runs"

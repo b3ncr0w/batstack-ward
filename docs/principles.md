@@ -164,6 +164,18 @@ want of a verdict is the same push as one waved through while red. Ten cases in
 `tests/the-mainline-is-not-pushed-unjudged.test.mjs` hold the hook itself, the PATH in them replaced
 rather than prepended so that the absent-gh case is actually absent.
 
+**A copy carries the version it came from.** The gates are copied into a product rather than
+linked, so that a product does not stop working when this base moves - and the cost of that is that
+a product keeps whatever it was given, with nothing in it able to tell that a newer gate exists. The
+three fixes made today reached no existing product: only the rule text did, through the linked
+skill, which is the worst half to deliver alone, because the text says a keeper exists where the
+keeper is absent. Every install now records `ward.base`, and `ward-init --update` compares each gate
+against that version: identical means this base may replace it, different means the product owns it
+and it is reported instead.
+Keeper: a test - six cases in `tests/the-gates-can-be-brought-forward.test.mjs`, each asserting the
+file's content after the run and not only what the run said about it. The older version they compare
+against is built inside a clone, so no case rests on a commit that exists only today.
+
 ## What nothing keeps
 
 ### Where it could bite
