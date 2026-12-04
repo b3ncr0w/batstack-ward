@@ -272,8 +272,12 @@ different surfaces at once is fine.
 Cycle time rises with the amount of work in progress, and when the direction turns, everything open
 is the waste. Not per project - per area, so two unrelated surfaces can move at once and two
 changes to the same surface cannot.
-*Keeper: nothing.*
-*What would hold it: a check* counting open branches per area. See `direction.md`.
+*Keeper: a check* - `checks/one-thread-at-a-time-per-area.mjs` reads the interval each thread was
+open for out of its merge, because while a thread is open it exists only as a branch in one
+checkout and a count of those would read zero anywhere else. See `direction.md`.
+*Status: in Ward, it refuses two merges in one area whose intervals overlap, and refuses a merge
+whose subject names no area rather than leaving one it cannot place. The first run found one such
+pair in this base's own history, named in the exceptions beside the check. Elsewhere: nothing.*
 
 **R20 - A new ask that arrives before the last one finished is classified out loud.**
 *Plainly:* a new request is named as replacing, queueing behind, or correcting the work in hand,
