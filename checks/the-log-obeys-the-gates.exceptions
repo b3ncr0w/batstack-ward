@@ -1,0 +1,5 @@
+# The commit that created this repository. Its claim starts with a capital, which the gate refuses
+# - and the gate did not exist yet. A convention cannot be applied to a commit that already exists,
+# which is the reason commit-msg is installed on day one; this is the one commit no day-one install
+# can come before.
+f5033a8ec18b14d3bd7641afee520efc7d270651

@@ -45,6 +45,9 @@ export function exceptions (name) {
   return {
     file: rel => entries.some(e => e.f === rel && !e.m),
     line: (rel, text) => entries.some(e => e.f === rel && e.m && text.includes(e.m)),
+    // Every plain entry, for a check whose subject is not a file - a commit, say. The format is
+    // the same one, so there is one parser and one convention for where an exception is written.
+    names: () => entries.filter(e => !e.m).map(e => e.f),
   }
 }
 

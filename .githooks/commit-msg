@@ -10,12 +10,22 @@
 
 [ -n "$WARD_SKIP_SUBJECT" ] && exit 0
 
-# A message git wrote itself - a merge, a cherry-pick, a revert, a fixup - is not authored prose.
-if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 \
-   || git rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+# A message git wrote itself - a cherry-pick, a revert, a fixup - is not authored prose.
+if git rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
    || git rev-parse -q --verify REVERT_HEAD >/dev/null 2>&1; then
   exit 0
 fi
+
+# WILL THIS COMMIT HAVE TWO PARENTS. That is the one question the type `merge` is about, and the
+# two callers answer it from different places: git sets MERGE_HEAD while a merge is being made, and
+# checks/the-log-obeys-the-gates.mjs reads the parent count out of the graph for a commit that
+# already exists. One variable rather than two copies of the convention, so the audit can neither
+# enforce a rule this gate never applied nor miss one it did. A merge's message is git's own.
+parents="${WARD_PARENTS:-}"
+if [ -z "$parents" ]; then
+  if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then parents=2; else parents=1; fi
+fi
+[ "$parents" -ge 2 ] && exit 0
 
 subject=$(grep -vE '^[[:space:]]*#' "$1" | sed '/./,$!d' | head -1)
 
