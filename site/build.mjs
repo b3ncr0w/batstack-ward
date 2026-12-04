@@ -56,6 +56,10 @@ ${d.html}
   const siblings = PAGES.filter(p => p.out !== page.out)
     .map(p => `<a href="${p.out}">${esc(p.title.replace(/^Ward - /, ''))}</a>`).join(' &middot; ')
 
+  const pl = page.dir.endsWith('/pl')
+  const say = { contents: pl ? 'Spis tre\u015bci' : 'Contents', close: pl ? 'Zamknij' : 'Close' }
+  const short = page.title.replace(/^Ward - /, '')
+
   return `<!DOCTYPE html>
 <html lang="${page.dir.endsWith('/pl') ? 'pl' : 'en'}">
 <head>
@@ -68,7 +72,12 @@ ${css.trim()}
 </style>
 </head>
 <body>
+<header class="bar">
+  <a class="open" href="#top">&#9776; ${esc(say.contents)}</a>
+  <span class="where"><span class="doc" id="where-doc">${esc(short)}</span><span class="part" id="where-part"></span></span>
+</header>
 <nav id="top">
+  <a class="close" href="#" title="${esc(say.close)}">&times;</a>
   <div class="brand">
     ${mark}
     <span class="names"><span class="n">Ward</span><span class="f">BatStack</span></span>
@@ -82,7 +91,43 @@ ${css.trim()}
 <main>
 ${main}
 </main>
-<a class="up" href="#top" title="${page.dir.endsWith('/pl') ? 'Do spisu tre\u015bci' : 'Back to the contents'}">&uarr;</a>
+<script>
+// WHERE THE READER IS, IN ONE LINE. The bar is fixed and one line high, so it cannot pile up or
+// wrap - the heading before it tried both. The last heading to pass under the bar is the position:
+// an h1 is the document and clears the chapter, an h2 is the chapter within it.
+(function () {
+  var page = ${JSON.stringify(short)}
+  var docEl = document.getElementById('where-doc')
+  var partEl = document.getElementById('where-part')
+  var heads = [].slice.call(document.querySelectorAll('main h1, main h2'))
+  var pending = 0
+  // A heading an anchor jumped to comes to rest at its scroll-margin-top, 4rem, below the top
+  // edge. The line that decides what is current has to sit below that: at the bar's own height
+  // the chapter just picked from the contents would not have reached it, and the bar would name
+  // the chapter before the one now on screen.
+  var LINE = 72
+  function update () {
+    pending = 0
+    var doc = '', part = ''
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i].getBoundingClientRect().top > LINE) break
+      if (heads[i].tagName === 'H1') { doc = heads[i].textContent; part = '' }
+      else part = heads[i].textContent
+    }
+    // The chapter is what changes while reading, so it keeps the room and the document title is
+    // the one cut short. Both in one line, which is the whole bar.
+    docEl.textContent = doc || page
+    partEl.textContent = part ? '\u00b7 ' + part : ''
+  }
+  addEventListener('scroll', function () {
+    if (!pending) pending = requestAnimationFrame(update)
+  }, { passive: true })
+  addEventListener('resize', update)
+  // A jump that moves nothing, at the end of the page, fires no scroll.
+  addEventListener('hashchange', update)
+  update()
+})()
+</script>
 </body>
 </html>
 `

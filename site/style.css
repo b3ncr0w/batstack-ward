@@ -202,28 +202,12 @@ th {
 tbody tr:last-child td { border-bottom: 0 }
 td:first-child { padding-right: 1.1rem }
 
-/* The way back to the navigation, which on a narrow screen is only at the top of the page. Shown
-   there and nowhere else: on a wide one the navigation is beside the text the whole time. */
-.up {
-  display: none;
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 4;
-  width: 2.7rem;
-  height: 2.7rem;
-  align-items: center;
-  justify-content: center;
-  background: var(--panel);
-  color: var(--fg);
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  text-decoration: none;
-  font-size: 1.15rem;
-  line-height: 1;
-  box-shadow: 0 1px 7px rgb(0 0 0 / 20%);
-}
-.up:hover { color: var(--accent); border-color: var(--accent) }
+/* THE ONE BAR. Fixed, one line, and the only thing on a narrow screen that says where the reader
+   is - the headings tried to do it and could not: every chapter heading in a document is a sibling
+   of every other, so each one stuck at the same offset and they piled up, each sliced through by
+   the next. A bar outside the flow has nothing to pile against. On a wide screen the navigation is
+   beside the text the whole time, so none of this is shown. */
+.bar, nav .close { display: none }
 
 /* ---------- narrow ---------- */
 
@@ -239,35 +223,93 @@ td:first-child { padding-right: 1.1rem }
   nav > ol > li > ul { display: none }
   main { padding: 2rem 1.5rem 5rem }
 
-  /* WHERE THE READER IS. The navigation is one column on a narrow screen, which puts it at the
-     top of the page, where it scrolls away - so from the first chapter onward nothing on screen
-     said which document this was or which part of it. Both headings stay instead: the document's
-     title against the top edge, the chapter's directly under it. The offset below is that first
-     bar's height, so a document title long enough to wrap will sit behind the chapter's. */
-  section > h1 {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    margin: 0 0 1rem;
-    padding: 0.55rem 0 0.5rem;
-    font-size: 1.3rem;
+  body { padding-top: 3rem }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 6;
+    height: 3rem;
+    padding: 0 1rem;
     background: var(--bg);
     border-bottom: 1px solid var(--rule);
   }
-  section h2 {
-    position: sticky;
-    top: 2.7rem;
-    z-index: 1;
-    margin: 2rem 0 0.9rem;
-    padding: 0.45rem 0 0.5rem;
-    background: var(--bg);
-    /* The rule is the edge the text passes under. Without it the line being scrolled behind the
-       bar is cut through the middle of its letters and reads as a rendering fault. */
-    border-bottom: 1px solid var(--rule);
+  .bar .open {
+    flex: none;
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.4rem;
   }
-  /* Both bars stand between the top edge and whatever an anchor jumped to. */
-  h1, h2, h3 { scroll-margin-top: 6rem }
+  /* One line that never wraps: the document, then the chapter inside it. The chapter is what
+     changes while reading, so it keeps the room and the document title is the one cut short -
+     a bar that truncates before reaching the chapter says nothing the reader did not know. */
+  .bar .where {
+    display: flex;
+    gap: 0.35rem;
+    min-width: 0;
+    font-size: 0.8rem;
+  }
+  .bar .doc {
+    flex: 0 1000 auto;
+    min-width: 2.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--faint);
+  }
+  .bar .part {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dim);
+  }
+  .bar .part:empty { display: none }
+
+  /* THE CONTENTS, REACHABLE FROM ANYWHERE. On a narrow screen they are one column at the top of
+     the page, so from the first chapter onward they are gone. The bar opens them over the page
+     instead, and picking an entry closes them by itself: the entry is a different target, and
+     this panel is shown only while it is the target. */
+  nav { display: none }
+  nav#top:target {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    overflow-y: auto;
+    padding: 1.4rem 1.5rem 3rem;
+    border-bottom: 0;
+  }
+  nav#top:target > ol > li > ul { display: block }
+  nav .close {
+    display: block;
+    position: absolute;
+    top: 0.7rem;
+    right: 1rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 1.5rem;
+    line-height: 1.4;
+    color: var(--dim);
+    text-decoration: none;
+  }
+
+  section > h1 { font-size: 1.4rem }
+  /* The bar stands between the top edge and whatever an anchor jumped to. */
+  h1, h2, h3 { scroll-margin-top: 4rem }
   .src { display: none }
-  .up { display: flex }
+}
+
+/* A TAP LEAVES A HOVER BEHIND. On a touch screen the hover state is entered on tap and never
+   left, so a control styled on :hover stays lit until something else is touched - which is what
+   the way-back button did, in the accent colour, for the rest of the page. These apply only where
+   hovering is a thing the device does. */
+@media (hover: hover) {
+  .bar .open:hover, nav .close:hover { color: var(--accent); border-color: var(--accent) }
 }
 
