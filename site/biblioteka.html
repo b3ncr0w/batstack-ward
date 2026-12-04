@@ -132,6 +132,15 @@ h2 { margin: 2.6rem 0 0.9rem; padding-top: 0.2rem; font-size: 1.22rem; font-weig
 h3 { margin: 1.9rem 0 0.6rem; font-size: 1rem; font-weight: 650; color: var(--dim) }
 
 p { margin: 0 0 1.05rem }
+
+/* A labelled line: the attribution, the kind, the misreading, a rule's keeper. Each is a claim of
+   its own, so it sits on its own line, tight against its neighbours and set off from the prose it
+   follows - which is what the source always said and the renderer used to flatten. */
+p.note { margin: 0.1rem 0 0 }
+p:not(.note) + p.note,
+ul + p.note, ol + p.note, table + p.note, pre + p.note, blockquote + p.note { margin-top: 0.85rem }
+p.note + ul, p.note + ol, p.note + table, p.note + pre, p.note + blockquote { margin-top: 0.85rem }
+p.note > em:first-child { font-style: normal; font-weight: 650; color: var(--faint) }
 strong { font-weight: 650 }
 em { color: var(--dim) }
 a { color: var(--link) }
@@ -201,6 +210,29 @@ th {
 tbody tr:last-child td { border-bottom: 0 }
 td:first-child { padding-right: 1.1rem }
 
+/* The way back to the navigation, which on a narrow screen is only at the top of the page. Shown
+   there and nowhere else: on a wide one the navigation is beside the text the whole time. */
+.up {
+  display: none;
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 4;
+  width: 2.7rem;
+  height: 2.7rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  text-decoration: none;
+  font-size: 1.15rem;
+  line-height: 1;
+  box-shadow: 0 1px 7px rgb(0 0 0 / 20%);
+}
+.up:hover { color: var(--accent); border-color: var(--accent) }
+
 /* ---------- narrow ---------- */
 
 @media (max-width: 62rem) {
@@ -214,11 +246,42 @@ td:first-child { padding-right: 1.1rem }
   }
   nav > ol > li > ul { display: none }
   main { padding: 2rem 1.5rem 5rem }
+
+  /* WHERE THE READER IS. The navigation is one column on a narrow screen, which puts it at the
+     top of the page, where it scrolls away - so from the first chapter onward nothing on screen
+     said which document this was or which part of it. Both headings stay instead: the document's
+     title against the top edge, the chapter's directly under it. The offset below is that first
+     bar's height, so a document title long enough to wrap will sit behind the chapter's. */
+  section > h1 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 0 1rem;
+    padding: 0.55rem 0 0.5rem;
+    font-size: 1.3rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--rule);
+  }
+  section h2 {
+    position: sticky;
+    top: 2.7rem;
+    z-index: 1;
+    margin: 2rem 0 0.9rem;
+    padding: 0.45rem 0 0.5rem;
+    background: var(--bg);
+    /* The rule is the edge the text passes under. Without it the line being scrolled behind the
+       bar is cut through the middle of its letters and reads as a rendering fault. */
+    border-bottom: 1px solid var(--rule);
+  }
+  /* Both bars stand between the top edge and whatever an anchor jumped to. */
+  h1, h2, h3 { scroll-margin-top: 6rem }
+  .src { display: none }
+  .up { display: flex }
 }
 </style>
 </head>
 <body>
-<nav>
+<nav id="top">
   <div class="brand">
     <svg aria-hidden="true" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M392.5 99.1635C420 154 465.917 193.495 495.5 202.5C477.167 208.504 425.5 205.606 392.5 196C379.583 206.506 366.5 233.381 366.5 264C357.333 250.492 321.585 242.296 302.5 260.5C283.415 278.704 263.326 321.979 249.826 379.014C236.326 321.979 216.085 278.704 197 260.5C177.915 242.296 142.167 250.492 133 264C133 233.381 119.917 206.506 107 196C74 205.606 22.3333 208.504 4 202.5C33.5833 193.495 79.5 154 107 99.1635C132 150.664 203.5 159.604 210 153C218.125 144.745 193.375 135.288 201.5 73C210.458 81.5052 226.82 84.7547 233.82 99.1635C237.57 98.413 240.026 96.8033 249.826 96.8033C259.626 96.8033 261.93 98.413 265.68 99.1635C272.68 84.7547 289.042 81.5052 298 73C306.125 135.288 281.375 144.745 289.5 153C296 159.604 367.5 150.664 392.5 99.1635Z" fill="currentColor"/>
@@ -278,19 +341,47 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="flow">Przepływ: jak praca przechodzi przez system</h1>
 <p>Motyw: <strong>ilość pracy otwartej jednocześnie to jedyna z opisanych tu zmiennych, nad którą jedna osoba ma pełną kontrolę - i prawie wszystko inne z niej wynika.</strong></p>
 <h2 id="flow--prawo-little-a">Prawo Little'a</h2>
-<p>W systemie stabilnym średnia liczba elementów w nim równa się tempu ich napływu pomnożonemu przez średni czas, jaki każdy z nich w nim spędza. Przełożone na pracę: <strong>czas cyklu = praca w toku / przepustowość.</strong> <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Little%27s_law - John Little, 1961. <em>Rodzaj:</em> twierdzenie. Nie zakłada niczego o tym, jak praca napływa ani w jakiej kolejności jest obsługiwana. <em>Przeinaczenie:</em> stosowane do systemu, który nie jest stabilny - takiego, w którym praca napływa szybciej, niż wychodzi, a kolejka rośnie bez ograniczenia. Albo stosowane z niespójną definicją tego, co się zlicza. <em>Do czego:</em> gdy przepustowość jest w przybliżeniu stała, jedyną dźwignią dostępną pojedynczej osobie jest zmniejszenie tego, co otwarte.</p>
+<p>W systemie stabilnym średnia liczba elementów w nim równa się tempu ich napływu pomnożonemu przez średni czas, jaki każdy z nich w nim spędza. Przełożone na pracę: <strong>czas cyklu = praca w toku / przepustowość.</strong></p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Little%27s_law - John Little, 1961.</p>
+<p class="note"><em>Rodzaj:</em> twierdzenie. Nie zakłada niczego o tym, jak praca napływa ani w jakiej kolejności jest obsługiwana.</p>
+<p class="note"><em>Przeinaczenie:</em> stosowane do systemu, który nie jest stabilny - takiego, w którym praca napływa szybciej, niż wychodzi, a kolejka rośnie bez ograniczenia. Albo stosowane z niespójną definicją tego, co się zlicza.</p>
+<p class="note"><em>Do czego:</em> gdy przepustowość jest w przybliżeniu stała, jedyną dźwignią dostępną pojedynczej osobie jest zmniejszenie tego, co otwarte.</p>
 <h2 id="flow--wz-r-kingmana">Wzór Kingmana</h2>
-<p>W kolejce z jednym stanowiskiem obsługi średni czas oczekiwania rośnie z grubsza jak obciążenie / (1 - obciążenie), przemnożony przez miarę zmienności pracy. Gdy obciążenie zbliża się do pełnego, czas oczekiwania nie rośnie - eksploduje. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Kingman%27s_formula - 1961. <em>Rodzaj:</em> twierdzenie, w postaci przybliżenia dla dużego natężenia ruchu. <em>Przeinaczenie:</em> cytowane jako dokładne prawo rządzące zespołami i jako źródło reguły „80% obciążenia”, której w nim nie ma. <em>Do czego:</em> zaplanowanie sobie pełnego obciążenia to decyzja, po której wszystko jest spóźnione. Praca zmienna wymaga luzu - tym większego, im bardziej jest zmienna.</p>
+<p>W kolejce z jednym stanowiskiem obsługi średni czas oczekiwania rośnie z grubsza jak obciążenie / (1 - obciążenie), przemnożony przez miarę zmienności pracy. Gdy obciążenie zbliża się do pełnego, czas oczekiwania nie rośnie - eksploduje.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Kingman%27s_formula - 1961.</p>
+<p class="note"><em>Rodzaj:</em> twierdzenie, w postaci przybliżenia dla dużego natężenia ruchu.</p>
+<p class="note"><em>Przeinaczenie:</em> cytowane jako dokładne prawo rządzące zespołami i jako źródło reguły „80% obciążenia”, której w nim nie ma.</p>
+<p class="note"><em>Do czego:</em> zaplanowanie sobie pełnego obciążenia to decyzja, po której wszystko jest spóźnione. Praca zmienna wymaga luzu - tym większego, im bardziej jest zmienna.</p>
 <h2 id="flow--koszt-op-nienia-rozmiar-partii-i-kolejki">Koszt opóźnienia, rozmiar partii i kolejki</h2>
-<p>Trzy idee z jednej książki. <strong>Koszt opóźnienia:</strong> policz, ile kosztuje tydzień opóźnienia, i większość sporów o priorytety rozstrzyga się sama. <strong>Rozmiar partii:</strong> koszt całkowity ma kształt litery U - duża partia niesie koszt trzymania, mała koszt transakcyjny - a oprogramowanie zepchnęło koszt transakcyjny tak nisko, że mała partia prawie zawsze wygrywa. <strong>Kolejki:</strong> kolejka to niewidzialny zapas, więc mierz i ograniczaj kolejkę, a nie obciążenie. <em>Tylko atrybucja:</em> Donald Reinertsen, <em>The Principles of Product Development Flow</em>, 2009. <em>Rodzaj:</em> praktyka, oparta na twierdzeniach teorii kolejek. <em>Przeinaczenie:</em> traktowane jak potwierdzone empirycznie badanie. To rama ekonomiczna z liczbami ilustracyjnymi. <em>Do czego:</em> o tym, co robić dalej, decyduje koszt opóźnienia, a nie to, co jest prawie skończone.</p>
+<p>Trzy idee z jednej książki. <strong>Koszt opóźnienia:</strong> policz, ile kosztuje tydzień opóźnienia, i większość sporów o priorytety rozstrzyga się sama. <strong>Rozmiar partii:</strong> koszt całkowity ma kształt litery U - duża partia niesie koszt trzymania, mała koszt transakcyjny - a oprogramowanie zepchnęło koszt transakcyjny tak nisko, że mała partia prawie zawsze wygrywa. <strong>Kolejki:</strong> kolejka to niewidzialny zapas, więc mierz i ograniczaj kolejkę, a nie obciążenie.</p>
+<p class="note"><em>Tylko atrybucja:</em> Donald Reinertsen, <em>The Principles of Product Development Flow</em>, 2009.</p>
+<p class="note"><em>Rodzaj:</em> praktyka, oparta na twierdzeniach teorii kolejek.</p>
+<p class="note"><em>Przeinaczenie:</em> traktowane jak potwierdzone empirycznie badanie. To rama ekonomiczna z liczbami ilustracyjnymi.</p>
+<p class="note"><em>Do czego:</em> o tym, co robić dalej, decyduje koszt opóźnienia, a nie to, co jest prawie skończone.</p>
 <h2 id="flow--teoria-ogranicze">Teoria ograniczeń</h2>
-<p>O przepustowości całego systemu decyduje jedno wąskie gardło. Poprawienie czegokolwiek innego nie zmienia nic, dopóki gardło nie przesunie się w inne miejsce. <em>Tylko atrybucja:</em> Eliyahu Goldratt, <em>The Goal</em>, 1984. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> używane jako usprawiedliwienie trwałego ignorowania wszystkiego innego. Po naprawie gardło się przesuwa i następne jest już w innym miejscu. <em>Do czego:</em> u jednej osoby pracującej z agentem wąskim gardłem jest prawie zawsze czytanie i ocenianie tego, co wróciło. Inwestowanie w szybkość generowania nic tu nie daje.</p>
+<p>O przepustowości całego systemu decyduje jedno wąskie gardło. Poprawienie czegokolwiek innego nie zmienia nic, dopóki gardło nie przesunie się w inne miejsce.</p>
+<p class="note"><em>Tylko atrybucja:</em> Eliyahu Goldratt, <em>The Goal</em>, 1984.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> używane jako usprawiedliwienie trwałego ignorowania wszystkiego innego. Po naprawie gardło się przesuwa i następne jest już w innym miejscu.</p>
+<p class="note"><em>Do czego:</em> u jednej osoby pracującej z agentem wąskim gardłem jest prawie zawsze czytanie i ocenianie tego, co wróciło. Inwestowanie w szybkość generowania nic tu nie daje.</p>
 <h2 id="flow--prawo-amdahla">Prawo Amdahla</h2>
-<p>Przyspieszenie uzyskane przez zrównoleglenie zadania ogranicza ta jego część, która musi pozostać szeregowa. Zadanie szeregowe w 20% nie przyspieszy więcej niż pięciokrotnie, niezależnie od liczby wykonawców. <em>Tylko atrybucja:</em> Gene Amdahl, 1967. <em>Rodzaj:</em> twierdzenie. <em>Przeinaczenie:</em> stosowane do pracy, która wcale nie jest podzielna - czyli do większości zmian w jednej bazie kodu. <em>Do czego:</em> przed uruchomieniem kilku agentów warto zapytać, jaka część pracy jest naprawdę niezależna. Jeśli niewielka, zrównoleglenie daje mało, a kosztuje koordynację.</p>
+<p>Przyspieszenie uzyskane przez zrównoleglenie zadania ogranicza ta jego część, która musi pozostać szeregowa. Zadanie szeregowe w 20% nie przyspieszy więcej niż pięciokrotnie, niezależnie od liczby wykonawców.</p>
+<p class="note"><em>Tylko atrybucja:</em> Gene Amdahl, 1967.</p>
+<p class="note"><em>Rodzaj:</em> twierdzenie.</p>
+<p class="note"><em>Przeinaczenie:</em> stosowane do pracy, która wcale nie jest podzielna - czyli do większości zmian w jednej bazie kodu.</p>
+<p class="note"><em>Do czego:</em> przed uruchomieniem kilku agentów warto zapytać, jaka część pracy jest naprawdę niezależna. Jeśli niewielka, zrównoleglenie daje mało, a kosztuje koordynację.</p>
 <h2 id="flow--praca-na-ga-zi-g-wnej-i-ci-g-e-dostarczanie">Praca na gałęzi głównej i ciągłe dostarczanie</h2>
-<p>Krótko żyjące gałęzie oraz małe, często scalane partie wiążą się z wyższą sprawnością dostarczania. Mechanizmem jest rozmiar partii: długa gałąź <strong>jest</strong> dużą partią. <em>Tylko atrybucja:</em> Humble i Farley, <em>Continuous Delivery</em>, 2010; Forsgren, Humble i Kim, <em>Accelerate</em>, 2018. <em>Rodzaj:</em> badanie ankietowe, korelacyjne. <em>Przeinaczenie:</em> czytane jako „nigdy nie rozgałęziać” albo jako dowód, że praca na gałęzi głównej powoduje wyższą sprawność. To korelacja znaleziona w danych ankietowych. <em>Do czego:</em> wiek gałęzi to najczystszy dostępny wskaźnik tego, ile jest na szali, gdy kierunek się zmieni.</p>
+<p>Krótko żyjące gałęzie oraz małe, często scalane partie wiążą się z wyższą sprawnością dostarczania. Mechanizmem jest rozmiar partii: długa gałąź <strong>jest</strong> dużą partią.</p>
+<p class="note"><em>Tylko atrybucja:</em> Humble i Farley, <em>Continuous Delivery</em>, 2010; Forsgren, Humble i Kim, <em>Accelerate</em>, 2018.</p>
+<p class="note"><em>Rodzaj:</em> badanie ankietowe, korelacyjne.</p>
+<p class="note"><em>Przeinaczenie:</em> czytane jako „nigdy nie rozgałęziać” albo jako dowód, że praca na gałęzi głównej powoduje wyższą sprawność. To korelacja znaleziona w danych ankietowych.</p>
+<p class="note"><em>Do czego:</em> wiek gałęzi to najczystszy dostępny wskaźnik tego, ile jest na szali, gdy kierunek się zmieni.</p>
 <h2 id="flow--flagi-funkcji">Flagi funkcji</h2>
-<p>Flaga rozdziela wdrożenie od udostępnienia: wyślij kod wyłączony, włącz go później. Stronę kosztową zwykle się pomija - każda flaga jest zapasem, każda podwaja liczbę możliwych stanów, a flaga, której nikt nie wycofa, zostaje trwałym balastem. <em>Źródło otwarte:</em> https://martinfowler.com/articles/feature-toggles.html - Pete Hodgson, 2017. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> liczone wyłącznie jako zmniejszenie ryzyka. Sam artykuł przywołuje ostrzegawczy przypadek: firmę zniszczoną w kilka minut przez nieaktualny kod ukryty za flagą. <em>Do czego:</em> każda flaga dostaje właściciela i datę wygaśnięcia w chwili powstania - albo nie powstaje.</p>
+<p>Flaga rozdziela wdrożenie od udostępnienia: wyślij kod wyłączony, włącz go później. Stronę kosztową zwykle się pomija - każda flaga jest zapasem, każda podwaja liczbę możliwych stanów, a flaga, której nikt nie wycofa, zostaje trwałym balastem.</p>
+<p class="note"><em>Źródło otwarte:</em> https://martinfowler.com/articles/feature-toggles.html - Pete Hodgson, 2017.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> liczone wyłącznie jako zmniejszenie ryzyka. Sam artykuł przywołuje ostrzegawczy przypadek: firmę zniszczoną w kilka minut przez nieaktualny kod ukryty za flagą.</p>
+<p class="note"><em>Do czego:</em> każda flaga dostaje właściciela i datę wygaśnięcia w chwili powstania - albo nie powstaje.</p>
 <h2 id="flow--co-to-znaczy-dla-jednej-osoby-pracuj-cej-z-agentem">Co to znaczy dla jednej osoby pracującej z agentem</h2>
 <p>Agent podnosi przepustowość, nie zdolność przeglądu. Prawo Little'a mówi wtedy, że mała musi pozostać ilość pracy otwartej jednocześnie - i dlatego baza ogranicza liczbę wątków na obszar, a nie to, ile agent pisze.</p>
     </section>
@@ -300,33 +391,82 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="decisions">Decyzje i zmiana</h1>
 <p>Motyw: <strong>kosztem decyzji nie jest sama decyzja, lecz to, co zostanie na niej zbudowane, zanim ktokolwiek zapyta, jak stabilna była.</strong></p>
 <h2 id="decisions--drzwi-jednokierunkowe-i-dwukierunkowe">Drzwi jednokierunkowe i dwukierunkowe</h2>
-<p>Odwrócenie decyzji podjętej za drzwiami dwukierunkowymi kosztuje tyle, ile kosztowało jej podjęcie; za jednokierunkowymi - nie. Decyzje odwracalne powinny padać szybko i należą do osoby, która prowadzi daną pracę. Nieodwracalne warte są czasu. <em>Tylko atrybucja:</em> Jeff Bezos, list do akcjonariuszy Amazona, około 2015-2016. Rok podaje się jako 2015 albo 2016 i nie został zweryfikowany. <em>Rodzaj:</em> heurystyka. <em>Przeinaczenie:</em> założenie, że większość decyzji jest dwukierunkowa, bez zbadania kosztu odwrócenia. Odwracalność decyzja traci z czasem - przez zapisane dane, opublikowany interfejs, umowę albo po prostu przez pracę nawarstwioną na niej. <em>Do czego:</em> to, ile analizy należy się danemu wyborowi, wyznacza koszt jego odwrócenia, a nie to, jak ważny się wydaje.</p>
+<p>Odwrócenie decyzji podjętej za drzwiami dwukierunkowymi kosztuje tyle, ile kosztowało jej podjęcie; za jednokierunkowymi - nie. Decyzje odwracalne powinny padać szybko i należą do osoby, która prowadzi daną pracę. Nieodwracalne warte są czasu.</p>
+<p class="note"><em>Tylko atrybucja:</em> Jeff Bezos, list do akcjonariuszy Amazona, około 2015-2016. Rok podaje się jako 2015 albo 2016 i nie został zweryfikowany.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka.</p>
+<p class="note"><em>Przeinaczenie:</em> założenie, że większość decyzji jest dwukierunkowa, bez zbadania kosztu odwrócenia. Odwracalność decyzja traci z czasem - przez zapisane dane, opublikowany interfejs, umowę albo po prostu przez pracę nawarstwioną na niej.</p>
+<p class="note"><em>Do czego:</em> to, ile analizy należy się danemu wyborowi, wyznacza koszt jego odwrócenia, a nie to, jak ważny się wydaje.</p>
 <h2 id="decisions--zmiana-r-wnoleg-a-czyli-expand-contract">Zmiana równoległa, czyli expand-contract</h2>
-<p>Żeby zmienić kształt bez skoordynowanego przełączenia: <strong>expand</strong> - dodaj nowy kształt obok starego; <strong>migruj</strong> - przenieś każde wywołanie; <strong>contract</strong> - usuń stary. Każdy krok wypuszcza się osobno. <em>Źródło otwarte:</em> https://martinfowler.com/bliki/ParallelChange.html <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> pominięcie kroku contract, co zostawia dwie trwałe ścieżki i podwaja każdą przyszłą zmianę w tym obszarze. <em>Do czego:</em> tak jedne drzwi jednokierunkowe stają się dwojgiem drzwi dwukierunkowych. To najbardziej użyteczna technika na tej stronie.</p>
+<p>Żeby zmienić kształt bez skoordynowanego przełączenia: <strong>expand</strong> - dodaj nowy kształt obok starego; <strong>migruj</strong> - przenieś każde wywołanie; <strong>contract</strong> - usuń stary. Każdy krok wypuszcza się osobno.</p>
+<p class="note"><em>Źródło otwarte:</em> https://martinfowler.com/bliki/ParallelChange.html</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> pominięcie kroku contract, co zostawia dwie trwałe ścieżki i podwaja każdą przyszłą zmianę w tym obszarze.</p>
+<p class="note"><em>Do czego:</em> tak jedne drzwi jednokierunkowe stają się dwojgiem drzwi dwukierunkowych. To najbardziej użyteczna technika na tej stronie.</p>
 <h2 id="decisions--strangler-fig">Strangler fig</h2>
-<p>Zastępuj system fragment po fragmencie, za fasadą kierującą do starego albo nowego, zamiast przepisywać całość i przełączać się na nią. <em>Tylko atrybucja:</em> Martin Fowler, około 2004. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> używane jako powód, żeby w ogóle zacząć przepisywanie. Ten wzorzec mówi, jak przeżyć przepisywanie, które już jest konieczne. <em>Do czego:</em> kiedy uczciwą odpowiedzią jest „to wymaga wymiany”, to jest kształt, który nie zatrzymuje dostarczania na czas wymiany.</p>
+<p>Zastępuj system fragment po fragmencie, za fasadą kierującą do starego albo nowego, zamiast przepisywać całość i przełączać się na nią.</p>
+<p class="note"><em>Tylko atrybucja:</em> Martin Fowler, około 2004.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> używane jako powód, żeby w ogóle zacząć przepisywanie. Ten wzorzec mówi, jak przeżyć przepisywanie, które już jest konieczne.</p>
+<p class="note"><em>Do czego:</em> kiedy uczciwą odpowiedzią jest „to wymaga wymiany”, to jest kształt, który nie zatrzymuje dostarczania na czas wymiany.</p>
 <h2 id="decisions--ogrodzenie-chestertona">Ogrodzenie Chestertona</h2>
-<p>Nie usuwaj czegoś, czego przeznaczenia nie znasz, dopóki go nie ustalisz. <em>Tylko atrybucja:</em> G. K. Chesterton, <em>The Thing</em>, 1929. <em>Rodzaj:</em> heurystyka. <em>Przeinaczenie:</em> cytowane jako powód, by nigdy niczego nie usuwać. Wymaga zbadania, nie zachowania</p>
+<p>Nie usuwaj czegoś, czego przeznaczenia nie znasz, dopóki go nie ustalisz.</p>
+<p class="note"><em>Tylko atrybucja:</em> G. K. Chesterton, <em>The Thing</em>, 1929.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka.</p>
+<p class="note"><em>Przeinaczenie:</em> cytowane jako powód, by nigdy niczego nie usuwać. Wymaga zbadania, nie zachowania</p>
 <ul><li>gdy powód jest znany i już nie obowiązuje, usunięcie jest właściwą odpowiedzią.</li></ul>
-<p><em>Do czego:</em> dziwnie wyglądające zabezpieczenie w kodzie to znalezisko, nie bałagan. Najpierw ustal, po co powstało.</p>
+<p class="note"><em>Do czego:</em> dziwnie wyglądające zabezpieczenie w kodzie to znalezisko, nie bałagan. Najpierw ustal, po co powstało.</p>
 <h2 id="decisions--prawo-galla">Prawo Galla</h2>
-<p>O złożonym systemie, który działa, zawsze okazuje się, że wyrósł z prostego systemu, który działał. Złożony system zaprojektowany od zera zwykle nie działa i nie da się go doprowadzić do działania łataniem. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Gall%27s_law - John Gall, 1975. <em>Rodzaj:</em> obserwacja. <em>Przeinaczenie:</em> podawane jako twierdzenie. Nazwę nadali inni, a treść jest wzorcem, nie dowodem. <em>Do czego:</em> wypuść najmniejszą rzecz, która działa od początku do końca, a potem ją rozszerzaj. Zobacz „chodzący szkielet” w <code>discovery.md</code>.</p>
+<p>O złożonym systemie, który działa, zawsze okazuje się, że wyrósł z prostego systemu, który działał. Złożony system zaprojektowany od zera zwykle nie działa i nie da się go doprowadzić do działania łataniem.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Gall%27s_law - John Gall, 1975.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja.</p>
+<p class="note"><em>Przeinaczenie:</em> podawane jako twierdzenie. Nazwę nadali inni, a treść jest wzorcem, nie dowodem.</p>
+<p class="note"><em>Do czego:</em> wypuść najmniejszą rzecz, która działa od początku do końca, a potem ją rozszerzaj. Zobacz „chodzący szkielet” w <code>discovery.md</code>.</p>
 <h2 id="decisions--yagni-i-regu-a-trzech">YAGNI i reguła trzech</h2>
-<p>Nie buduj pod potrzebę, która jeszcze nie istnieje. Wprowadzaj abstrakcję przy trzecim powtórzeniu, nie przy drugim. <em>Tylko atrybucja:</em> YAGNI z Extreme Programming; reguła trzech przypisywana Donowi Robertsowi w <em>Refactoring</em> Fowlera, 1999. <em>Rodzaj:</em> heurystyka. <em>Przeinaczenie:</em> używane do pominięcia projektowania, które teraz jest tanie, a później drogie. Model danych i opublikowany interfejs to dokładnie te miejsca, gdzie wczesne zgadywanie się opłaca, bo oba są drzwiami jednokierunkowymi. <em>Do czego:</em> gdy kusi prymityw, którego nic jeszcze nie wywołuje, skopiuj kod jeszcze raz.</p>
+<p>Nie buduj pod potrzebę, która jeszcze nie istnieje. Wprowadzaj abstrakcję przy trzecim powtórzeniu, nie przy drugim.</p>
+<p class="note"><em>Tylko atrybucja:</em> YAGNI z Extreme Programming; reguła trzech przypisywana Donowi Robertsowi w <em>Refactoring</em> Fowlera, 1999.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka.</p>
+<p class="note"><em>Przeinaczenie:</em> używane do pominięcia projektowania, które teraz jest tanie, a później drogie. Model danych i opublikowany interfejs to dokładnie te miejsca, gdzie wczesne zgadywanie się opłaca, bo oba są drzwiami jednokierunkowymi.</p>
+<p class="note"><em>Do czego:</em> gdy kusi prymityw, którego nic jeszcze nie wywołuje, skopiuj kod jeszcze raz.</p>
 <h2 id="decisions--d-ug-techniczny-tak-jak-by-pomy-lany">Dług techniczny, tak jak był pomyślany</h2>
-<p>Świadome wypuszczenie kodu odzwierciedlającego niepełne zrozumienie, żeby uczyć się szybciej - pod warunkiem, że zostanie zrefaktoryzowany, gdy zrozumienie przyjdzie. Odsetkami jest koszt obchodzenia rozbieżności między kodem a tym, co już wiadomo. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Technical_debt - Ward Cunningham, 1992. <em>Rodzaj:</em> praktyka i metafora. <em>Przeinaczenie:</em> stosowane do dowolnego bałaganu albo do kodu napisanego z niewiedzy. Żadne z tego nie jest pożyczką. Cunningham mówił wprost, że dług warto brać tylko wtedy, gdy się go spłaca. <em>Do czego:</em> przed skrótem powiedz, co będzie znaczyło, że został spłacony, i kiedy. Jeśli tego zdania nie da się napisać, to nie dług, tylko gorszy kod.</p>
+<p>Świadome wypuszczenie kodu odzwierciedlającego niepełne zrozumienie, żeby uczyć się szybciej - pod warunkiem, że zostanie zrefaktoryzowany, gdy zrozumienie przyjdzie. Odsetkami jest koszt obchodzenia rozbieżności między kodem a tym, co już wiadomo.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Technical_debt - Ward Cunningham, 1992.</p>
+<p class="note"><em>Rodzaj:</em> praktyka i metafora.</p>
+<p class="note"><em>Przeinaczenie:</em> stosowane do dowolnego bałaganu albo do kodu napisanego z niewiedzy. Żadne z tego nie jest pożyczką. Cunningham mówił wprost, że dług warto brać tylko wtedy, gdy się go spłaca.</p>
+<p class="note"><em>Do czego:</em> przed skrótem powiedz, co będzie znaczyło, że został spłacony, i kiedy. Jeśli tego zdania nie da się napisać, to nie dług, tylko gorszy kod.</p>
 <h2 id="decisions--prawo-hyruma">Prawo Hyruma</h2>
-<p>Przy dostatecznej liczbie użytkowników każde obserwowalne zachowanie systemu stanie się czyjąś zależnością, niezależnie od tego, co było obiecane. <em>Źródło otwarte:</em> https://www.hyrumslaw.com/ <em>Rodzaj:</em> obserwacja. <em>Przeinaczenie:</em> używane jako powód, by nigdy nic nie zmieniać. Dotyczy interfejsów z wieloma niezależnymi użytkownikami, a większość kodu wewnętrznego taka nie jest. <em>Do czego:</em> jak ostrożnie traktować format wyjścia, publiczny interfejs i wszystko, co parsuje inny program.</p>
+<p>Przy dostatecznej liczbie użytkowników każde obserwowalne zachowanie systemu stanie się czyjąś zależnością, niezależnie od tego, co było obiecane.</p>
+<p class="note"><em>Źródło otwarte:</em> https://www.hyrumslaw.com/</p>
+<p class="note"><em>Rodzaj:</em> obserwacja.</p>
+<p class="note"><em>Przeinaczenie:</em> używane jako powód, by nigdy nic nie zmieniać. Dotyczy interfejsów z wieloma niezależnymi użytkownikami, a większość kodu wewnętrznego taka nie jest.</p>
+<p class="note"><em>Do czego:</em> jak ostrożnie traktować format wyjścia, publiczny interfejs i wszystko, co parsuje inny program.</p>
 <h2 id="decisions--prawa-lehmana-o-ewolucji-oprogramowania">Prawa Lehmana o ewolucji oprogramowania</h2>
-<p>W praktyce liczą się dwa. <strong>Ciągła zmiana:</strong> system zanurzony w rzeczywistym użyciu musi być dostosowywany, inaczej staje się stopniowo coraz mniej satysfakcjonujący. <strong>Rosnąca złożoność:</strong> złożoność rośnie w trakcie ewolucji, chyba że świadomie przeznacza się pracę na jej zmniejszanie. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution - od 1974. <em>Rodzaj:</em> obserwacja, z badań systemów przemysłowych. <em>Przeinaczenie:</em> stosowane do całego oprogramowania. Prawa dotyczą systemów zanurzonych w rzeczywistej działalności, która się pod nimi zmienia. <em>Do czego:</em> planuj pracę strukturalną jako koszt stały. Żywy system, którego nikt nie upraszcza, pogarsza się w przewidywalnym tempie - a <code>agents.md</code> ma zmierzoną wersję tego dla pracy z agentem.</p>
+<p>W praktyce liczą się dwa. <strong>Ciągła zmiana:</strong> system zanurzony w rzeczywistym użyciu musi być dostosowywany, inaczej staje się stopniowo coraz mniej satysfakcjonujący. <strong>Rosnąca złożoność:</strong> złożoność rośnie w trakcie ewolucji, chyba że świadomie przeznacza się pracę na jej zmniejszanie.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution - od 1974.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja, z badań systemów przemysłowych.</p>
+<p class="note"><em>Przeinaczenie:</em> stosowane do całego oprogramowania. Prawa dotyczą systemów zanurzonych w rzeczywistej działalności, która się pod nimi zmienia.</p>
+<p class="note"><em>Do czego:</em> planuj pracę strukturalną jako koszt stały. Żywy system, którego nikt nie upraszcza, pogarsza się w przewidywalnym tempie - a <code>agents.md</code> ma zmierzoną wersję tego dla pracy z agentem.</p>
 <h2 id="decisions--efekt-drugiego-systemu">Efekt drugiego systemu</h2>
-<p>Drugi system projektanta bywa przeinżynierowany, upchany wszystkim, czego nie zmieszczono w pierwszym. <em>Tylko atrybucja:</em> Fred Brooks, <em>The Mythical Man-Month</em>, 1975. <em>Rodzaj:</em> obserwacja. <em>Przeinaczenie:</em> czytane jako prawo, że każde przepisanie kończy się porażką. <em>Do czego:</em> bądź najbardziej nieufny wobec tego przepisania, które wydaje się najbardziej ekscytujące.</p>
+<p>Drugi system projektanta bywa przeinżynierowany, upchany wszystkim, czego nie zmieszczono w pierwszym.</p>
+<p class="note"><em>Tylko atrybucja:</em> Fred Brooks, <em>The Mythical Man-Month</em>, 1975.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja.</p>
+<p class="note"><em>Przeinaczenie:</em> czytane jako prawo, że każde przepisanie kończy się porażką.</p>
+<p class="note"><em>Do czego:</em> bądź najbardziej nieufny wobec tego przepisania, które wydaje się najbardziej ekscytujące.</p>
 <h2 id="decisions--pre-mortem">Pre-mortem</h2>
-<p>Przed startem założ, że się nie udało, i zapisz dlaczego. Ludzie wymyślają znacznie więcej konkretnych ryzyk, gdy porażka jest podana jako fakt, a nie jako możliwość. <em>Tylko atrybucja:</em> Gary Klein, <em>Harvard Business Review</em>, 2007. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> prowadzone jak rejestr ryzyk. Wartość siedzi w gramatyce - „nie udało się, bo”, a nie „może się nie udać, jeśli”. <em>Do czego:</em> dziesięć minut przed drzwiami jednokierunkowymi.</p>
+<p>Przed startem założ, że się nie udało, i zapisz dlaczego. Ludzie wymyślają znacznie więcej konkretnych ryzyk, gdy porażka jest podana jako fakt, a nie jako możliwość.</p>
+<p class="note"><em>Tylko atrybucja:</em> Gary Klein, <em>Harvard Business Review</em>, 2007.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> prowadzone jak rejestr ryzyk. Wartość siedzi w gramatyce - „nie udało się, bo”, a nie „może się nie udać, jeśli”.</p>
+<p class="note"><em>Do czego:</em> dziesięć minut przed drzwiami jednokierunkowymi.</p>
 <h2 id="decisions--krzywa-kosztu-zmiany-i-sp-r-o-ni">Krzywa kosztu zmiany i spór o nią</h2>
-<p>Klasyczna teza mówi, że im później defekt zostanie znaleziony, tym gwałtowniej rośnie koszt jego naprawy, co uzasadnia ciężkie projektowanie z góry. Kontrteza mówi, że współczesna praktyka tę krzywą spłaszcza, co uzasadnia decydowanie późno. <em>Tylko atrybucja:</em> Barry Boehm, 1981; zakwestionowane przez Kenta Becka, 1999. <em>Rodzaj:</em> badanie, sporne. Obie strony są cytowane znacznie pewniej, niż na to pozwalają dowody. <em>Do czego:</em> świadomość samego sporu jest tu częścią użyteczną. Decyduj z góry tam, gdzie drzwi są jednokierunkowe, a późno tam, gdzie nie są - zamiast zapisywać się do któregoś obozu.</p>
+<p>Klasyczna teza mówi, że im później defekt zostanie znaleziony, tym gwałtowniej rośnie koszt jego naprawy, co uzasadnia ciężkie projektowanie z góry. Kontrteza mówi, że współczesna praktyka tę krzywą spłaszcza, co uzasadnia decydowanie późno.</p>
+<p class="note"><em>Tylko atrybucja:</em> Barry Boehm, 1981; zakwestionowane przez Kenta Becka, 1999.</p>
+<p class="note"><em>Rodzaj:</em> badanie, sporne. Obie strony są cytowane znacznie pewniej, niż na to pozwalają dowody.</p>
+<p class="note"><em>Do czego:</em> świadomość samego sporu jest tu częścią użyteczną. Decyduj z góry tam, gdzie drzwi są jednokierunkowe, a późno tam, gdzie nie są - zamiast zapisywać się do któregoś obozu.</p>
 <h2 id="decisions--g-bokie-modu-y">Głębokie moduły</h2>
-<p>Wybieraj mały interfejs zamiast dużego i schowaj złożoność za nim. Opakowanie, które odsłania tyle, ile ukrywa, dodało warstwę i nie usunęło nic. <em>Tylko atrybucja:</em> John Ousterhout, <em>A Philosophy of Software Design</em>, 2018. <em>Rodzaj:</em> heurystyka. <em>Do czego:</em> test tego, czy abstrakcja zasłużyła na swoje miejsce.</p>
+<p>Wybieraj mały interfejs zamiast dużego i schowaj złożoność za nim. Opakowanie, które odsłania tyle, ile ukrywa, dodało warstwę i nie usunęło nic.</p>
+<p class="note"><em>Tylko atrybucja:</em> John Ousterhout, <em>A Philosophy of Software Design</em>, 2018.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka.</p>
+<p class="note"><em>Do czego:</em> test tego, czy abstrakcja zasłużyła na swoje miejsce.</p>
     </section>
 
     <section id="sec-discovery">
@@ -334,25 +474,63 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="discovery">Wybór tego, co budować</h1>
 <p>Motyw: <strong>zebrane tu metody są słabsze, niż twierdzą ich zwolennicy, i mocniejsze niż nic. Uczciwy stan każdej z nich jest częścią materiału.</strong></p>
 <h2 id="discovery--jobs-to-be-done">Jobs to be done</h2>
-<p>Ludzie sięgają po produkt, żeby posunąć się do przodu w jakiejś sytuacji. Badaj tę sytuację i pożądany postęp, nie demografię. <em>Tylko atrybucja:</em> spopularyzowane przez Claytona Christensena, <em>The Innovator's Solution</em>, 2003; wcześniejsze są prace Tony'ego Ulwicka o pożądanych wynikach. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> traktowane jak jedna metoda z jednym autorem. Pod tą nazwą działają co najmniej trzy niezgodne ze sobą szkoły. <em>Do czego:</em> opisanie, dla kogo jest produkt, przez okoliczność, a nie przez kategorię.</p>
+<p>Ludzie sięgają po produkt, żeby posunąć się do przodu w jakiejś sytuacji. Badaj tę sytuację i pożądany postęp, nie demografię.</p>
+<p class="note"><em>Tylko atrybucja:</em> spopularyzowane przez Claytona Christensena, <em>The Innovator's Solution</em>, 2003; wcześniejsze są prace Tony'ego Ulwicka o pożądanych wynikach.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> traktowane jak jedna metoda z jednym autorem. Pod tą nazwą działają co najmniej trzy niezgodne ze sobą szkoły.</p>
+<p class="note"><em>Do czego:</em> opisanie, dla kogo jest produkt, przez okoliczność, a nie przez kategorię.</p>
 <h2 id="discovery--model-kano">Model Kano</h2>
-<p>Funkcje dzielą się na rodzaje: konieczne (brak powoduje niezadowolenie, obecność nie daje nic), jednowymiarowe (więcej jest lepiej), atrakcyjne (brak jest w porządku, obecność zachwyca), obojętne i odwrotne. Rodzaj ustala się, pytając o każdą funkcję dwa razy - raz o jej obecność, raz o jej brak. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Kano_model - Noriaki Kano i inni, 1984. <em>Rodzaj:</em> praktyka, metoda ankietowa. <em>Przeinaczenie:</em> kategorie brane za cechy stałe. Funkcja atrakcyjna staje się funkcją konieczną, gdy mają ją konkurenci - a to cała dynamika, dla której ten model istnieje. <em>Do czego:</em> rozdzielenie tego, co zapobiega niezadowoleniu, od tego, co w ogóle przynosi korzyść. To dwa różne budżety.</p>
+<p>Funkcje dzielą się na rodzaje: konieczne (brak powoduje niezadowolenie, obecność nie daje nic), jednowymiarowe (więcej jest lepiej), atrakcyjne (brak jest w porządku, obecność zachwyca), obojętne i odwrotne. Rodzaj ustala się, pytając o każdą funkcję dwa razy - raz o jej obecność, raz o jej brak.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Kano_model - Noriaki Kano i inni, 1984.</p>
+<p class="note"><em>Rodzaj:</em> praktyka, metoda ankietowa.</p>
+<p class="note"><em>Przeinaczenie:</em> kategorie brane za cechy stałe. Funkcja atrakcyjna staje się funkcją konieczną, gdy mają ją konkurenci - a to cała dynamika, dla której ten model istnieje.</p>
+<p class="note"><em>Do czego:</em> rozdzielenie tego, co zapobiega niezadowoleniu, od tego, co w ogóle przynosi korzyść. To dwa różne budżety.</p>
 <h2 id="discovery--drzewa-szans-i-rozwi-za">Drzewa szans i rozwiązań</h2>
-<p>Zmapuj pożądany wynik na potrzeby klienta, które mogłyby go zmienić, potem na rozwiązania, potem na założenia, na których każde rozwiązanie stoi - i testuj te założenia. Drzewo buduje się z ciągłych rozmów, nie z jednej fazy badań. <em>Źródło otwarte:</em> https://www.producttalk.org/opportunity-solution-tree/ - Teresa Torres, drzewa od 2016; <em>Continuous Discovery Habits</em>, 2021. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> rysowane z wyobraźni. Drzewo zbudowane bez danych z rozmów to diagram opinii. <em>Do czego:</em> zapobiega skokowi z pomysłu wprost do budowania, co jest najczęstszą porażką solo dewelopera, który jest też jedynym użytkownikiem.</p>
+<p>Zmapuj pożądany wynik na potrzeby klienta, które mogłyby go zmienić, potem na rozwiązania, potem na założenia, na których każde rozwiązanie stoi - i testuj te założenia. Drzewo buduje się z ciągłych rozmów, nie z jednej fazy badań.</p>
+<p class="note"><em>Źródło otwarte:</em> https://www.producttalk.org/opportunity-solution-tree/ - Teresa Torres, drzewa od 2016; <em>Continuous Discovery Habits</em>, 2021.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> rysowane z wyobraźni. Drzewo zbudowane bez danych z rozmów to diagram opinii.</p>
+<p class="note"><em>Do czego:</em> zapobiega skokowi z pomysłu wprost do budowania, co jest najczęstszą porażką solo dewelopera, który jest też jedynym użytkownikiem.</p>
 <h2 id="discovery--shape-up">Shape Up</h2>
-<p>Ustal <strong>apetyt</strong> - ile czasu warto na to poświęcić - zamiast szacować. <strong>Ukształtuj</strong> pracę, zanim się na nią zobowiążesz. Czas jest stały, zakres elastyczny. Praca nieskończona zostaje anulowana bezpiecznikiem, a nie przedłużona. <strong>Hill chart</strong> pokazuje, czy niewiadome zostały rozstrzygnięte, nie ile zrobiono. <em>Źródło otwarte:</em> https://basecamp.com/shapeup - Ryan Singer, Basecamp. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> przyjmowane jako kalendarz, bez kształtowania - a kształtowanie jest tą częścią, na której wszystko się opiera. Oraz hill charty czytane jak paski postępu: mówią o niepewności, nie o ukończeniu. <em>Do czego:</em> apetyt to idea, którą najłatwiej przenieść gdziekolwiek indziej - rozstrzygnięcie, ile coś jest warte, przed dowiedzeniem się, ile by zajęło.</p>
+<p>Ustal <strong>apetyt</strong> - ile czasu warto na to poświęcić - zamiast szacować. <strong>Ukształtuj</strong> pracę, zanim się na nią zobowiążesz. Czas jest stały, zakres elastyczny. Praca nieskończona zostaje anulowana bezpiecznikiem, a nie przedłużona. <strong>Hill chart</strong> pokazuje, czy niewiadome zostały rozstrzygnięte, nie ile zrobiono.</p>
+<p class="note"><em>Źródło otwarte:</em> https://basecamp.com/shapeup - Ryan Singer, Basecamp.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> przyjmowane jako kalendarz, bez kształtowania - a kształtowanie jest tą częścią, na której wszystko się opiera. Oraz hill charty czytane jak paski postępu: mówią o niepewności, nie o ukończeniu.</p>
+<p class="note"><em>Do czego:</em> apetyt to idea, którą najłatwiej przenieść gdziekolwiek indziej - rozstrzygnięcie, ile coś jest warte, przed dowiedzeniem się, ile by zajęło.</p>
 <h2 id="discovery--build-measure-learn-i-argumenty-przeciw">Build, measure, learn - i argumenty przeciw</h2>
-<p>Uruchom najmniejszy eksperyment, który zmieniłby decyzję, zmierz wynik i wyciągnij wnioski, zanim zbudujesz więcej. Opublikowana krytyka jest poważna: że pętla staje się celem samym w sobie, że dowody na jej skuteczność są anekdotyczne, że przenosi myślenie z produkcji przemysłowej i dlatego daje wyniki jedynie przyrostowe, i że źle pasuje tam, gdzie testowanie jest drogie. <em>Tylko atrybucja:</em> Eric Ries, <em>The Lean Startup</em>, 2011; krytyka m.in. Ben Horowitz, Erin Griffith oraz prace akademickie o pochodzeniu lean. <em>Rodzaj:</em> praktyka, sporna. <em>Do czego:</em> pytanie „co ten eksperyment zmieni w tym, co zrobię dalej?” warto zadawać także bez przyjmowania całej pętli. Jeśli odpowiedź brzmi „nic”, eksperyment jest teatrem.</p>
+<p>Uruchom najmniejszy eksperyment, który zmieniłby decyzję, zmierz wynik i wyciągnij wnioski, zanim zbudujesz więcej. Opublikowana krytyka jest poważna: że pętla staje się celem samym w sobie, że dowody na jej skuteczność są anekdotyczne, że przenosi myślenie z produkcji przemysłowej i dlatego daje wyniki jedynie przyrostowe, i że źle pasuje tam, gdzie testowanie jest drogie.</p>
+<p class="note"><em>Tylko atrybucja:</em> Eric Ries, <em>The Lean Startup</em>, 2011; krytyka m.in. Ben Horowitz, Erin Griffith oraz prace akademickie o pochodzeniu lean.</p>
+<p class="note"><em>Rodzaj:</em> praktyka, sporna.</p>
+<p class="note"><em>Do czego:</em> pytanie „co ten eksperyment zmieni w tym, co zrobię dalej?” warto zadawać także bez przyjmowania całej pętli. Jeśli odpowiedź brzmi „nic”, eksperyment jest teatrem.</p>
 <h2 id="discovery--chodz-cy-szkielet">Chodzący szkielet</h2>
-<p>Zbuduj najpierw najmniejszą działającą implementację od początku do końca - jedną prawdziwą ścieżkę przez wszystkie warstwy, razem z budowaniem i wdrożeniem - a potem dodawaj głębokość. <em>Tylko atrybucja:</em> Alistair Cockburn. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> mylone z prototypem. Szkielet to kod produkcyjny, który zostaje; prototyp się wyrzuca. <em>Do czego:</em> to prawo Galla w formie operacyjnej i to, co w ogóle umożliwia pierwsze wydanie.</p>
+<p>Zbuduj najpierw najmniejszą działającą implementację od początku do końca - jedną prawdziwą ścieżkę przez wszystkie warstwy, razem z budowaniem i wdrożeniem - a potem dodawaj głębokość.</p>
+<p class="note"><em>Tylko atrybucja:</em> Alistair Cockburn.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> mylone z prototypem. Szkielet to kod produkcyjny, który zostaje; prototyp się wyrzuca.</p>
+<p class="note"><em>Do czego:</em> to prawo Galla w formie operacyjnej i to, co w ogóle umożliwia pierwsze wydanie.</p>
 <h2 id="discovery--definicja-uko-czenia">Definicja ukończenia</h2>
-<p>Wypowiedziany, wspólny opis tego, co znaczy skończone - nie lista kroków w zgłoszeniu, lecz standard, który zmiana musi spełnić, żeby się policzyła. <em>Tylko atrybucja:</em> Scrum Guide. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> zapisywane jako lista czynności. Użyteczna wersja nazywa stan produktu, nie wykonane zadania. <em>Do czego:</em> przy agencie przestaje to być formalnością procesu i zaczyna decydować o wyniku: agent bez wypowiedzianego warunku ukończenia zatrzymuje się, gdy praca <em>wygląda</em> na skończoną. Zobacz <code>agents.md</code>.</p>
+<p>Wypowiedziany, wspólny opis tego, co znaczy skończone - nie lista kroków w zgłoszeniu, lecz standard, który zmiana musi spełnić, żeby się policzyła.</p>
+<p class="note"><em>Tylko atrybucja:</em> Scrum Guide.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> zapisywane jako lista czynności. Użyteczna wersja nazywa stan produktu, nie wykonane zadania.</p>
+<p class="note"><em>Do czego:</em> przy agencie przestaje to być formalnością procesu i zaczyna decydować o wyniku: agent bez wypowiedzianego warunku ukończenia zatrzymuje się, gdy praca <em>wygląda</em> na skończoną. Zobacz <code>agents.md</code>.</p>
 <h2 id="discovery--koszt-op-nienia-przez-czas-trwania-czyli-wsjf">Koszt opóźnienia przez czas trwania, czyli WSJF</h2>
-<p>Uszereguj pracę po koszcie opóźnienia podzielonym przez czas trwania. W popularnej wersji wejściami są oceny względne, a sam koszt opóźnienia jest sumą trzech subiektywnych ocen. <em>Tylko atrybucja:</em> Reinertsen dla kosztu opóźnienia; forma wagowa spopularyzowana przez SAFe. <em>Rodzaj:</em> heurystyka, której główną wadą jest fałszywa precyzja. <em>Przeinaczenie:</em> arytmetyka tworzy wrażenie rygoru, na które dane wejściowe nie pozwalają. <em>Do czego:</em> porównanie dwóch kandydatów, gdy jeden jest wyraźnie wartościowszy, a drugi wyraźnie tańszy. Przy czymkolwiek bardziej wyrównanym liczby są dekoracją.</p>
+<p>Uszereguj pracę po koszcie opóźnienia podzielonym przez czas trwania. W popularnej wersji wejściami są oceny względne, a sam koszt opóźnienia jest sumą trzech subiektywnych ocen.</p>
+<p class="note"><em>Tylko atrybucja:</em> Reinertsen dla kosztu opóźnienia; forma wagowa spopularyzowana przez SAFe.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka, której główną wadą jest fałszywa precyzja.</p>
+<p class="note"><em>Przeinaczenie:</em> arytmetyka tworzy wrażenie rygoru, na które dane wejściowe nie pozwalają.</p>
+<p class="note"><em>Do czego:</em> porównanie dwóch kandydatów, gdy jeden jest wyraźnie wartościowszy, a drugi wyraźnie tańszy. Przy czymkolwiek bardziej wyrównanym liczby są dekoracją.</p>
 <h2 id="discovery--mapowanie-wardleya">Mapowanie Wardleya</h2>
-<p>Nanieś komponenty, od których zależy produkt, według tego, jak widoczne są dla użytkownika i jak dojrzałe - od świeżo wymyślonych do powszechnie dostępnych. Mapa obnaża założenia o tym, co budować, a co kupić. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Wardley_map - Simon Wardley, od 2005. <em>Rodzaj:</em> praktyka. Dowody skuteczności są ograniczone, a główny zarzut brzmi, że mapa zamienia założenia w pozorne fakty. <em>Do czego:</em> budować czy kupić - dla solo dewelopera decyzja o największej dźwigni.</p>
+<p>Nanieś komponenty, od których zależy produkt, według tego, jak widoczne są dla użytkownika i jak dojrzałe - od świeżo wymyślonych do powszechnie dostępnych. Mapa obnaża założenia o tym, co budować, a co kupić.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Wardley_map - Simon Wardley, od 2005.</p>
+<p class="note"><em>Rodzaj:</em> praktyka. Dowody skuteczności są ograniczone, a główny zarzut brzmi, że mapa zamienia założenia w pozorne fakty.</p>
+<p class="note"><em>Do czego:</em> budować czy kupić - dla solo dewelopera decyzja o największej dźwigni.</p>
 <h2 id="discovery--bud-et-b-du">Budżet błędu</h2>
-<p>Ustal cel niezawodności, a różnicę między celem a stanem faktycznym traktuj jako budżet na zmianę. Wydawaj go na wypuszczanie; gdy się skończy, przestań wypuszczać i naprawiaj. <em>Tylko atrybucja:</em> książka <em>Site Reliability Engineering</em> Google, 2016. <em>Rodzaj:</em> praktyka. <em>Przeinaczenie:</em> traktowane jako cel niezawodnościowy. To mechanizm decydowania o tempie wydań, a jego sedno brzmi: pełna niezawodność jest złym celem, bo płaci się za nią tempem zmian. <em>Do czego:</em> zamienia pytanie „czy wypuścić to dzisiaj” z przeczucia w odczyt.</p>
+<p>Ustal cel niezawodności, a różnicę między celem a stanem faktycznym traktuj jako budżet na zmianę. Wydawaj go na wypuszczanie; gdy się skończy, przestań wypuszczać i naprawiaj.</p>
+<p class="note"><em>Tylko atrybucja:</em> książka <em>Site Reliability Engineering</em> Google, 2016.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Przeinaczenie:</em> traktowane jako cel niezawodnościowy. To mechanizm decydowania o tempie wydań, a jego sedno brzmi: pełna niezawodność jest złym celem, bo płaci się za nią tempem zmian.</p>
+<p class="note"><em>Do czego:</em> zamienia pytanie „czy wypuścić to dzisiaj” z przeczucia w odczyt.</p>
     </section>
 
     <section id="sec-measurement">
@@ -360,25 +538,55 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="measurement">Mierzenie produktu i praktyki</h1>
 <p>Motyw: <strong>każda liczba tutaj psuje się w chwili, gdy staje się celem; użyteczne są te, które się obserwuje, a nie te, za które się nagradza.</strong></p>
 <h2 id="measurement--metryki-dora">Metryki DORA</h2>
-<p>Cztery, obecnie pięć: czas od zmiany do wdrożenia, częstość wdrożeń, czas przywrócenia po nieudanym wdrożeniu, odsetek nieudanych zmian i odsetek wdrożeń wymagających poprawy. Program ustalił, że przepustowość i stabilność rosną razem, a nie że jedna rośnie kosztem drugiej. <em>Źródło otwarte:</em> https://dora.dev/guides/dora-metrics/ <em>Rodzaj:</em> badanie ankietowe: korelacyjne i oparte na samoopisie. <em>Przeinaczenie:</em> używane jako cele albo do porównywania zespołu z branżowymi widełkami. Program mówi wprost, żeby tego nie robić i żeby wdrażać po jednej metryce naraz. <em>Do czego:</em> obserwowanie własnego trendu na jednej usłudze. Raport z 2025 roku o pracy z AI opisuje AI jako wzmacniacz - przepustowość się poprawia, niestabilność dalej rośnie - czyli ten sam kształt co wszystko w <code>agents.md</code>.</p>
+<p>Cztery, obecnie pięć: czas od zmiany do wdrożenia, częstość wdrożeń, czas przywrócenia po nieudanym wdrożeniu, odsetek nieudanych zmian i odsetek wdrożeń wymagających poprawy. Program ustalił, że przepustowość i stabilność rosną razem, a nie że jedna rośnie kosztem drugiej.</p>
+<p class="note"><em>Źródło otwarte:</em> https://dora.dev/guides/dora-metrics/</p>
+<p class="note"><em>Rodzaj:</em> badanie ankietowe: korelacyjne i oparte na samoopisie.</p>
+<p class="note"><em>Przeinaczenie:</em> używane jako cele albo do porównywania zespołu z branżowymi widełkami. Program mówi wprost, żeby tego nie robić i żeby wdrażać po jednej metryce naraz.</p>
+<p class="note"><em>Do czego:</em> obserwowanie własnego trendu na jednej usłudze. Raport z 2025 roku o pracy z AI opisuje AI jako wzmacniacz - przepustowość się poprawia, niestabilność dalej rośnie - czyli ten sam kształt co wszystko w <code>agents.md</code>.</p>
 <h2 id="measurement--space">SPACE</h2>
 <p>Produktywności dewelopera nie da się uchwycić jedną metryką ani jednym wymiarem. Rama nazywa kilka</p>
 <ul><li>satysfakcję, wyniki, aktywność, komunikację i sprawność - a jej celem jest zatrzymanie pomiaru</li></ul>
-<p>jednoliczbowego, nie dostarczenie panelu z metrykami. <em>Źródło otwarte:</em> https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/</p>
+<p>jednoliczbowego, nie dostarczenie panelu z metrykami.</p>
+<p class="note"><em>Źródło otwarte:</em> https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/</p>
 <ul><li>2021.</li></ul>
-<p><em>Rodzaj:</em> praktyka, słownik pomiarowy. <em>Przeinaczenie:</em> traktowane jak pięć pól do wypełnienia. Zostało opublikowane jako ostrzeżenie. <em>Do czego:</em> nie ocenia się tygodnia pracy liczbą commitów, liczbą linii ani niczym innym, co da się zliczyć w oderwaniu od reszty.</p>
+<p class="note"><em>Rodzaj:</em> praktyka, słownik pomiarowy.</p>
+<p class="note"><em>Przeinaczenie:</em> traktowane jak pięć pól do wypełnienia. Zostało opublikowane jako ostrzeżenie.</p>
+<p class="note"><em>Do czego:</em> nie ocenia się tygodnia pracy liczbą commitów, liczbą linii ani niczym innym, co da się zliczyć w oderwaniu od reszty.</p>
 <h2 id="measurement--prawo-goodharta-i-prawo-campbella">Prawo Goodharta i prawo Campbella</h2>
-<p>Goodhart: prawidłowość statystyczna rozpada się, gdy zostanie użyta do sterowania. Campbell: im bardziej wskaźnik służy decyzjom, tym bardziej jest skażony. Słynne brzmienie - „gdy miara staje się celem, przestaje być dobrą miarą” - to parafraza Marilyn Strathern, nie zdanie Goodharta. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Goodhart%27s_law - Goodhart 1975, Strathern 1997. <em>Rodzaj:</em> obserwacja. <em>Przeinaczenie:</em> hasło niemal zawsze przypisuje się niewłaściwej osobie - drobiazg, który pokazuje, jak mało z tej literatury czyta się u źródła. <em>Do czego:</em> wybieraj liczby do obserwowania i nigdy do nagradzania - nawet gdy nagrodzić można tylko samego siebie.</p>
+<p>Goodhart: prawidłowość statystyczna rozpada się, gdy zostanie użyta do sterowania. Campbell: im bardziej wskaźnik służy decyzjom, tym bardziej jest skażony. Słynne brzmienie - „gdy miara staje się celem, przestaje być dobrą miarą” - to parafraza Marilyn Strathern, nie zdanie Goodharta.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Goodhart%27s_law - Goodhart 1975, Strathern 1997.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja.</p>
+<p class="note"><em>Przeinaczenie:</em> hasło niemal zawsze przypisuje się niewłaściwej osobie - drobiazg, który pokazuje, jak mało z tej literatury czyta się u źródła.</p>
+<p class="note"><em>Do czego:</em> wybieraj liczby do obserwowania i nigdy do nagradzania - nawet gdy nagrodzić można tylko samego siebie.</p>
 <h2 id="measurement--prawo-conwaya-i-manewr-odwrotny">Prawo Conwaya i manewr odwrotny</h2>
-<p>Organizacje wytwarzają rozwiązania, które odwzorowują ich własną strukturę komunikacji. Manewr odwrotny to świadome ułożenie organizacji tak, by wytworzyła pożądaną architekturę. <em>Źródło otwarte:</em> https://www.melconway.com/Home/Committees_Paper.html - Melvin Conway, 1968. <em>Rodzaj:</em> obserwacja, z późniejszym częściowym poparciem empirycznym. <em>Przeinaczenie:</em> cytowane jako prawo natury. Conway ujął to jako konsekwencję sposobu, w jaki dzieli się pracę projektową. <em>Do czego:</em> solo deweloper ma dokładnie jedną strukturę komunikacji, co przewiduje monolit z granicami tam, gdzie kończy się uwaga. Rysowanie granic modułów po tym, co mieści się w jednej głowie, nie jest więc kompromisem - to właśnie ta przewidziana odpowiedź.</p>
+<p>Organizacje wytwarzają rozwiązania, które odwzorowują ich własną strukturę komunikacji. Manewr odwrotny to świadome ułożenie organizacji tak, by wytworzyła pożądaną architekturę.</p>
+<p class="note"><em>Źródło otwarte:</em> https://www.melconway.com/Home/Committees_Paper.html - Melvin Conway, 1968.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja, z późniejszym częściowym poparciem empirycznym.</p>
+<p class="note"><em>Przeinaczenie:</em> cytowane jako prawo natury. Conway ujął to jako konsekwencję sposobu, w jaki dzieli się pracę projektową.</p>
+<p class="note"><em>Do czego:</em> solo deweloper ma dokładnie jedną strukturę komunikacji, co przewiduje monolit z granicami tam, gdzie kończy się uwaga. Rysowanie granic modułów po tym, co mieści się w jednej głowie, nie jest więc kompromisem - to właśnie ta przewidziana odpowiedź.</p>
 <h2 id="measurement--prawo-brooksa-i-no-silver-bullet">Prawo Brooksa i „No Silver Bullet”</h2>
-<p>Dodanie ludzi do spóźnionego projektu opóźnia go jeszcze bardziej - przez czas potrzebny na wprowadzenie nowych osób, narzut komunikacyjny i pracę, której nie da się podzielić. Osobno: złożoność w oprogramowaniu jest w większości <strong>istotowa</strong>, a nie przypadkowa, więc żadne pojedyncze usprawnienie nie daje skoku o rząd wielkości. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/No_Silver_Bullet - 1975 i 1986. <em>Rodzaj:</em> heurystyka, zdaniem samego autora, który nazwał to prawo skandalicznym uproszczeniem. <em>Przeinaczenie:</em> czytane jako zawsze prawdziwe. Późniejsze prace znajdują opóźnienie tylko przy niektórych ograniczeniach zadania. <em>Do czego:</em> ciąć zakres, a nie dodawać pomoc na końcu. A podział na złożoność istotową i przypadkową to właściwa rama na to, co agent faktycznie usuwa: usuwa przypadkową - pisanie, boilerplate, szukanie - a istotowej nie dotyka. Dlatego <code>agents.md</code> raportuje, że produkcja rośnie znacznie szybciej niż to, co faktycznie zostaje wypuszczone.</p>
+<p>Dodanie ludzi do spóźnionego projektu opóźnia go jeszcze bardziej - przez czas potrzebny na wprowadzenie nowych osób, narzut komunikacyjny i pracę, której nie da się podzielić. Osobno: złożoność w oprogramowaniu jest w większości <strong>istotowa</strong>, a nie przypadkowa, więc żadne pojedyncze usprawnienie nie daje skoku o rząd wielkości.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/No_Silver_Bullet - 1975 i 1986.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka, zdaniem samego autora, który nazwał to prawo skandalicznym uproszczeniem.</p>
+<p class="note"><em>Przeinaczenie:</em> czytane jako zawsze prawdziwe. Późniejsze prace znajdują opóźnienie tylko przy niektórych ograniczeniach zadania.</p>
+<p class="note"><em>Do czego:</em> ciąć zakres, a nie dodawać pomoc na końcu. A podział na złożoność istotową i przypadkową to właściwa rama na to, co agent faktycznie usuwa: usuwa przypadkową - pisanie, boilerplate, szukanie - a istotowej nie dotyka. Dlatego <code>agents.md</code> raportuje, że produkcja rośnie znacznie szybciej niż to, co faktycznie zostaje wypuszczone.</p>
 <h2 id="measurement--zesp-na-dwie-pizze">Zespół na dwie pizze</h2>
-<p>Trzymaj zespół dość mały, żeby nakarmiły go dwie pizze. Mechanizmem pod spodem jest to, że liczba kanałów komunikacji rośnie jak kwadrat liczby osób. <em>Tylko atrybucja:</em> przypisywane Jeffowi Bezosowi; arytmetyka kanałów to Brooks, 1975. <em>Rodzaj:</em> heurystyka. <em>Przeinaczenie:</em> traktowane jak empiryczne optimum wielkości zespołu. To obrazowa reguła praktyczna. <em>Do czego:</em> dla jednej osoby tylko jako przypomnienie, że pierwszy etat najpierw kosztuje koordynację, a dopiero potem zaczyna cokolwiek dodawać - i po to jest <code>skill/team.md</code>.</p>
+<p>Trzymaj zespół dość mały, żeby nakarmiły go dwie pizze. Mechanizmem pod spodem jest to, że liczba kanałów komunikacji rośnie jak kwadrat liczby osób.</p>
+<p class="note"><em>Tylko atrybucja:</em> przypisywane Jeffowi Bezosowi; arytmetyka kanałów to Brooks, 1975.</p>
+<p class="note"><em>Rodzaj:</em> heurystyka.</p>
+<p class="note"><em>Przeinaczenie:</em> traktowane jak empiryczne optimum wielkości zespołu. To obrazowa reguła praktyczna.</p>
+<p class="note"><em>Do czego:</em> dla jednej osoby tylko jako przypomnienie, że pierwszy etat najpierw kosztuje koordynację, a dopiero potem zaczyna cokolwiek dodawać - i po to jest <code>skill/team.md</code>.</p>
 <h2 id="measurement--bus-factor">Bus factor</h2>
-<p>Najmniejsza liczba osób, których odejście zatrzymałoby projekt. Jeden pomiar 133 projektów open source pokazał, że około dwie trzecie miały bus factor nie większy niż dwa. <em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Truck_factor - pomiar Avelino i inni, 2016. <em>Rodzaj:</em> obserwacja z dołączoną miarą empiryczną. <em>Przeinaczenie:</em> liczone z liczby commitów, jakby commity były wiedzą. <em>Do czego:</em> bus factor solo dewelopera wynosi jeden, na stałe. Zmienia to tylko zapisanie tego, co nie istnieje nigdzie indziej - i na tym opiera się plik decyzji w <code>skill/deciding.md</code>, a w tej bazie nic więcej.</p>
+<p>Najmniejsza liczba osób, których odejście zatrzymałoby projekt. Jeden pomiar 133 projektów open source pokazał, że około dwie trzecie miały bus factor nie większy niż dwa.</p>
+<p class="note"><em>Źródło otwarte:</em> https://en.wikipedia.org/wiki/Truck_factor - pomiar Avelino i inni, 2016.</p>
+<p class="note"><em>Rodzaj:</em> obserwacja z dołączoną miarą empiryczną.</p>
+<p class="note"><em>Przeinaczenie:</em> liczone z liczby commitów, jakby commity były wiedzą.</p>
+<p class="note"><em>Do czego:</em> bus factor solo dewelopera wynosi jeden, na stałe. Zmienia to tylko zapisanie tego, co nie istnieje nigdzie indziej - i na tym opiera się plik decyzji w <code>skill/deciding.md</code>, a w tej bazie nic więcej.</p>
 <h2 id="measurement--team-topologies-i-obci-enie-poznawcze">Team Topologies i obciążenie poznawcze</h2>
-<p>Organizuj się wokół tego, co zespół potrafi utrzymać w głowie, i traktuj obciążenie poznawcze jako wiążący limit tego, za ile zespół może odpowiadać. <em>Tylko atrybucja:</em> Matthew Skelton i Manuel Pais, 2019. <em>Rodzaj:</em> praktyka. <em>Do czego:</em> wersja dla jednej osoby brzmi: limitem nie jest czas, lecz to, ile systemu da się jednocześnie utrzymać w głowie. Agent podnosi wynik, nie podnosząc tego limitu ani o trochę - i to jest centralny fakt <code>agents.md</code>.</p>
+<p>Organizuj się wokół tego, co zespół potrafi utrzymać w głowie, i traktuj obciążenie poznawcze jako wiążący limit tego, za ile zespół może odpowiadać.</p>
+<p class="note"><em>Tylko atrybucja:</em> Matthew Skelton i Manuel Pais, 2019.</p>
+<p class="note"><em>Rodzaj:</em> praktyka.</p>
+<p class="note"><em>Do czego:</em> wersja dla jednej osoby brzmi: limitem nie jest czas, lecz to, ile systemu da się jednocześnie utrzymać w głowie. Agent podnosi wynik, nie podnosząc tego limitu ani o trochę - i to jest centralny fakt <code>agents.md</code>.</p>
     </section>
 
     <section id="sec-agents">
@@ -405,5 +613,6 @@ td:first-child { padding-right: 1.1rem }
 <p><strong>6. Licz się z usuwaniem reguł.</strong> Jeden producent raportuje wyrzucanie części swojego rusztowania w miarę poprawy modeli. To jeden przypadek, niepowtórzony - ale reguła napisana na słabość, która już nie istnieje, jest kosztem bez zwrotu, a pytaniem na przeglądzie jest „czy to jest jeszcze potrzebne”, nigdy „czy to jest jeszcze prawdziwe”.</p>
     </section>
 </main>
+<a class="up" href="#top" title="Do spisu treści">&uarr;</a>
 </body>
 </html>

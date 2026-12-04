@@ -68,7 +68,7 @@ ${css.trim()}
 </style>
 </head>
 <body>
-<nav>
+<nav id="top">
   <div class="brand">
     ${mark}
     <span class="names"><span class="n">Ward</span><span class="f">BatStack</span></span>
@@ -82,6 +82,7 @@ ${css.trim()}
 <main>
 ${main}
 </main>
+<a class="up" href="#top" title="${page.dir.endsWith('/pl') ? 'Do spisu tre\u015bci' : 'Back to the contents'}">&uarr;</a>
 </body>
 </html>
 `
