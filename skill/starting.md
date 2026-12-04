@@ -47,6 +47,24 @@ no example test is seeded and no `checks/` is written at all - a second, red, un
 a working one is the shape that gets lifted rather than fixed. A gate that assumes any of the four
 and assumes wrong exits 0 on everything.
 
+A clone of the product arrives with none of that. The gates are committed files and what runs them
+is not, so the second clone of a fully gated product refuses nothing and says nothing. A product
+whose package manifest asks for this base closes that by itself:
+
+```json
+{
+  "devDependencies": { "batstack-ward": "github:b3ncr0w/batstack-ward" },
+  "scripts": { "prepare": "ward-init --arm ." }
+}
+```
+
+`prepare` runs after every install, so a fresh clone is armed before its first commit. `--arm`
+prints what is outstanding and exits 0 whatever it finds: the status is the finish condition for
+whoever installs the base, and failing a product's dependency install with it would make this base
+something a product removes. What refuses an unfinished install is the rules job in CI, which runs
+where nobody had to install it. The installed copy is packed rather than cloned and so has no
+history - `ward.base` records the package version, and `--update` refuses there and names a clone.
+
 The gates are copies, so a product keeps the version it was given and a later fix to a gate
 reaches it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from
 inside the product; it is `ward-init --update <path>` with the base and the repository found for

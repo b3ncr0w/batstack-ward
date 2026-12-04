@@ -24,6 +24,7 @@ figure once it stops matching the file.
 | `bin/ward-init` | one command that puts the gates, one check, one test, `docs/principles.md` and an empty `docs/decisions.md` into another repository |
 | `site/` | three generated pages - `index.html` from `skill/`, `library.html` and `biblioteka.html` from `library/` - built by `site/build.mjs` from the manifest in `site/pages.mjs` |
 | `install.sh` | links the skill and the gates into this machine |
+| `package.json` | what a product depends on to get the gates written into every clone of itself |
 
 ## The three layers
 
@@ -91,6 +92,36 @@ node --test "tests/*.test.mjs"
 node site/build.mjs
 ```
 
+## Into a product
+
+Two routes, and they install different things.
+
+| Route | What it puts in | What it cannot do |
+| --- | --- | --- |
+| `bin/ward-init <path>`, from a clone | the gates, the starters, `docs/`, the workflow - and it can say whether a gate already there is this base's copy or the product's own work | nothing runs it, so the next clone of that product arrives unarmed |
+| a dependency plus `prepare` | the same gates, written again on every install, so a fresh clone arms itself | say whose file a gate is: the installed copy has the files and none of the history |
+
+The second route is the only thing that arms a clone with nobody typing anything. In the product:
+
+```json
+{
+  "devDependencies": { "batstack-ward": "github:b3ncr0w/batstack-ward" },
+  "scripts": { "prepare": "ward-init --arm ." }
+}
+```
+
+`prepare` runs after every install, so the gates are there before the first commit of a fresh
+clone. `--arm` prints what is still outstanding and exits 0 whatever it finds: the exit status is
+this installer's finish condition, and failing a product's dependency install with it would make
+the base something a product removes. What refuses an unfinished install is the rules job in CI.
+
+npm clones this repository, packs it and installs the tarball, so what lands under `node_modules`
+is the files and no repository. `ward.base` then records the package version rather than a commit -
+the exact version is the one in the product's own lockfile - and `--update` refuses, because whose
+copy a gate is cannot be read from a tree with no history. Bringing a gate forward is done from a
+clone, which is the first route. `bin/ward-report` refuses to write into `node_modules` for the
+same reason: the next install would take the report away without saying so.
+
 ## On another machine
 
 ```
@@ -98,7 +129,7 @@ git clone git@github.com:b3ncr0w/batstack-ward.git
 ```
 
 ```
-cd ward && ./install.sh
+cd batstack-ward && ./install.sh
 ```
 
 A full clone, not `--depth 1`: `bin/ward-init` decides whether a gate in a product is this base's

@@ -1,7 +1,9 @@
 #!/bin/bash
 # Put the keepers into a product repository, on the day it starts.
 #
-#   ward-init <path to a git checkout>
+#   ward-init <path to a git checkout>         the first run, which writes what is not there
+#   ward-init --update <path>                  bring this base's own gates forward
+#   ward-init --arm <path>                     the same first run, from a product's npm prepare
 #
 # install.sh links the skill, which reminds. This puts in the part that refuses, and it is a
 # separate script because the two have different scopes: the skill is linked once per machine, the
@@ -31,21 +33,41 @@
 # claim otherwise, with the two commands printed for the file that was kept.
 set -euo pipefail
 
-WARD="$(cd "$(dirname "$0")" && cd .. && pwd)"
+# WHERE THIS BASE IS, read through whatever link the script was reached by. npm installs a bin as
+# node_modules/.bin/ward-init, so dirname of $0 is the link's directory and one level up is
+# node_modules itself: every path into the base then points at a directory that holds none of it.
+# bin/ward-report resolves itself for the same reason, and this did not.
+self="$0"
+while [ -L "$self" ]; do
+  link="$(readlink "$self")"
+  case "$link" in
+    /*) self="$link" ;;
+    *)  self="$(dirname "$self")/$link" ;;
+  esac
+done
+WARD="$(cd -P "$(dirname "$self")" && cd -P .. && pwd -P)"
 
 # Two modes, because the first run and every run after it are different acts. The first writes files
 # that are not there; the second brings forward the ones that are, and only those the product has
 # not since made its own. They are not one mode with a flag inside it: a run that overwrites what a
 # product changed is the opposite of what the first run promises by never overwriting anything.
 MODE=install
+# WHY A RUN THAT CANNOT FAIL IS CORRECT HERE, and nowhere else in this file. The exit status is the
+# finish condition for whoever is installing this base: it stays 1 until the acts it names are done.
+# `prepare` in a product's package.json is not that act - it is part of `npm install`, and a base
+# that fails an unrelated dependency install on day one is a base nobody keeps installed. So --arm
+# does the same work, prints the same list, and exits 0; what refuses an unfinished install from a
+# place nobody can skip is the rules job in .github/workflows/check.yml.
+ARM=0
 case "${1:-}" in
   --update) MODE=update; shift ;;
+  --arm) ARM=1; shift ;;
 esac
 
 TARGET="${1:-}"
 
 if [ -z "$TARGET" ]; then
-  echo "usage: $(basename "$0") [--update] <path to a git checkout>" >&2
+  echo "usage: $(basename "$0") [--update|--arm] <path to a git checkout>" >&2
   exit 2
 fi
 if [ ! -d "$TARGET" ]; then
@@ -79,10 +101,31 @@ fi
 
 # The version of this base that is being installed or brought forward. A product records it as
 # ward.base, because a copy with no version on it cannot be told apart from a copy somebody edited.
-WARD_HEAD="$(git -C "$WARD" rev-parse --short HEAD 2>/dev/null || true)"
+# WHOSE REPOSITORY ANSWERS. git searches upward from the directory it is given, so `git -C` inside
+# a product answers from the product. An npm-installed base sits under the product's own checkout,
+# and without this the version written into ward.base is the product's own HEAD while every
+# provenance answer is read out of the product's history - an update that reports every gate as
+# current and has compared nothing. So the base is a checkout only when it is the root of one.
+WARD_TOP="$(git -C "$WARD" rev-parse --show-toplevel 2>/dev/null || true)"
+[ -n "$WARD_TOP" ] && WARD_TOP="$(cd -P "$WARD_TOP" && pwd -P)"
+WARD_HEAD=""
+if [ "$WARD_TOP" = "$WARD" ]; then
+  WARD_HEAD="$(git -C "$WARD" rev-parse --short HEAD 2>/dev/null || true)"
+fi
+WARD_IS_PACKAGE=0
 if [ -z "$WARD_HEAD" ]; then
-  echo "$WARD is not a git checkout, so there is no version to record or to compare against." >&2
-  exit 1
+  # Installed by npm rather than cloned. The exact version is in the product's own lockfile, which
+  # is the record that cannot drift; this reads the package's version so the value written into
+  # ward.base says plainly which kind of copy it came from.
+  pkg_version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$WARD/package.json" 2>/dev/null | head -1)"
+  if [ -n "$pkg_version" ]; then
+    WARD_HEAD="npm-$pkg_version"
+    WARD_IS_PACKAGE=1
+  else
+    echo "$WARD is neither a git checkout nor an installed package, so there is no version to" >&2
+    echo "record and no history to compare a copy against." >&2
+    exit 1
+  fi
 fi
 
 # The files this base owns after day one. The gates and nothing else: the seeded checks, the seeded
@@ -213,9 +256,17 @@ tally () {
 # one commit, so that answer is no for everything - and no is the answer that means "the product
 # wrote it, leave it alone". The verdict would be wrong in the direction that does nothing and says
 # nothing, so it is refused where it is load-bearing rather than guessed.
+# A copy installed by npm has no repository at all, which is the same blindness with a different
+# cause: npm clones the base, packs it, and installs the tarball, so node_modules holds the files
+# and none of the history. WHY_BLIND carries which one it is, because the two remedies differ.
 SHALLOW=0
-if [ "$(git -C "$WARD" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
+WHY_BLIND=""
+if [ "$WARD_IS_PACKAGE" = 1 ]; then
   SHALLOW=1
+  WHY_BLIND="an installed package, which carries the files and none of the history"
+elif [ "$(git -C "$WARD" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
+  SHALLOW=1
+  WHY_BLIND="a shallow clone, which has one commit"
 fi
 
 untracked_gates () {
@@ -241,11 +292,21 @@ from_this_base () {
 
 if [ "$MODE" = update ]; then
   if [ "$SHALLOW" = 1 ]; then
-    echo "ward-init --update: this base is a shallow clone, so it cannot say where a copy came from." >&2
+    echo "ward-init --update: this base is $WHY_BLIND, so it cannot say where a copy came from." >&2
     echo "  Every gate would read as this product's own work and nothing would be brought forward," >&2
     echo "  which looks exactly like a product that is already current." >&2
     echo >&2
-    echo "    git -C $WARD fetch --unshallow" >&2
+    if [ "$WARD_IS_PACKAGE" = 1 ]; then
+      echo "  Bringing a gate forward is judged by the bytes, so it is done from a clone:" >&2
+      echo >&2
+      echo "    git clone git@github.com:b3ncr0w/batstack-ward.git" >&2
+      echo "    batstack-ward/bin/ward-init --update $TARGET" >&2
+      echo >&2
+      echo "  Raising the dependency and running npm install writes the new gates for a product" >&2
+      echo "  that has not edited them, which is the ordinary case and needs none of this." >&2
+    else
+      echo "    git -C $WARD fetch --unshallow" >&2
+    fi
     exit 2
   fi
 
@@ -387,7 +448,7 @@ if [ "$MODE" = update ]; then
   echo "base has changed in the starters it hands out:"
   echo "  git -C $WARD log --oneline -- bin/ward-init"
   echo
-  tally || exit 1
+  tally || [ "$ARM" = 1 ]
   exit 0
 fi
 
@@ -1137,4 +1198,4 @@ echo "Not installed, because it cannot be guessed: the suite that covers this pr
 echo "model. docs/decisions.md is seeded empty, and the first real decision goes in it before the"
 echo "work that stands on it. See skill/starting.md and skill/deciding.md."
 echo
-tally || exit 1
+tally || [ "$ARM" = 1 ]
