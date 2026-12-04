@@ -194,10 +194,50 @@ triggered on the mainline alone. A field report named it: installing a keeper to
 to push. The seeded workflow now triggers on the verification branch as well, and where a product
 has a workflow of its own that does not, the gate is held back and `R26` is reported as unkept
 there rather than delivered as kept.
+
+The fix first landed on the install path alone, and `--update` went on bringing the gate forward -
+the same unpassable gate, through the other door. What made that possible is worth naming, because
+it is not specific to this gate: the condition was computed once and read by both modes, and the
+clause that let it pass - no workflow at all, because this run is about to write one - is true of
+an install and false of an update, which writes none. A condition shared by two modes answers for
+the mode it was written in.
 Keeper: a test - the push-gate cases in
-`tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`, which assert that nothing
-is written and nothing is linked, that the warning says which triggers to add, and that the
-workflow this run writes does trigger on that branch.
+`tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs` and in
+`tests/the-gates-can-be-brought-forward.test.mjs`, which assert on both paths that nothing is
+written and nothing is linked, that the warning names the workflow file and the triggers to add,
+and that the workflow this base writes does trigger on that branch.
+
+**A gate the repository does not hold is not installed.** The installer writes the hooks into the
+working tree, and git runs them from there at once, so every act in that clone is refused correctly
+and nothing else about the gate is true: a second clone has none of it, and a branch switch deletes
+whatever no commit holds. Both read exactly like a product where the rule is kept. It happened in
+a product of this account: the push gate sat in the tree untracked, `R26` read as kept, and a
+branch switch removed it. A repository with no commits of its own gets its first one from the run,
+and the gates go into it; everywhere else the run names each gate the repository does not hold yet,
+after any commit it made itself.
+Keeper: a test - the untracked-gate cases in
+`tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs` and in
+`tests/the-gates-can-be-brought-forward.test.mjs`, which assert that a product with a history is
+told, that a product the run committed for is not, and that the warning goes quiet once the gates
+are committed.
+
+**What a run leaves undone is counted, and the status carries it.** The installer named every
+condition it could not meet and then exited 0, so whoever was driving the installation decided
+when that list had been dealt with - the generator judging its own work, which the axiom of this
+base refuses everywhere else. The close now separates an act, which somebody does and the next run
+stops naming, from a fact, which is what the product is and no run stops naming; the acts are
+numbered and the status is 1 while any is outstanding. A status counting facts as well could never
+reach zero in a correctly installed product, which is the unpassable gate above in another costume,
+so the kind is written at each call rather than inferred.
+
+Making the number the verdict found two warnings that had been false all along, both reading this
+run's own writes instead of the repository: a second run called its own acceptance gate "this
+project's own file", and its own seeded test "no file matches the gate's default pattern". Printed,
+they were lines nobody acted on. Counted, they were a finish that could never arrive.
+Keeper: a test - the outstanding-and-finished cases in
+`tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`, which assert a non-zero
+status with an act outstanding, a zero status with none, a zero status where only a fact is named,
+and that a second run over an installed product reports nothing outstanding.
 
 ## What nothing keeps
 

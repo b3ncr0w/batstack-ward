@@ -118,9 +118,11 @@ sha rather than by branch name.
 *Keeper: a gate* - `.githooks/pre-push` refuses a push of the mainline until a completed CI run on
 that exact sha has succeeded, and refuses equally when the verdict cannot be read at all.
 *Status: in Ward, the gate, with `ward.verify` naming the verification branch and `preview` as its
-default. Elsewhere: `bin/ward-init` installs it only where that branch is in the workflow's push
-triggers, and holds it back and says so where it is not - a gate whose verdict can never exist
-refuses every push, which is a mainline nobody can reach rather than a rule nobody can breach.*
+default. Elsewhere: `bin/ward-init` puts it in, and `--update` brings it forward, only where that
+branch is in the workflow's push triggers; where it is not, both hold it back and say so - a gate
+whose verdict can never exist refuses every push, which is a mainline nobody can reach rather than
+a rule nobody can breach. The update records `ward.verify` where no value is there, so the branch
+the gate reads is one the product agreed to and not the hook's own default.*
 
 ## Part two - nothing refuses the breach
 

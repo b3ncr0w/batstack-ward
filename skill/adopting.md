@@ -11,8 +11,13 @@ refuses the next breach.
 ## The order, and why it is this order
 
 1. **`bin/ward-init <path>`.** It writes only what is missing, so it is safe on a live repository,
-   and it ends by naming what the installation could not hold. Those warnings are the work list;
-   everything below is them, in order of what bites first.
+   and it ends by naming what the installation could not hold, in two kinds. An **act** is
+   something somebody does in the product, after which the next run no longer names it; those are
+   numbered at the close and the run exits 1 while any is outstanding. A **fact** is what this
+   product is - the machine's `core.hooksPath`, a second protected line - and no run stops naming
+   it, so it never holds the status open. The acts are the work list; everything below is them, in
+   order of what bites first. Run it again when they are done: a status of 0 is the finish, and it
+   comes from the run rather than from whoever is reporting.
 2. **Read what it says about the mainline.** It resolves the branch the gates guard and records it
    as `ward.mainline`. A gate pointed at a branch that does not exist refuses nothing and says
    nothing, which is the one failure that looks exactly like a repository with no rules in it.

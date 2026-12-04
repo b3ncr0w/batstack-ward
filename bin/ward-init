@@ -91,6 +91,24 @@ fi
 # not an update, it is a deletion of somebody's work. They are named at the end instead.
 HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 
+# WHICH BRANCH IS THE LINE. The gates refuse a commit onto the mainline and verify the merge into
+# it, so a wrong name makes both exit 0 on everything and report nothing. It is resolved once, here,
+# and written into the repository's config rather than guessed at every commit.
+MAINLINE="$(git -C "$TARGET" config --get ward.mainline 2>/dev/null || true)"
+if [ -z "$MAINLINE" ]; then
+  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || true)"
+fi
+if [ -z "$MAINLINE" ]; then
+  for candidate in main master trunk; do
+    if git -C "$TARGET" show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then MAINLINE="$candidate"; break; fi
+  done
+fi
+# A repository with no commits yet has a branch name and no ref for it.
+if [ -z "$MAINLINE" ]; then
+  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q HEAD 2>/dev/null || true)"
+fi
+[ -n "$MAINLINE" ] || MAINLINE=main
+
 # THE BRANCH THE PUSH GATE GETS ITS VERDICT FROM, and whether a run will ever exist for it. That
 # gate refuses a mainline push until CI has passed that exact sha, and it refuses equally when it
 # cannot read a verdict - so in a repository whose workflow never triggers on the verification
@@ -100,13 +118,21 @@ VERIFY="$(git -C "$TARGET" config --get ward.verify 2>/dev/null || true)"
 [ -n "$VERIFY" ] || VERIFY=preview
 
 WF_ANY=0
-VERIFY_TRIGGERED=0
+WF_LIST=""
+VERIFY_IN_WORKFLOW=0
 for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
   [ -e "$f" ] || continue
   WF_ANY=1
-  if grep -qE "branches:.*[][, ]$VERIFY([][, ]|$)" "$f"; then VERIFY_TRIGGERED=1; fi
+  WF_LIST="$WF_LIST .github/workflows/$(basename "$f")"
+  if grep -qE "branches:.*[][, ]$VERIFY([][, ]|$)" "$f"; then VERIFY_IN_WORKFLOW=1; fi
 done
-# With no workflow of its own, this run writes one, and the one it writes triggers on $VERIFY.
+
+# THE TWO MODES ANSWER THIS DIFFERENTLY, and the difference is the whole of the defect. An install
+# into a repository with no workflow writes one, and the one it writes triggers on $VERIFY, so the
+# verdict will exist by the time the gate is asked for it. --update writes no workflow, so the same
+# repository is one where no run can ever happen. A condition read from the install mode and
+# applied to the update mode installs the gate that cannot pass, through the other door.
+VERIFY_TRIGGERED=$VERIFY_IN_WORKFLOW
 if [ "$WF_ANY" = 0 ]; then VERIFY_TRIGGERED=1; fi
 
 PUSH_HELD=0
@@ -122,6 +148,76 @@ PUSH_HELD=0
 # blob in this base's history for that path answers it, with nothing written down and nothing to go
 # stale. A yes means the file is this base's copy, untouched, and may be replaced. A no means the
 # product wrote it, whatever any recorded version claims.
+# WHAT A RUN LEAVES BEHIND, IN TWO KINDS. They were one list of warnings, and a reader driving the
+# installation to a finish could not tell them apart. An act is something somebody does in the
+# product, after which the next run no longer names it. A fact is what this product is, and no run
+# will ever stop naming it: this machine's core.hooksPath, a second protected line.
+#
+# The distinction is the exit status. A status that counted both could never reach zero in a
+# correctly installed product - which is the gate that cannot pass, the thing this base spent a day
+# refusing. So the kind is written at the call rather than guessed here, and only an act holds the
+# status open.
+acts=0
+facts=0
+REMAINS=""
+
+warn () {
+  kind=$1
+  shift
+  case "$kind" in
+    act)  mark='!' ;;
+    fact) mark='-' ;;
+    *) echo "ward-init: a warning is an act or a fact, not '$kind'" >&2; exit 2 ;;
+  esac
+  head=$1
+  shift
+  echo "$mark  $head"
+  for l in "$@"; do echo "   $l"; done
+  echo
+  if [ "$kind" = act ]; then
+    acts=$((acts + 1))
+    REMAINS="$REMAINS   $acts. $head
+"
+  else
+    facts=$((facts + 1))
+  fi
+}
+
+# The close of every run, in both modes. Returns 1 while anything is outstanding, so the caller's
+# own exit status says whether the installation is finished - the one judgement in this that is
+# neither read out of the output nor remembered by whoever ran it.
+tally () {
+  if [ "$facts" -gt 0 ]; then
+    echo "$facts thing(s) above are what this product is, not steps. No run stops naming them."
+    echo
+  fi
+  if [ "$acts" = 0 ]; then
+    echo "Nothing is outstanding: every condition this run can see is met."
+    return 0
+  fi
+  echo "What remains, and nothing keeps any of it until somebody does it:"
+  echo
+  printf '%s' "$REMAINS"
+  echo
+  echo "Then run this again. This exits 0 only when that list is empty, so the finish is read from"
+  echo "the status rather than from whoever is reporting."
+  return 1
+}
+
+# A GATE GIT RUNS HERE IS NOT A GATE THE PRODUCT HAS. The files written below live in the working
+# tree, so git runs them in this clone from the moment they exist - and nothing else about them is
+# true yet. Until a commit holds them, a second clone has none of them, and a branch switch in this
+# one deletes them. Both read exactly like a repository where the rule is kept.
+untracked_gates () {
+  out=""
+  for hook in $HOOKS; do
+    rel=".githooks/$hook"
+    [ -e "$TARGET/$rel" ] || continue
+    if ! git -C "$TARGET" ls-files --error-unmatch "$rel" >/dev/null 2>&1; then out="$out $rel"; fi
+  done
+  printf '%s' "$out"
+}
+
 from_this_base () {
   blob="$(git -C "$WARD" hash-object -- "$2" 2>/dev/null || true)"
   [ -n "$blob" ] || return 1
@@ -151,6 +247,19 @@ if [ "$MODE" = update ]; then
     rel=".githooks/$hook"
     here="$TARGET/$rel"
     mine="$WARD/$rel"
+
+    # A GATE THAT CANNOT PASS IS NOT BROUGHT FORWARD EITHER. The install path holds this one back;
+    # bringing it forward here would install it through the other door, and the mainline of a
+    # product whose workflow never triggers on $VERIFY becomes unpushable by an update.
+    if [ "$hook" = pre-push ] && [ "$VERIFY_IN_WORKFLOW" = 0 ]; then
+      if [ -e "$here" ]; then
+        echo "  stuck   $rel - it is here, and no run can exist on $VERIFY, so $MAINLINE cannot be pushed"
+      else
+        echo "  held    $rel - no run would ever exist on $VERIFY, so it could never pass"
+      fi
+      PUSH_HELD=1
+      continue
+    fi
 
     if [ ! -e "$here" ]; then
       mkdir -p "$TARGET/.githooks"
@@ -203,6 +312,14 @@ if [ "$MODE" = update ]; then
   for hook in $HOOKS; do
     if ! cmp -s "$TARGET/.githooks/$hook" "$WARD/.githooks/$hook"; then all_current=0; fi
   done
+  # Recorded here because the gate reads it and the default is a guess. An update is the only run a
+  # product seeded before this gate existed will ever get, so a value left unwritten leaves that
+  # gate reading `preview` in a repository that may verify on another name entirely.
+  if [ -z "$(git -C "$TARGET" config --get ward.verify 2>/dev/null || true)" ]; then
+    git -C "$TARGET" config ward.verify "$VERIFY"
+    echo "  set     ward.verify $VERIFY - the branch the push gate reads its verdict from"
+  fi
+
   if [ "$all_current" = 1 ]; then
     git -C "$TARGET" config ward.base "$WARD_HEAD"
     echo "  set     ward.base $WARD_HEAD"
@@ -214,38 +331,46 @@ if [ "$MODE" = update ]; then
   echo "$moved brought forward, $held left as this product's own."
   echo
 
-  if [ "$held" -gt 0 ]; then
-    echo "!  A gate left alone above is this product's own file now. Nothing merges it:"
-    echo "   git -C $WARD log --oneline -- .githooks/"
-    echo "   shows what this base has changed in the gates, and the product decides what applies."
-    echo
+  if [ "$PUSH_HELD" = 1 ] && [ "$WF_ANY" = 1 ]; then
+    warn act "R26 is unkept here: the push gate was NOT brought forward." \
+      "Its verdict is a CI run on $VERIFY, and no workflow here triggers on that branch, so every" \
+      "mainline push would be refused for want of a verdict that cannot exist." \
+      "Add $VERIFY to the push triggers of the workflow that runs the checks - this repository" \
+      "has${WF_LIST}. Beside whatever that list already names, not instead of it:" \
+      "" \
+      "     branches: [..., $VERIFY]"
+  elif [ "$PUSH_HELD" = 1 ]; then
+    warn act "R26 is unkept here: the push gate was NOT brought forward." \
+      "Its verdict is a CI run on $VERIFY, and there is no workflow here at all, so nothing" \
+      "judges this product's commits yet and the gate could never pass." \
+      "skill/starting.md holds the workflow this base seeds; it triggers on both branches."
   fi
 
-  echo "!  Only the gates are brought forward. The seeded checks, the seeded test and the workflow"
-  echo "   are this product's from the day it took them, and docs/ holds its own rules. What this"
-  echo "   base has changed in the starters it hands out:"
-  echo "   git -C $WARD log --oneline -- bin/ward-init"
+  UNTRACKED="$(untracked_gates)"
+  if [ -n "$UNTRACKED" ]; then
+    warn act "these gates are not in this repository yet:$UNTRACKED" \
+      "git runs them in this clone already, and nowhere else. A second clone has none of them, and" \
+      "a branch switch in this one deletes the ones no commit holds - both of which read exactly" \
+      "like a repository where the rules are kept. Commit them the way this project commits" \
+      "anything."
+  fi
+
+  if [ "$held" -gt 0 ]; then
+    warn fact "a gate left alone above is this product's own file now. Nothing merges it:" \
+      "" \
+      "     git -C $WARD log --oneline -- .githooks/" \
+      "" \
+      "shows what this base has changed in the gates, and the product decides what applies."
+  fi
+
+  echo "Only the gates are brought forward. The seeded checks, the seeded test and the workflow"
+  echo "are this product's from the day it took them, and docs/ holds its own rules. What this"
+  echo "base has changed in the starters it hands out:"
+  echo "  git -C $WARD log --oneline -- bin/ward-init"
   echo
+  tally || exit 1
   exit 0
 fi
-
-# WHICH BRANCH IS THE LINE. The gates refuse a commit onto the mainline and verify the merge into
-# it, so a wrong name makes both exit 0 on everything and report nothing. It is resolved once, here,
-# and written into the repository's config rather than guessed at every commit.
-MAINLINE="$(git -C "$TARGET" config --get ward.mainline 2>/dev/null || true)"
-if [ -z "$MAINLINE" ]; then
-  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || true)"
-fi
-if [ -z "$MAINLINE" ]; then
-  for candidate in main master trunk; do
-    if git -C "$TARGET" show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then MAINLINE="$candidate"; break; fi
-  done
-fi
-# A repository with no commits yet has a branch name and no ref for it.
-if [ -z "$MAINLINE" ]; then
-  MAINLINE="$(git -C "$TARGET" symbolic-ref --short -q HEAD 2>/dev/null || true)"
-fi
-[ -n "$MAINLINE" ] || MAINLINE=main
 
 # WHICH SUITE THE GATE RUNS. A project that already tests itself has a command for it, and a gate
 # that runs a seeded example instead reports a sound merge having never touched the real suite -
@@ -737,11 +862,24 @@ echo "  set     ward.verify $VERIFY - the branch the push gate reads its verdict
 # one vintage and this sha is of another - and a sha stamped over kept files says the product is
 # current when it is not. --update reads the bytes rather than this value, so the value is a record
 # and never an input; where it cannot be true it is left unwritten.
+# TWO QUESTIONS, NOT ONE. Which gates here are older than this base drives an act - bring them
+# forward - and whether one version describes these files decides ward.base. A gate this run held
+# back on purpose is absent, which answers the second question and not the first: it was reported
+# as its own act above, and telling the reader to update a file the update would hold back too is
+# an act that can never be done.
 STALE=""
+ALL_CURRENT=1
 for hook in $HOOKS; do
-  if ! cmp -s "$TARGET/.githooks/$hook" "$WARD/.githooks/$hook"; then STALE="$STALE $hook"; fi
+  if [ ! -e "$TARGET/.githooks/$hook" ]; then
+    ALL_CURRENT=0
+    continue
+  fi
+  if ! cmp -s "$TARGET/.githooks/$hook" "$WARD/.githooks/$hook"; then
+    STALE="$STALE $hook"
+    ALL_CURRENT=0
+  fi
 done
-if [ -z "$STALE" ]; then
+if [ "$ALL_CURRENT" = 1 ]; then
   git -C "$TARGET" config ward.base "$WARD_HEAD"
   echo "  set     ward.base ${WARD_HEAD} - the version of this base these copies came from"
 else
@@ -765,23 +903,21 @@ echo
 echo "$made written, $kept left alone, $skipped declined."
 echo
 
-warned=0
-warn () { echo "!  $1"; shift; for l in "$@"; do echo "   $l"; done; echo; warned=$((warned + 1)); }
-
 # A GATE THAT WAS ALREADY HERE IS NOT A GATE THIS RUN DELIVERED. This run never overwrites, so a
 # product that took this base earlier keeps the version it had, including every fix made since. It
 # reads as installed either way, which is the shape this whole script exists to refuse.
 if [ "$PUSH_HELD" = 1 ]; then
-  warn "R26 is unkept here: the push gate was NOT installed." \
+  warn act "R26 is unkept here: the push gate was NOT installed." \
     "Its verdict is a CI run on $VERIFY, and no workflow here triggers on that branch, so every" \
     "mainline push would be refused for want of a verdict that cannot exist." \
-    "Add it to the push triggers of the workflow that runs the checks:" \
-    "  branches: [$MAINLINE, $VERIFY]" \
-    "then run this again."
+    "Add $VERIFY to the push triggers of the workflow that runs the checks - this repository" \
+    "has${WF_LIST}. Beside whatever that list already names, not instead of it:" \
+    "" \
+    "     branches: [..., $VERIFY]"
 fi
 
 if [ -n "$STALE" ]; then
-  warn "these gates are not this base's current ones:$STALE" \
+  warn act "these gates are not this base's current ones:$STALE" \
     "They were already here, and this run leaves what is already here alone." \
     "To bring forward the ones this product has not changed itself:" \
     "  $WARD/bin/ward-init --update $TARGET"
@@ -791,8 +927,17 @@ fi
 # is said first and said plainly. The earlier version of this script printed "The gate runs ..."
 # at the end of every run, kept file or not - the same false Status the RULES.md preamble describes,
 # committed by the installer itself.
-if [ "$GATE_WROTE" = 0 ]; then
-  warn "the acceptance gate was NOT installed: .githooks/pre-merge-commit was already there." \
+# A KEPT FILE IS NOT AUTOMATICALLY SOMEBODY ELSE'S FILE. This run never overwrites, so a second
+# run over a product that already has this base's gate keeps it - and the warning that follows read
+# that as "this project gates its merges with something of its own", which is the one thing it is
+# not. The bytes answer it: content this base has shipped at that path is this base's gate.
+GATE_OURS=$GATE_WROTE
+if [ "$GATE_OURS" = 0 ] && from_this_base ".githooks/pre-merge-commit" "$TARGET/.githooks/pre-merge-commit"; then
+  GATE_OURS=1
+fi
+
+if [ "$GATE_OURS" = 0 ]; then
+  warn act "the acceptance gate was NOT installed: .githooks/pre-merge-commit was already there." \
     "That file belongs to this project and is unchanged, so a merge into $MAINLINE is verified by" \
     "whatever it already did, and by nothing that was put in today. Add these two commands to it:" \
     "" \
@@ -813,7 +958,7 @@ if [ "$HOOKPATH" != "$GITDIR/hooks" ] && [ "$HOOKPATH" != "$TARGET/.githooks" ];
   for hook in $HOOKS; do
     if [ -e "$HOOKPATH/$hook" ]; then present="$present $hook"; else absent="$absent $hook"; fi
   done
-  warn "git runs hooks from $HOOKPATH, not from .git/hooks." \
+  warn fact "git runs hooks from $HOOKPATH, not from .git/hooks." \
     "Present there:${present:- nothing}. Absent:${absent:- nothing}." \
     "The links in $GITDIR/hooks are reached only where each of those files delegates to them." \
     "Verify rather than assume: commit with a subject the convention refuses, and see it refused."
@@ -824,8 +969,13 @@ fi
 # instead of here, where the fix is one command. Only reachable where the project has no test
 # script to record and the seeded test was declined, which is the shape of a project that checks
 # itself and tests itself under names of its own.
-if [ -z "$SUITE" ] && [ "$TEST_WROTE" = 0 ]; then
-  warn "no suite command is recorded and no file matches the gate's default pattern." \
+# Asked of the repository rather than of this run. TEST_WROTE says only whether the seeded test was
+# written today, so a second run over a product that already had it reported an empty suite while
+# the file sat there - and the gate, which reads the tree, disagreed.
+RECORDED_SUITE="$(git -C "$TARGET" config --get ward.suite 2>/dev/null || true)"
+DEFAULT_MATCHES="$(ls -1 "$TARGET"/tests/*.test.mjs 2>/dev/null | head -1 || true)"
+if [ -z "$SUITE" ] && [ -z "$RECORDED_SUITE" ] && [ -z "$DEFAULT_MATCHES" ]; then
+  warn act "no suite command is recorded and no file matches the gate's default pattern." \
     "The gate refuses every merge into $MAINLINE until this is recorded - correctly, since it" \
     "cannot tell an empty suite from a passing one. Record this project's own command:" \
     "" \
@@ -843,13 +993,13 @@ for candidate in beta staging stage release develop dev production prod next; do
   fi
 done
 if [ -n "$others" ]; then
-  warn "ward.mainline holds one branch, $MAINLINE, and this repository also has:$others" \
+  warn fact "ward.mainline holds one branch, $MAINLINE, and this repository also has:$others" \
     "Both gates read that one name, so a commit or a merge onto those branches runs neither." \
     "Where more than one line is protected, the gates need the list and not a single name."
 fi
 
 if [ -n "$dead" ]; then
-  warn "the tree now carries .githooks/ files that git does not run:$dead" \
+  warn act "the tree now carries .githooks/ files that git does not run:$dead" \
     "A repository that holds the convention and does not apply it reads as kept and is not." \
     "Fold what the existing hook does into .githooks/<name> and link it, or delete the copy."
 fi
@@ -874,7 +1024,7 @@ if [ "$wf_existed" = 1 ]; then
   done
 fi
 if [ "$wf_existed" = 1 ] && [ "$wf_runs_checks" = 0 ]; then
-  warn "no workflow here mentions $CHECKS_NEEDLE, which is what this run took the checks to be." \
+  warn act "no workflow here mentions $CHECKS_NEEDLE, which is what this run took the checks to be." \
     "A gate in a local hook is installed per machine; CI is the copy nobody can skip." \
     "If the checks do run there under another name, this warning is the thing that is wrong." \
     "Otherwise add the three jobs - rules, suites, builds - running: $CHECKS_CMD"
@@ -882,13 +1032,24 @@ fi
 
 # Everything seeded above is node: the check runner, the suite, the gate's two commands and the CI
 # node version. In another language the three jobs are the same three jobs, and none of this code is.
-if [ ! -f "$TARGET/package.json" ] \
+# The condition closes on what the gate runs, not on the language this repository is written in.
+# A project is not going to grow a package.json to satisfy a warning, so a warning that waits for
+# one is a line printed forever - and an act nothing can ever call done is a fact wearing the wrong
+# mark. What ends it is the gate pointing at this project's own runners.
+GATE_RUNS_NODE=0
+case "$CHECKS_CMD $SUITE_CMD" in *node*) GATE_RUNS_NODE=1 ;; esac
+if [ "$GATE_RUNS_NODE" = 1 ] \
+   && [ ! -f "$TARGET/package.json" ] \
    && [ -z "$(git -C "$TARGET" ls-files '*.mjs' '*.js' '*.ts' 2>/dev/null | head -1)" ] \
    && [ -n "$(ls -1 "$TARGET" 2>/dev/null | grep -E '^(pyproject\.toml|Cargo\.toml|go\.mod|build\.gradle(\.kts)?|pom\.xml|Gemfile|mix\.exs|composer\.json|Package\.swift|pubspec\.yaml)$' | head -1)" ]; then
-  warn "this is not a node project, and what was just seeded is node." \
+  warn act "the gate runs node here, and this is not a node project." \
     "checks/, tests/, the two commands in .githooks/pre-merge-commit and the CI node version all" \
     "assume it. Rewrite those in this project's language - the three jobs do not change, only the" \
-    "runner - and keep the file names, so what skill/starting.md says stays true here."
+    "runner - and keep the file names, so what skill/starting.md says stays true here. Then record" \
+    "what the gate is to run, which is what ends this:" \
+    "" \
+    "     git -C $TARGET config ward.checks '<this project's check command>'" \
+    "     git -C $TARGET config ward.suite  '<this project's test command>'"
 fi
 
 # A check that has nothing to read passes. Until the first commit, git tracks nothing, so the
@@ -907,21 +1068,31 @@ if [ -z "$CHECKS" ] && ! git -C "$TARGET" rev-parse -q --verify HEAD >/dev/null 
       echo "committed the keepers - the seeded check now reads a tracked tree rather than nothing"
       echo
     else
-      warn "nothing is committed yet, so the seeded check is reading an empty tree." \
+      warn act "nothing is committed yet, so the seeded check is reading an empty tree." \
         "It reports that rather than passing. Commit what was just written."
     fi
   else
-    warn "nothing is committed yet, so the seeded check is reading an empty tree." \
+    warn act "nothing is committed yet, so the seeded check is reading an empty tree." \
       "It reports that rather than passing, and this tree already has staged changes of its own," \
       "so the first commit is yours to make."
   fi
 fi
 
-if [ "$warned" -gt 0 ]; then
-  echo "$warned thing(s) above are not kept by anything until somebody acts on them."
+# READ LAST, because the run itself may have committed them: a repository with no commits of its
+# own gets its first one from this script, and a warning computed before that describes a tree that
+# was true three statements earlier.
+UNTRACKED="$(untracked_gates)"
+if [ -n "$UNTRACKED" ]; then
+  warn act "these gates are not in this repository yet:$UNTRACKED" \
+    "git runs them in this clone already, and nowhere else. A second clone has none of them, and a" \
+    "branch switch in this one deletes the ones no commit holds - both of which read exactly like" \
+    "a repository where the rules are kept. Commit them the way this project commits anything," \
+    "then run this again: it says what is still outside." \
+    "This is not a formality. It is how a gate came to be kept in one working copy of a product" \
+    "and in no other, with the rule reported as kept."
 fi
-echo
-if [ "$GATE_WROTE" = 1 ]; then
+
+if [ "$GATE_OURS" = 1 ]; then
   echo "The gate runs: $CHECKS_CMD, then $SUITE_CMD."
   echo "Both exist now, so it refuses something from the first merge rather than from the first check"
   echo "somebody remembers to add."
@@ -933,3 +1104,5 @@ echo
 echo "Not installed, because it cannot be guessed: the suite that covers this product's own data"
 echo "model. docs/decisions.md is seeded empty, and the first real decision goes in it before the"
 echo "work that stands on it. See skill/starting.md and skill/deciding.md."
+echo
+tally || exit 1
