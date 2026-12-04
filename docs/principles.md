@@ -169,12 +169,22 @@ linked, so that a product does not stop working when this base moves - and the c
 a product keeps whatever it was given, with nothing in it able to tell that a newer gate exists. The
 three fixes made today reached no existing product: only the rule text did, through the linked
 skill, which is the worst half to deliver alone, because the text says a keeper exists where the
-keeper is absent. Every install now records `ward.base`, and `ward-init --update` compares each gate
-against that version: identical means this base may replace it, different means the product owns it
-and it is reported instead.
-Keeper: a test - six cases in `tests/the-gates-can-be-brought-forward.test.mjs`, each asserting the
-file's content after the run and not only what the run said about it. The older version they compare
-against is built inside a clone, so no case rests on a commit that exists only today.
+keeper is absent. `ward-init --update` brings them forward, and it reads where each file came
+from out of the file: if this base has ever shipped exactly those bytes at that path, the copy is
+this base's and untouched; otherwise the product wrote it and it is reported instead.
+
+It asked a recorded `ward.base` first, and that was wrong within the day. An agent told to update
+this base in its own project hit it: re-running the installer on a product seeded earlier stamped
+the current sha over gates the run had kept, and the update then called the stale gate
+`changed in this product` and refused to move it ever again. The marker said current, the bytes
+said otherwise, and a figure written by hand at a moment when it is not true is `R4`. The value is
+now a record of what a run left behind - written only where it is true of every gate, unset where
+it is not - and never an input.
+Keeper: a test - nine cases in `tests/the-gates-can-be-brought-forward.test.mjs`, including the
+field case itself: a recorded version claiming the product is current does not stop the update, and
+a gate the product wrote is kept however that version reads. Each asserts the file's content after
+the run and not only what the run said about it, and the older version they compare against is
+built inside a clone from this working tree, so no case rests on a commit that exists only today.
 
 ## What nothing keeps
 

@@ -43,6 +43,17 @@ found the problem: where the inbox cannot be written to, it says where to put th
 and exits without an error. A rule that got in the way is worth a report even when the work went
 fine - that is the only way this base finds out it is wrong.
 
+The gates are copies, so a fix to one reaches a product only when somebody moves it there. That is
+one command too, from inside the product:
+
+```
+~/.claude/skills/product/update
+```
+
+It brings forward every gate the product has not changed itself, judged by the bytes rather than by
+a recorded version, and names the ones it left alone. Nothing else is touched: the seeded checks,
+the seeded test and the workflow belong to the product from the day it took them.
+
 ## Where this base applies
 
 This base is for BatStack's own products. It does not apply to work in a client's repository -
@@ -105,6 +116,7 @@ at the fix. It is finished when the thing that would have caught it exists.
 | the standing rules, one line each | `RULES.md` |
 | a new product, before the first feature | `starting.md` |
 | a product that already exists takes this on | `adopting.md` |
+| the gates in a product are older than this base | `starting.md` |
 | something about the product has to be settled | `deciding.md` |
 | any piece of work, from its first line | `building.md` |
 | the change has a shape and the shape is not settled | `designing.md` |
