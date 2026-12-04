@@ -208,6 +208,16 @@ tally () {
 # tree, so git runs them in this clone from the moment they exist - and nothing else about them is
 # true yet. Until a commit holds them, a second clone has none of them, and a branch switch in this
 # one deletes them. Both read exactly like a repository where the rule is kept.
+# WHETHER THE HISTORY IS HERE AT ALL. from_this_base below answers "whose file is this" by looking
+# for the bytes among every version this repository has ever had at that path. A shallow clone has
+# one commit, so that answer is no for everything - and no is the answer that means "the product
+# wrote it, leave it alone". The verdict would be wrong in the direction that does nothing and says
+# nothing, so it is refused where it is load-bearing rather than guessed.
+SHALLOW=0
+if [ "$(git -C "$WARD" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
+  SHALLOW=1
+fi
+
 untracked_gates () {
   out=""
   for hook in $HOOKS; do
@@ -230,6 +240,15 @@ from_this_base () {
 }
 
 if [ "$MODE" = update ]; then
+  if [ "$SHALLOW" = 1 ]; then
+    echo "ward-init --update: this base is a shallow clone, so it cannot say where a copy came from." >&2
+    echo "  Every gate would read as this product's own work and nothing would be brought forward," >&2
+    echo "  which looks exactly like a product that is already current." >&2
+    echo >&2
+    echo "    git -C $WARD fetch --unshallow" >&2
+    exit 2
+  fi
+
   base="$(git -C "$TARGET" config --get ward.base 2>/dev/null || true)"
 
   echo "ward-init --update $TARGET"
@@ -932,11 +951,21 @@ fi
 # that as "this project gates its merges with something of its own", which is the one thing it is
 # not. The bytes answer it: content this base has shipped at that path is this base's gate.
 GATE_OURS=$GATE_WROTE
-if [ "$GATE_OURS" = 0 ] && from_this_base ".githooks/pre-merge-commit" "$TARGET/.githooks/pre-merge-commit"; then
+GATE_UNREADABLE=0
+if [ "$GATE_OURS" = 0 ] && [ "$SHALLOW" = 1 ]; then
+  GATE_UNREADABLE=1
+elif [ "$GATE_OURS" = 0 ] && from_this_base ".githooks/pre-merge-commit" "$TARGET/.githooks/pre-merge-commit"; then
   GATE_OURS=1
 fi
 
-if [ "$GATE_OURS" = 0 ]; then
+if [ "$GATE_UNREADABLE" = 1 ]; then
+  warn act "the acceptance gate here was left alone, and this base cannot say whose file it is." \
+    ".githooks/pre-merge-commit was already there, and whether those bytes are a version this base" \
+    "shipped is read from the history - which this clone does not have, because it is shallow." \
+    "Until that is answered, what verifies a merge into $MAINLINE is unknown:" \
+    "" \
+    "     git -C $WARD fetch --unshallow"
+elif [ "$GATE_OURS" = 0 ]; then
   warn act "the acceptance gate was NOT installed: .githooks/pre-merge-commit was already there." \
     "That file belongs to this project and is unchanged, so a merge into $MAINLINE is verified by" \
     "whatever it already did, and by nothing that was put in today. Add these two commands to it:" \
@@ -1092,7 +1121,10 @@ if [ -n "$UNTRACKED" ]; then
     "and in no other, with the rule reported as kept."
 fi
 
-if [ "$GATE_OURS" = 1 ]; then
+if [ "$GATE_UNREADABLE" = 1 ]; then
+  echo "What verifies a merge is the first warning above: the file at the gate's path was kept, and"
+  echo "this clone's history cannot say whether it is this base's gate or this project's own."
+elif [ "$GATE_OURS" = 1 ]; then
   echo "The gate runs: $CHECKS_CMD, then $SUITE_CMD."
   echo "Both exist now, so it refuses something from the first merge rather than from the first check"
   echo "somebody remembers to add."

@@ -180,11 +180,18 @@ the current sha over gates the run had kept, and the update then called the stal
 said otherwise, and a figure written by hand at a moment when it is not true is `R4`. The value is
 now a record of what a run left behind - written only where it is true of every gate, unset where
 it is not - and never an input.
-Keeper: a test - nine cases in `tests/the-gates-can-be-brought-forward.test.mjs`, including the
+Reading it from the bytes puts the history in the load path, and a clone can be made without one.
+In a shallow clone the question "has this base ever shipped these bytes here" is answered no for
+every file, and no is the answer that means "the product wrote it, leave it alone" - so the gates
+quietly stop moving and the run says nothing was due. The update refuses to run from such a clone
+rather than answering from one commit, the install names the one file whose verdict it needed, and
+`install.sh` names the clone itself.
+Keeper: a test - the cases in `tests/the-gates-can-be-brought-forward.test.mjs`, including the
 field case itself: a recorded version claiming the product is current does not stop the update, and
 a gate the product wrote is kept however that version reads. Each asserts the file's content after
 the run and not only what the run said about it, and the older version they compare against is
 built inside a clone from this working tree, so no case rests on a commit that exists only today.
+The shallow cases are in `tests/the-machine-layer-is-installed-or-named.test.mjs`.
 
 **A gate that cannot pass is not installed.** The push gate refuses a mainline push until CI has
 passed that sha, and refuses equally when no verdict can be read. Both are right on their own, and
@@ -238,6 +245,19 @@ Keeper: a test - the outstanding-and-finished cases in
 `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`, which assert a non-zero
 status with an act outstanding, a zero status with none, a zero status where only a fact is named,
 and that a second run over an installed product reports nothing outstanding.
+
+**The layer that cannot be installed is named by the one that can.** This base has three layers and
+`install.sh` writes two of them: the skill directory and the gates. The third is one line in the
+agent's own instruction file, and that file belongs to whoever owns the machine, so nothing here
+writes it. A skill loads by description match, and nothing matches a file nobody is pointed at -
+so the two installed layers sit there, correct and unopened, which is a delivery that fails
+silently. The run now reads that file, and where no line mentions the skill it prints the line to
+add and holds the status open. The same close covers a hook path holding somebody else's file and a
+clone with no history, each of which reads as an installed machine.
+Keeper: a test - `tests/the-machine-layer-is-installed-or-named.test.mjs`, which runs `install.sh`
+against a clone with HOME in a temporary directory and asserts the status at both ends, that the
+line is printed and not written, and that `--copy` delivers two commands that still find the
+repository.
 
 ## What nothing keeps
 

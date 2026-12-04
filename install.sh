@@ -9,9 +9,38 @@
 # is what this script is for: a gate nobody turned on is a gate that does not exist.
 set -euo pipefail
 
-SRC="$(cd "$(dirname "$0")" && pwd)/skill"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+SRC="$ROOT/skill"
 DEST="$HOME/.claude/skills/product"
 MODE="${1:-link}"
+
+# WHAT THIS RUN LEAVES UNDONE, IN THE TWO KINDS bin/ward-init uses. An act is something somebody
+# does on this machine, after which the next run no longer names it; the status is 1 while any is
+# outstanding, so a half-installed machine does not read as an installed one.
+acts=0
+REMAINS=""
+act () {
+  echo "!  $1"
+  head=$1
+  shift
+  for l in "$@"; do echo "   $l"; done
+  echo
+  acts=$((acts + 1))
+  REMAINS="$REMAINS   $acts. $head
+"
+}
+tally () {
+  if [ "$acts" = 0 ]; then
+    echo "Nothing is outstanding: this machine has both layers and the gates."
+    return 0
+  fi
+  echo "What remains, and nothing keeps any of it until somebody does it:"
+  echo
+  printf '%s' "$REMAINS"
+  echo
+  echo "Then run this again. It exits 0 only when that list is empty."
+  return 1
+}
 
 [ -d "$SRC" ] || { echo "no skill/ beside install.sh: $SRC" >&2; exit 1; }
 mkdir -p "$HOME/.claude/skills"
@@ -25,9 +54,41 @@ fi
 
 case "$MODE" in
   link)   ln -s "$SRC" "$DEST"; echo "linked $DEST -> $SRC" ;;
-  --copy) mkdir -p "$DEST"; cp "$SRC"/*.md "$DEST/"; echo "copied $(ls -1 "$SRC"/*.md | wc -l | tr -d ' ') files to $DEST" ;;
+  --copy)
+    mkdir -p "$DEST"
+    cp "$SRC"/*.md "$DEST/"
+    echo "copied $(ls -1 "$SRC"/*.md | wc -l | tr -d ' ') documents to $DEST"
+    # WHY THESE ARE SHIMS AND NOT COPIES. Both commands find the repository from their own path -
+    # ward-report looks for inbox/ beside it, skill/update execs bin/ward-init beside it. A copy in
+    # ~/.claude/skills has neither, so it reports that it cannot find the inbox and exits 0, which
+    # reads as a report filed. Copying the documents is the point of --copy; the commands cannot be
+    # anything but a pointer at this checkout.
+    for cmd in report update; do
+      printf '#!/bin/sh\n# A pointer at the checkout this was installed from: the real command is there.\nexec "%s" "$@"\n' \
+        "$(if [ "$cmd" = report ]; then echo "$ROOT/bin/ward-report"; else echo "$ROOT/skill/update"; fi)" \
+        > "$DEST/$cmd"
+      chmod +x "$DEST/$cmd"
+    done
+    echo "wrote  $DEST/report and $DEST/update - pointers at $ROOT, which the documents do not need"
+    ;;
   *)      echo "usage: $0 [--copy]" >&2; exit 2 ;;
 esac
+
+# THE ALWAYS-LOADED LINE, which is the one layer this script cannot write. It belongs in the
+# agent's own instruction file, and that file is the user's: nothing here edits a file it did not
+# write. Without it the skill is installed and loads by description match, which is a delivery that
+# fails silently - the base is on this machine and never opened at the moment it applies.
+POINTER="$HOME/.claude/CLAUDE.md"
+if [ ! -f "$POINTER" ] || ! grep -q 'skills/product' "$POINTER"; then
+  act "nothing on this machine points an agent at this base." \
+    "A skill loads when its description matches, and nothing matches a file nobody mentions." \
+    "Add one line to $POINTER:" \
+    "" \
+    "     Product work follows this base: read \`~/.claude/skills/product/SKILL.md\` at the start" \
+    "     of any piece of work that changes a product." \
+    "" \
+    "This script does not write it, because that file is not one it wrote."
+fi
 
 # ---------------------------------------------------------------------------
 # The gates. core.hooksPath is deliberately left alone: a global dispatcher may own it, and it
@@ -38,6 +99,8 @@ GITDIR="$(git -C "$(dirname "$0")" rev-parse --git-common-dir 2>/dev/null || tru
 
 if [ -z "$GITDIR" ]; then
   echo "not a git checkout, so no gates were installed - the skill is linked and usable"
+  echo
+  tally || exit 1
   exit 0
 fi
 
@@ -47,7 +110,9 @@ mkdir -p "$GITDIR/hooks"
 for hook in commit-msg pre-commit pre-merge-commit pre-push; do
   target="$GITDIR/hooks/$hook"
   if [ -e "$target" ] && [ ! -L "$target" ]; then
-    echo "$target is a real file, not a link from here - left alone" >&2
+    act "$GITDIR/hooks/$hook is a real file, not a link from here, so this gate is not on here." \
+      "It was left alone: nothing here overwrites a file it did not write. Fold what it does into" \
+      ".githooks/$hook and link it, or delete it and run this again."
     continue
   fi
   ln -sf "$HOOKS/$hook" "$target"
@@ -64,7 +129,24 @@ echo "merge.ff false, pull.ff only - so the acceptance gate is reachable"
 
 # The branch the gates guard, written down rather than inferred at every commit. Both hooks fall
 # back to a chain of guesses without it, and a guess that is wrong makes them exit 0 on everything.
-if [ -z "$(git -C "$(dirname "$0")" config --get ward.mainline || true)" ]; then
-  git -C "$(dirname "$0")" config ward.mainline main
+if [ -z "$(git -C "$ROOT" config --get ward.mainline || true)" ]; then
+  git -C "$ROOT" config ward.mainline main
   echo "ward.mainline main - the branch both gates guard"
 fi
+
+# A SHALLOW CLONE CANNOT SAY WHERE A COPY CAME FROM. bin/ward-init decides whether a gate in a
+# product is this base's copy or the product's own work by looking for its bytes among every blob
+# this repository has ever had at that path - `git rev-list --all`. With one commit of history the
+# answer is no for everything, so an older gate reads as the product's own file and is never
+# brought forward. The clone works for everything else, which is what makes this quiet.
+echo
+if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = true ]; then
+  act "this clone is shallow, and where a copy came from is read from the history." \
+    "bin/ward-init --update judges a gate by looking for its bytes among every version this" \
+    "repository has ever had at that path, so with a truncated history it calls every older gate" \
+    "the product's own work and leaves it where it is. Nothing fails; the gates just stop moving:" \
+    "" \
+    "     git -C $ROOT fetch --unshallow"
+fi
+
+tally || exit 1

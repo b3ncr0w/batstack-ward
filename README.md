@@ -91,8 +91,34 @@ node --test "tests/*.test.mjs"
 node site/build.mjs
 ```
 
+## On another machine
+
+```
+git clone git@github.com:batstack-com/ward.git
+```
+
+```
+cd ward && ./install.sh
+```
+
+A full clone, not `--depth 1`: `bin/ward-init` decides whether a gate in a product is this base's
+copy or the product's own work by looking for its bytes among every version this repository has
+ever had at that path, and a truncated history answers no for everything. `install.sh` names a
+shallow clone and `--update` refuses to run from one. The repository is private, so the clone needs
+an SSH key or `gh auth`.
+
+The third layer is not installed by anything: one line in the agent's own instruction file pointing
+at `~/.claude/skills/product/SKILL.md`. That file belongs to whoever owns the machine, so the run
+prints the line and holds its exit status open until it is there. Nothing else is machine-specific -
+each product gets the gates from `bin/ward-init <path>`, and brings them forward later with
+`~/.claude/skills/product/update` from inside the product.
+
 `install.sh` links the skill, links the gates into this clone and sets `merge.ff false` so the
-acceptance gate is reachable at all; `--copy` writes the skill's files instead of linking them. It
+acceptance gate is reachable at all. It ends by naming what is left to do and exits non-zero while
+anything is: the pointer line, a clone with no history, a hook path holding a file it did not
+write. `--copy` writes the skill's documents instead of linking them, and writes `report` and
+`update` as pointers at this checkout, because both find the repository from their own path and a
+copy of either has nothing beside it. It
 covers this clone only: `bin/ward-init` is the same job for a product repository, and it copies
 rather than links, so that repository does not stop working when this one moves. Neither touches a
 file it did not write. CI runs the three node commands as three separate jobs, because a broken
