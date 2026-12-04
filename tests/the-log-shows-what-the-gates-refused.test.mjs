@@ -11,7 +11,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -87,6 +87,37 @@ test('the mainline is the branch the repository recorded, not a guess', () => {
   assert.match(r.out, /is on trunk and is not a merge/)
 })
 
+// The state of every CI checkout: the mainline is fetched under a remote-tracking ref and the
+// branch in hand is another one. The first run of this check there found no local branch of that
+// name, walked nothing and reported ok - a keeper green over an empty reading, which is the one
+// answer it exists to refuse.
+test('a checkout where no ref holds the mainline is refused, not quietly skipped', () => {
+  const dir = repo()
+  commit(dir, 'fix/repo: a claim that nothing judged')
+  git(dir, 'branch', '-m', 'verification')
+  const r = audit(dir)
+  assert.equal(r.refused, true, `the graph half read nothing and called it obedient:\n${r.out}`)
+  assert.match(r.out, /no ref here holds main/)
+})
+
+test('the mainline is read from a remote-tracking ref where that is the only one holding it', () => {
+  const dir = repo()
+  git(dir, 'checkout', '-q', '-b', 'fix/a-claim')
+  commit(dir, 'fix/repo: a claim that nothing judged')
+  git(dir, 'checkout', '-q', 'main')
+  git(dir, 'merge', '--no-ff', '-q', '-m', 'merge/repo: a claim', 'fix/a-claim')
+  commit(dir, 'fix/repo: a second claim that nothing judged')
+
+  // A clone of it on another branch, which is what the runner has in hand.
+  const out = realpathSync(mkdtempSync(join(tmpdir(), 'ward-remote-')))
+  execFileSync('git', ['clone', '-q', `file://${dir}`, join(out, 'c')], { stdio: 'pipe' })
+  git(join(out, 'c'), 'checkout', '-q', '-b', 'verification')
+  git(join(out, 'c'), 'branch', '-q', '-D', 'main')
+  const r = audit(join(out, 'c'))
+  assert.equal(r.refused, true, `the mainline was there to read and nothing read it:\n${r.out}`)
+  assert.match(r.out, /is on main and is not a merge/)
+})
+
 test('a shallow checkout is refused rather than passed', () => {
   const dir = repo()
   git(dir, 'checkout', '-q', '-b', 'fix/a-claim')
@@ -116,7 +147,12 @@ test('this repository is green, and the commit it excepts really would be refuse
   const r = audit(WARD)
   assert.equal(r.refused, false, r.out)
 
-  const root = git(WARD, 'rev-list', '--max-parents=0', 'main')
+  // The sha is taken from the exceptions file, which is where the check takes it from too. Asking
+  // a branch by name for it is what broke this on the runner: CI checks out the verification
+  // branch, there is no local `main` there, and the test failed for the branch rather than for
+  // anything about the exception.
+  const root = readFileSync(join(WARD, 'checks', `${CHECK}.exceptions`), 'utf8')
+    .split('\n').map(l => l.trim()).find(l => l && !l.startsWith('#'))
   const subject = git(WARD, 'log', '-1', '--format=%s', root)
   const dir = mkdtempSync(join(tmpdir(), 'ward-root-'))
   const message = join(dir, 'COMMIT_EDITMSG')
