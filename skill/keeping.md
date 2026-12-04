@@ -86,6 +86,14 @@ It reads that product's tree, that product's log and that product's own gate, so
 enforces is the one that product installed. Nothing adds the line: a product's CI is its own, and
 `docs/principles.md` there says what it enforces.
 
+**An exception list rots, and rot reads as a decision.** Every entry was written because a check
+refused something it should not have, and what it was written for goes away: a file deleted, a line
+rewritten, a pattern narrowed. The entry then exempts nothing, and the next real breach of that
+shape passes with a reason sitting beside it. So each entry is dropped in turn and the check has to
+go red - `tests/every-exception-is-still-load-bearing.test.mjs`. Five of this base's seventeen
+entries exempted nothing the first time that ran, two because the text they named was gone and
+three because the check no longer objected to it.
+
 ## A keeper that cannot fail
 
 A keeper is written from the same reading as the thing it guards, so a green run says only that
