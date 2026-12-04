@@ -67,7 +67,7 @@ przyjmowania całej pętli. Jeśli odpowiedź brzmi „nic”, eksperyment jest 
 
 ## Chodzący szkielet
 
-Zbuduj najpierw najmniejszą działającą implementację od końca do końca - jedną prawdziwą ścieżkę
+Zbuduj najpierw najmniejszą działającą implementację od początku do końca - jedną prawdziwą ścieżkę
 przez wszystkie warstwy, razem z budowaniem i wdrożeniem - a potem dodawaj głębokość.
 *Tylko atrybucja:* Alistair Cockburn.
 *Rodzaj:* praktyka.
