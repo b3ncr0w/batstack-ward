@@ -8,7 +8,7 @@ ktokolwiek zapyta, jak stabilna była.**
 Odwrócenie decyzji podjętej za drzwiami dwukierunkowymi kosztuje tyle, ile kosztowało jej podjęcie;
 za jednokierunkowymi - nie. Decyzje odwracalne powinny padać szybko i należą do osoby, która
 prowadzi daną pracę. Nieodwracalne warte są czasu.
-*Tylko atrybucja:* Jeff Bezos, list do akcjonariuszy Amazona, około 2015-2016. Rok podaje się jako
+*Tylko atrybucja:* Jeff Bezos, list do akcjonariuszy Amazona, połowa lat 2010. Rok podaje się jako
 2015 albo 2016 i nie został zweryfikowany.
 *Rodzaj:* heurystyka.
 *Przeinaczenie:* założenie, że większość decyzji jest dwukierunkowa, bez zbadania kosztu

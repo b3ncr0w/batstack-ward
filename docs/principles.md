@@ -287,4 +287,4 @@ repository.
 | the base is read at the moment it applies | it is delivered as a skill, so it loads by description match; nothing records whether the right file was opened, and a delivery mechanism fails silently |
 | a rule specific to one product stays out of `skill/RULES.md` | a general rule and a product-specific one look identical in the file; only the writer knows which it is |
 | the library stays in step with the base | `library/` restates ideas the base applies, in two languages, and nothing compares them |
-| the two languages of the library agree | they are written side by side and will drift apart |
+| a translation says what the original says | `checks/the-library-says-the-same-in-every-language.mjs` holds the shape and the figures - the same files in the same order, the same sections and table rows per file, the same numbers - and the prose is the part nothing can compare, which is most of it |
