@@ -21,7 +21,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ROOT, exceptions } from './lib.mjs'
-import { git, quietly, repository, mainlineCommits } from './log.mjs'
+import { quietly, repository, mainlineCommits, allCommits } from './log.mjs'
 
 const NAME = 'the-log-obeys-the-gates'
 const GATE = '.githooks/commit-msg'
@@ -55,16 +55,13 @@ export default {
     // A commit that already exists cannot be made to carry a convention, so the ones that predate
     // the gate are named one per line rather than allowed by a shape.
     const before = new Set(exceptions(NAME).names())
-    const from = process.env.WARD_AUDIT_FROM
-    const range = from ? [`${from}..`, '--all'] : ['--all']
 
-    // THE SUBJECT, judged by the gate itself.
+    // THE SUBJECT, judged by the gate itself. The commits are the ones log.mjs enumerates, which
+    // is where the question of which refs count is settled - this check used to carry its own
+    // copy of that walk, and a copy is a second place for the same answer to be wrong in.
     const dir = mkdtempSync(join(tmpdir(), 'ward-audit-'))
     const message = join(dir, 'COMMIT_EDITMSG')
-    for (const line of git('log', ...range, '--pretty=format:%H %P%n%s%n%x00').split('\u0000')) {
-      const [head, subject] = line.replace(/^\n/, '').split('\n')
-      if (!head) continue
-      const [sha, ...parents] = head.split(' ').filter(Boolean)
+    for (const { sha, parents, subject } of allCommits()) {
       if (before.has(sha)) continue
       writeFileSync(message, `${subject}\n`)
       try {

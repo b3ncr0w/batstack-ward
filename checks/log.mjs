@@ -49,12 +49,19 @@ export function mainlineCommits (ref) {
     .map(l => { const [sha, ...parents] = l.split(' ').filter(Boolean); return { sha, parents } })
 }
 
+// WHICH REFS HOLD WORK SOMEBODY WROTE. `--all` is every ref under `refs/`, and git keeps refs of
+// its own there: `refs/stash` points at commits git writes itself, with subjects of its own shape
+// ("index on <branch>: ...", "WIP on <branch>: ..."). A stash in the working tree therefore made
+// this audit refuse a merge over a commit nobody authored and no gate was ever going to see.
+// Branches, tags and remote-tracking refs are the ones a person put something on.
+const AUTHORED = ['--branches', '--tags', '--remotes']
+
 // EVERY COMMIT, not only the mainline. A rule about what a commit says is about the commit, and a
 // commit made on a branch is already written by the time its merge exists - so a walk of the
 // mainline would see the merge's subject, which is git's own, and never the claim underneath it.
 export function allCommits () {
   const from = process.env.WARD_AUDIT_FROM
-  const range = from ? [`${from}..`, '--all'] : ['--all']
+  const range = from ? [`${from}..`, ...AUTHORED] : AUTHORED
   return git('log', ...range, '--pretty=format:%H %P%n%s%n%x00').split('\u0000')
     .map(entry => {
       const [head, subject] = entry.replace(/^\n/, '').split('\n')
