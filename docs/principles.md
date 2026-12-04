@@ -152,6 +152,18 @@ Keeper: a check - `checks/every-rule-is-stated-plainly.mjs`, which refuses a rul
 restatement, one whose restatement is the headline again, and one that is not closed by a blank line
 and so reads the rule's own wording as part of itself.
 
+**The mainline is not pushed with content CI has not judged.** The acceptance gate runs where the
+merge happens, which is where the author is sitting, so a fault only the runner can see passes it -
+and the workflow's triggers put CI after the landing. `sed -i ''` went in that way: gate green here,
+CI red once the mainline already had it. The verdict is now obtained first, under another ref, and
+matched by sha rather than by branch name, so a run on the verification branch answers for the
+identical commit on the mainline. This is `R26`.
+Keeper: a gate - `.githooks/pre-push`, which refuses until a completed run on that sha has
+succeeded, and refuses equally when the verdict cannot be read, because a push waved through for
+want of a verdict is the same push as one waved through while red. Ten cases in
+`tests/the-mainline-is-not-pushed-unjudged.test.mjs` hold the hook itself, the PATH in them replaced
+rather than prepended so that the absent-gh case is actually absent.
+
 ## What nothing keeps
 
 ### Where it could bite
@@ -164,7 +176,7 @@ and so reads the rule's own wording as part of itself.
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
-| the rules with no keeper are shrinking | 16 of the 25 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
+| the rules with no keeper are shrinking | 16 of the 26 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
 | both protected lines of a repository are guarded | `ward.mainline` holds one branch name and both gates read it; `bin/ward-init` names the other long-lived branches it finds and refuses nothing, so a commit or a merge onto those runs neither gate |
 
 | a date a document carries about itself is true | nothing here carries one, so there is nothing to hold; the rule is `R4` and the keeper belongs in a product with published pages, as a check refusing a commit that edits a page whose `changed` field did not move |

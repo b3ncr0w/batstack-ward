@@ -106,6 +106,20 @@ A rule written without both reads as enforced, and a reader counting kept rules 
 keeper is. This rule is about this file, so Ward is the only place it can be held.
 *Status: in Ward, both checks.*
 
+**R26 - The mainline is not pushed with content CI has not judged.**
+*Plainly:* the tests passing on the machine the work was done on is not a verdict. The mainline
+waits for the one run that happens somewhere nobody had to set up.
+
+The acceptance gate runs where the merge happens, which is where the author is sitting, so a fault
+only the runner can see passes it. CI is the only verification that runs from a place nobody had to
+install, and a workflow triggered on the mainline reaches it after the landing. The verdict is
+obtained first, under another ref: the same commit pushed to the verification branch, matched by
+sha rather than by branch name.
+*Keeper: a gate* - `.githooks/pre-push` refuses a push of the mainline until a completed CI run on
+that exact sha has succeeded, and refuses equally when the verdict cannot be read at all.
+*Status: in Ward, the gate, with `ward.verify` naming the verification branch and `preview` as its
+default. Elsewhere: whatever that product installed, and nothing by default.*
+
 ## Part two - nothing refuses the breach
 
 These are rules. They are kept by whoever is typing, which is the weakest keeper there is, so each
