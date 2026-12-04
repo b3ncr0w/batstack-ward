@@ -381,6 +381,21 @@ of this base's seventeen entries exempted nothing when it was first run. What no
 whether a load-bearing exception is also right. Nothing holds any of this in another project, where
 the breach is written by whoever writes the keeper.*
 
+**R28 - A change that claims no new behaviour leaves the suite alone.**
+*Plainly:* if the tests had to change, it was not a refactor, and the type on the commit is wrong.
+
+Every other type carries a claim about behaviour, and the proof of one is a test that states it.
+This is the opposite claim - the behaviour is exactly what it was - so there is nothing to add a
+test for, and the proof is subtraction: the suite is untouched and still green. The log is what
+somebody reads months later to find where a behaviour moved, so a type that can lie about that
+makes every other entry in the log weaker.
+*Keeper: a gate plus a check* - `.githooks/commit-msg` refuses the type where a test file is
+staged, and `checks/a-refactor-leaves-the-suite-alone.mjs` reads the same line out of the log, for
+a commit made in a clone where nothing was installed.
+*Status: in Ward, both. The suite being untouched is a proxy for behaviour being unchanged, and it
+is the only part of that claim anything can read - a restructuring that does change behaviour and
+leaves the suite alone passes both. Elsewhere: whatever that product's own convention allows.*
+
 ## Not a rule
 
 A tool that answers wrongly is not a memory problem. "Remember that this tool lies" is the weakest

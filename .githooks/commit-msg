@@ -79,7 +79,7 @@ fail() {
   echo "  got:      $subject" >&2
   echo "  expected: <type>/<area>: <the claim, as a sentence>" >&2
   echo >&2
-  echo "  type      feat fix chore docs check test - and merge, only on a commit a merge makes" >&2
+  echo "  type      feat fix chore docs check test refactor - and merge, on a commit a merge makes" >&2
   echo "  area      one lowercase word - the part of the repository it lands in" >&2
   echo "  claim     what is true after this commit, lowercase, no full stop, under 72 columns" >&2
   echo >&2
@@ -90,8 +90,31 @@ fail() {
   exit 1
 }
 
-echo "$subject" | grep -qE '^(feat|fix|chore|docs|check|test|merge)/[a-z0-9-]+: .+' \
+echo "$subject" | grep -qE '^(feat|fix|chore|docs|check|test|refactor|merge)/[a-z0-9-]+: .+' \
   || fail "The type, the area or the colon is missing."
+
+# A REFACTOR IS A CHANGE WITH NO NEW CLAIM IN IT. That is what the type asserts, and the suite is
+# where a claim about behaviour lives - so a commit of this type that stages a test file is either
+# changing behaviour or weakening the proof of it, and in both cases the type is wrong. The suite
+# being untouched is a proxy for behaviour being unchanged, and it is the only part of that claim
+# anything can read. The check over the log holds the same line where this hook was never installed.
+case "$subject" in
+  refactor/*)
+    staged=$(git diff --cached --name-only | grep -E '(^|/)tests?/|\.(test|spec)\.[cm]?[jt]s$' || true)
+    if [ -n "$staged" ]; then
+      echo >&2
+      echo "commit-msg: the subject says refactor, and the suite is being changed." >&2
+      echo >&2
+      printf '  %s\n' $staged >&2
+      echo >&2
+      echo "  Type refactor asserts that behaviour is unchanged, and the suite is where a claim" >&2
+      echo "  about behaviour lives. Touching it means the behaviour moved, or its proof did." >&2
+      echo >&2
+      echo "  Use the type that names what changed, or take the suite out of this commit." >&2
+      exit 1
+    fi
+    ;;
+esac
 
 claim=${subject#*: }
 echo "$claim" | grep -qE '^[A-Z]' && fail "The claim starts with a capital; it is a sentence inside the subject, not a title."

@@ -48,3 +48,19 @@ export function mainlineCommits (ref) {
     .filter(l => l && !l.startsWith('commit '))
     .map(l => { const [sha, ...parents] = l.split(' ').filter(Boolean); return { sha, parents } })
 }
+
+// EVERY COMMIT, not only the mainline. A rule about what a commit says is about the commit, and a
+// commit made on a branch is already written by the time its merge exists - so a walk of the
+// mainline would see the merge's subject, which is git's own, and never the claim underneath it.
+export function allCommits () {
+  const from = process.env.WARD_AUDIT_FROM
+  const range = from ? [`${from}..`, '--all'] : ['--all']
+  return git('log', ...range, '--pretty=format:%H %P%n%s%n%x00').split('\u0000')
+    .map(entry => {
+      const [head, subject] = entry.replace(/^\n/, '').split('\n')
+      if (!head) return null
+      const [sha, ...parents] = head.split(' ').filter(Boolean)
+      return { sha, parents, subject }
+    })
+    .filter(Boolean)
+}

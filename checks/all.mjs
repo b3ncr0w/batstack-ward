@@ -17,7 +17,8 @@ import log from './the-log-obeys-the-gates.mjs'
 import suite from './the-suite-is-never-weakened.mjs'
 import threads from './one-thread-at-a-time-per-area.mjs'
 import arrives from './a-rule-arrives-with-its-keeper.mjs'
+import refactor from './a-refactor-leaves-the-suite-alone.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
 
 export default [keeper, plainly, stable, count, scoped, router, loop, refs, prose, wrapped, page,
-  sourced, portable, log, suite, threads, arrives, breaches]
+  sourced, portable, log, suite, threads, arrives, refactor, breaches]

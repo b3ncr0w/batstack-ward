@@ -25,3 +25,4 @@ R23	A bypass is recorded where it is used.
 R24	Copy what already works here before inventing.
 R25	A change that rewrites a store copies it first, and asserts what it must preserve.
 R27	A keeper counts only once something has made it fail.
+R28	A change that claims no new behaviour leaves the suite alone.

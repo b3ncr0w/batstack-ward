@@ -67,6 +67,23 @@ something:
    cascade, inheritance, name collisions, load order, one identifier meaning two things - rather
    than adjusting a value again.
 
+## A change whose point is that nothing changes
+
+Every other kind of change carries a claim about behaviour, and its proof is a test that states the
+claim. A restructuring carries the opposite one - the behaviour is exactly what it was - so there
+is nothing to add a test for, and the proof is subtraction: **the suite is untouched and still
+green**. If the tests had to change, the behaviour moved or its proof did, and either way the
+change was not a restructuring.
+
+The commit says so with its type, `refactor`, and both halves of `R28` read that type: the
+`commit-msg` gate refuses it where a test file is staged, and a check reads the same line out of
+the log afterwards. The type is worth holding because the log is what somebody reads months later
+to find where a behaviour moved - a type that can lie about that makes every other entry weaker.
+
+The proxy is honest about what it is: a suite left alone is not proof that behaviour held, only the
+part of that claim something can read. A restructuring that quietly changes behaviour and leaves
+the tests alone passes both halves, and nothing here will catch it.
+
 ## When the suite runs
 
 - **While working:** only the files the change touches.
