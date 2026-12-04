@@ -94,7 +94,7 @@ node site/build.mjs
 ## On another machine
 
 ```
-git clone git@github.com:b3ncr0w/ward.git
+git clone git@github.com:b3ncr0w/batstack-ward.git
 ```
 
 ```
