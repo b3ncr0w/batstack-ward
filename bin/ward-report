@@ -33,7 +33,22 @@ done
 root=$(cd -P "$(dirname "$self")" 2>/dev/null && cd .. && pwd) || root=
 
 if [ -z "$root" ] || [ ! -d "$root/inbox" ]; then
-  echo "ward-report: cannot find the inbox; put the report in Ward/inbox/ by hand" >&2
+  # A base installed by npm has no inbox: the directory is left out of the package on purpose,
+  # because node_modules is rewritten by the next install and a report written there would be
+  # gone with nothing said. The queue lives in a clone, so that is what this names.
+  case "$root" in
+    */node_modules/*)
+      echo "ward-report: this base is an installed package, and the next install rewrites" >&2
+      echo "  node_modules, so a report written here would be lost without saying so." >&2
+      echo "  The queue is in a clone of the base:" >&2
+      echo >&2
+      echo "    git clone git@github.com:b3ncr0w/batstack-ward.git" >&2
+      echo "    batstack-ward/bin/ward-report \"$title\"" >&2
+      ;;
+    *)
+      echo "ward-report: cannot find the inbox; put the report in the base's inbox/ by hand" >&2
+      ;;
+  esac
   exit 0
 fi
 

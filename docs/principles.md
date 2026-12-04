@@ -270,6 +270,7 @@ repository.
 | a word means one thing | the glossary part of `docs/decisions.md` is written by hand, and a term entered twice with two meanings reads as two decisions; a check over the `word:` lines would hold it, and is not worth writing until the list is long enough to hide one |
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
+| a product's copy of this base is current | `prepare` writes the gates from whatever version the product's lockfile pins, and nothing asks a product to raise it; a product can sit on an old base indefinitely, with every gate reading as installed because it is |
 | the breach a check does not refuse | each check carries one breach and the suite puts it through, so `R27` holds for the case somebody thought of. The fixture is written by the hand that wrote the check, and a second breach nobody imagined is as absent as it was |
 | a bypass was used | `WARD_SKIP_SUBJECT` and `WARD_SKIP_GATE` lift a gate for one act and leave no trace; this is `R23`, and it is unkept here as well |
 | the rules with no keeper are shrinking | 16 of the 27 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |

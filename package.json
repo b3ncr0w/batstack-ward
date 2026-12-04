@@ -1,0 +1,31 @@
+{
+  "name": "batstack-ward",
+  "version": "1.0.0",
+  "private": true,
+  "description": "How products are built here. Every rule names the thing that enforces it.",
+  "license": "UNLICENSED",
+  "repository": "github:b3ncr0w/batstack-ward",
+  "type": "module",
+  "bin": {
+    "ward-init": "bin/ward-init",
+    "ward-report": "bin/ward-report"
+  },
+  "scripts": {
+    "check": "node checks/run.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build": "node site/build.mjs"
+  },
+  "files": [
+    ".githooks",
+    "bin",
+    "checks",
+    "skill",
+    "docs",
+    "library",
+    "install.sh",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
