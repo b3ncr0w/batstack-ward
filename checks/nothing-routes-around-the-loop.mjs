@@ -9,7 +9,7 @@
 // loop. A heading alone is not enough to match - a section called Order that holds no numbered
 // steps is not a procedure anybody can mistake for the whole of one.
 
-import { read, lines, skillFiles, exceptions } from './lib.mjs'
+import { read, lines, skillFiles, exceptions, write } from './lib.mjs'
 
 const LOOP = 'building.md'
 const ORDER_HEADING = /^##\s+(the\s+)?order\b/i
@@ -28,6 +28,28 @@ const hasNumberedOrder = ls => {
 export default {
   name: 'nothing-routes-around-the-loop',
   describe: 'the router offers the loop before any file with a numbered order of its own, and each of those names it',
+  breach: {
+    says: /never names building\.md/,
+    build: dir => write(dir, {
+      'skill/SKILL.md': [
+        '| file | when to read it |',
+        '| --- | --- |',
+        '| `building.md` | always |',
+        '| `shipping.md` | a release |',
+        '',
+      ].join('\n'),
+      'skill/building.md': '# The loop\n',
+      'skill/shipping.md': [
+        '# Shipping',
+        '',
+        '## The order',
+        '',
+        '1. tag the commit',
+        '2. push the tag',
+        '',
+      ].join('\n'),
+    }),
+  },
   run () {
     const skip = exceptions('nothing-routes-around-the-loop')
     const problems = []

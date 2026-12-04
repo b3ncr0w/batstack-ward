@@ -9,7 +9,7 @@
 // here and are BSD's. Flags that turned out to work on both - `grep -P`, `sort -V`, `xargs -r`,
 // `readlink -f` - are deliberately absent: a check that refuses what works is a check nobody keeps.
 
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { ROOT, exceptions } from './lib.mjs'
@@ -41,6 +41,16 @@ function shellFiles () {
 export default {
   name: NAME,
   describe: 'no committed shell uses a flag that means a different thing on the runner than on a Mac',
+  breach: {
+    says: /sed -i takes a suffix argument/,
+    build: dir => {
+      mkdirSync(join(dir, 'bin'), { recursive: true })
+      writeFileSync(join(dir, 'bin', 'edit'), `#!/bin/sh\nsed -i '' 's/a/b/' "$1"\n`)
+      execFileSync('git', ['init', '-q', '.'], { cwd: dir })
+      execFileSync('git', ['add', 'bin/edit'], { cwd: dir })
+      return dir
+    },
+  },
   run () {
     const except = exceptions(NAME)
     const problems = []

@@ -11,7 +11,7 @@
 
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, read } from './lib.mjs'
+import { ROOT, read, write } from './lib.mjs'
 
 const LOCK = 'skill/RULES.lock'
 const SOURCE = 'skill/RULES.md'
@@ -30,6 +30,13 @@ const serialise = map => [...map].map(([id, claim]) => `${id}\t${claim}`).join('
 export default {
   name: 'rule-ids-are-stable',
   describe: 'every rule id still carries the claim it carried when it was last written down',
+  breach: {
+    says: /R1 now reads/,
+    build: dir => write(dir, {
+      'skill/RULES.md': '**R1 - A rule names the thing that refuses a breach.**\n',
+      'skill/RULES.lock': 'R1\tA rule is written down somewhere.\n',
+    }),
+  },
   run () {
     const now = claims(read(SOURCE))
     if (!existsSync(join(ROOT, LOCK))) {

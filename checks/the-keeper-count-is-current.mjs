@@ -7,7 +7,7 @@
 // The pattern it looks for is `<kept by nothing> of the <total> rules` in digits. Digits rather
 // than words because a number that is checked is a number that is read, and a word is neither.
 
-import { lines, read } from './lib.mjs'
+import { lines, read, write } from './lib.mjs'
 
 const SOURCE = 'skill/RULES.md'
 const STATED = ['README.md', 'docs/principles.md']
@@ -27,6 +27,20 @@ const count = () => {
 export default {
   name: 'the-keeper-count-is-current',
   describe: 'the number of rules kept by nothing is stated as RULES.md has it',
+  breach: {
+    says: /says 0 of the 1 rules/,
+    build: dir => write(dir, {
+      'skill/RULES.md': [
+        '**R1 - A rule names the thing that refuses a breach.**',
+        '*Plainly:* every rule says what stops it from being broken.',
+        '*Keeper: nothing.*',
+        '*What would hold it: a check over the file.*',
+        '',
+      ].join('\n'),
+      'README.md': 'Nothing keeps 0 of the 1 rules in this base.\n',
+      'docs/principles.md': 'Nothing keeps 1 of the 1 rules in this base.\n',
+    }),
+  },
   run () {
     const { total, nothing } = count()
     const problems = []

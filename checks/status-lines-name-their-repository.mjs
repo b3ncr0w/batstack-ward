@@ -8,7 +8,7 @@
 // it: the first scopes the claim to this repository, the other two state deliberately that the
 // answer does not depend on which repository is being read.
 
-import { lines } from './lib.mjs'
+import { lines, write } from './lib.mjs'
 
 const SOURCE = 'skill/RULES.md'
 const SCOPES = ['Ward', 'any project', 'anywhere']
@@ -16,6 +16,18 @@ const SCOPES = ['Ward', 'any project', 'anywhere']
 export default {
   name: 'status-lines-name-their-repository',
   describe: 'every Status line says which repository its keeper is in',
+  breach: {
+    says: /without saying where/,
+    build: dir => write(dir, {
+      'skill/RULES.md': [
+        '**R1 - A rule names the thing that refuses a breach.**',
+        '*Plainly:* every rule says what stops it from being broken.',
+        '*Keeper: a check* - this one.',
+        '*Status: installed and running at every commit.*',
+        '',
+      ].join('\n'),
+    }),
+  },
   run () {
     const ls = lines(SOURCE)
     const problems = []

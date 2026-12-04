@@ -242,3 +242,26 @@ Recorded so it is not filled in by assumption:
 - how review capacity scales for one reviewer, and what a safe limit on work in flight is
 - whether a solo developer is helped more or less than a team. No study isolates one
 - handing an agent-built codebase to a first hire. No study and no first-hand account was found
+
+### [E19] Keepers that ran green over the defect
+
+One product on this machine, three defects a person found by looking at the screen, each sitting
+under a keeper that ran and passed:
+
+- a check refusing looks written in the product's own sheets passed `color: inherit` and
+  `text-decoration: none` on every anchor the application drew, because `inherit` and `none` are on
+  its reset allowlist. The reset is the breach the check was written for, so no link the
+  application drew was drawn as a link
+- the interface suite, over four hundred tests, cannot assert the size of a control: its document
+  does no layout, so every box it measures is zero. The two documents a consent is read through
+  stood a little over fourteen pixels tall, about one pixel above the button that accepts it
+- a condition both sides act on was read by one of them. The server compared the number naming the
+  consent's wording, and a test asserted the comparison; the application asked only whether a
+  consent existed, so raising the number would have asked nobody. The suite, over two thousand
+  tests, was green
+
+*Grade: `local`.*
+*Supports:* that a named keeper and a kept rule are different things, and that whether a keeper
+exists is the wrong question to ask of one.
+*Does not support:* a rate, or a share of defects. Three cases in one product, each found by the
+owner rather than by anything that runs.

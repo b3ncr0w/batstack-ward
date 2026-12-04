@@ -338,6 +338,24 @@ than against a fixture written from the same reading as the migration.
 Nothing holds the copy anywhere: a gate could read a migration for a read of the store before its
 first write, and none does.*
 
+**R27 - A keeper counts only once something has made it fail.**
+*Plainly:* a check or a gate is believed after the breach it refuses has been put through it and
+seen to be refused.
+
+A keeper is written from the same reading as the thing it guards, so it inherits that reading's
+blind spots and reports green over them. Three shapes of that were found in one product, each
+sitting under a keeper that ran and passed [E19]: an exception list admitting the breach by its
+shape, a harness that cannot measure the property the rule is about, and a condition only one of
+the two sides acting on it reads. What a rule owes is therefore not that its keeper exists, but
+that something has made it refuse - a green run and a refused breach are two claims, and only the
+pair of them says anything.
+*Keeper: a check and a test* - `checks/every-check-carries-a-breach.mjs` refuses a check that
+declares no breach, and `tests/every-check-refuses-its-own-breach.test.mjs` builds each declared
+breach and watches the check refuse it. A check on its own would be this rule breaching itself.
+*Status: in Ward, holding for the checks and the gates. Every check carries the tree or the input
+that makes it refuse, and every gate carries a test named after the refusal it asserts. Nothing
+holds it in any other project, where the breach is written by whoever writes the keeper.*
+
 ## Not a rule
 
 A tool that answers wrongly is not a memory problem. "Remember that this tool lies" is the weakest

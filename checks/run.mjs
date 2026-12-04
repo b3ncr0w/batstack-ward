@@ -2,7 +2,17 @@
 // One run is one complete answer: every check runs, every problem is named, the exit code is the
 // OR of all of them.
 
-import checks from './all.mjs'
+import all from './all.mjs'
+
+// A name runs that check alone. The suite needs it: a fixture built to fail one check is not a
+// repository, so the other twelve would fail or throw on it and the run would say nothing about
+// the one under test.
+const only = process.argv[2]
+const checks = only ? all.filter(c => c.name === only) : all
+if (only && checks.length === 0) {
+  console.log(`no check is named ${only} - ${all.map(c => c.name).join(', ')}`)
+  process.exit(2)
+}
 
 let failed = 0
 for (const check of checks) {

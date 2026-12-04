@@ -1,12 +1,24 @@
 // A topic file is wired into three places: the router that sends an agent to it, the build order
 // that puts it on the page, and the file itself. Removing one and forgetting another is silent.
 
-import { read, skillFiles } from './lib.mjs'
+import { read, skillFiles, write } from './lib.mjs'
 import { SKILL_PAGE } from '../site/pages.mjs'
 
 export default {
   name: 'router-covers-every-file',
   describe: 'every topic file appears in the SKILL.md router and in the build order, and nothing else does',
+  breach: {
+    says: /loose\.md is not in the router table/,
+    build: dir => write(dir, {
+      'skill/SKILL.md': [
+        '| file | when to read it |',
+        '| --- | --- |',
+        '| `building.md` | always |',
+        '',
+      ].join('\n'),
+      'skill/loose.md': '# A topic nothing sends anybody to\n',
+    }),
+  },
   run () {
     const files = skillFiles()
     const topics = files.filter(f => f !== 'SKILL.md')
