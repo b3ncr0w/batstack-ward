@@ -147,6 +147,16 @@ put_unless () {
   put "$rel"
 }
 
+# Rewrite a line in a file that is already there. sed -i is not one flag but two: BSD sed reads the
+# next argument as the backup suffix, GNU sed reads it as the script - so sed -i '' works on a Mac
+# and, on the Linux runner, tries to open the substitution as a filename. A temporary file is the
+# same act on both. $1 path relative to the target, $2 the expression.
+rewrite () {
+  local path="$TARGET/$1" expr="$2"
+  sed "$expr" "$path" > "$path.ward-rewrite"
+  mv "$path.ward-rewrite" "$path"
+}
+
 echo "ward-init $TARGET"
 echo
 
@@ -522,17 +532,17 @@ WARD
 
 if [ "$wf_existed" = 0 ]; then
   if [ "$MAINLINE" != main ]; then
-    sed -i '' "s|branches: \[main\]|branches: [$MAINLINE]|" "$TARGET/.github/workflows/check.yml"
+    rewrite .github/workflows/check.yml "s|branches: \[main\]|branches: [$MAINLINE]|"
     echo "  set     the workflow runs on $MAINLINE"
   fi
   # CI cannot read ward.suite: git config is per clone and is not committed. So the command is
   # written into the workflow, which is the only copy of it that travels with the repository.
   if [ -n "$SUITE" ]; then
-    sed -i '' "s|      - run: node --test \"tests/\*.test.mjs\"|      - run: $SUITE|" "$TARGET/.github/workflows/check.yml"
+    rewrite .github/workflows/check.yml "s|      - run: node --test \"tests/\*.test.mjs\"|      - run: $SUITE|"
     echo "  set     the suites job runs $SUITE"
   fi
   if [ -n "$CHECKS" ]; then
-    sed -i '' "s|      - run: node checks/run.mjs|      - run: $CHECKS|" "$TARGET/.github/workflows/check.yml"
+    rewrite .github/workflows/check.yml "s|      - run: node checks/run.mjs|      - run: $CHECKS|"
     echo "  set     the rules job runs $CHECKS"
   fi
 fi

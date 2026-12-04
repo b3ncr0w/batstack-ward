@@ -11,5 +11,7 @@ import prose from './no-conversation-in-text.mjs'
 import wrapped from './lines-are-wrapped.mjs'
 import page from './page-matches-skill.mjs'
 import sourced from './claims-are-sourced.mjs'
+import portable from './no-platform-only-shell.mjs'
 
-export default [keeper, stable, count, scoped, router, loop, refs, prose, wrapped, page, sourced]
+export default [keeper, stable, count, scoped, router, loop, refs, prose, wrapped, page, sourced,
+  portable]
