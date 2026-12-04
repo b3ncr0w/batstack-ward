@@ -95,16 +95,31 @@ export default {
     // walking first parents is walking the mainline itself: every node on it is the commit a merge
     // produced, except the one a repository has to start with.
     const mainline = quietly('config', '--get', 'ward.mainline').trim() || 'main'
-    if (quietly('rev-parse', '-q', '--verify', `refs/heads/${mainline}`).trim()) {
-      for (const line of git('rev-list', '--first-parent', '--format=%H %P', mainline).split('\n')) {
-        if (!line || line.startsWith('commit ')) continue
-        const [sha, ...parents] = line.split(' ').filter(Boolean)
-        if (parents.length >= 2 || parents.length === 0) continue
-        problems.push({
-          file: 'the log', line: 0,
-          problem: `${sha.slice(0, 7)} "${quietly('log', '-1', '--format=%s', sha).trim()}" is on ${mainline} and is not a merge, so nothing judged what it put there`,
-        })
-      }
+    // WHICH REF HOLDS IT HERE. A clone has the mainline as a local branch; a checkout of another
+    // ref has it only as a remote-tracking one, and CI - the one place this check exists to run,
+    // because it is the one place that needs nothing installed - is always such a checkout. The
+    // first run of this check in CI found no local branch of that name, skipped this half in
+    // silence and reported ok: a green verdict over nothing read, one commit after `R27` was
+    // written against exactly that. So the ref is found or the check refuses. HEAD is not a
+    // candidate: on a feature branch its first parents are that branch's own commits, which are
+    // not merges and never had to be.
+    const ref = ['refs/heads/', 'refs/remotes/origin/'].map(p => p + mainline)
+      .find(r => quietly('rev-parse', '-q', '--verify', r).trim())
+    if (!ref) {
+      problems.push({
+        file: 'the log', line: 0,
+        problem: `no ref here holds ${mainline}, so the graph half of this audit would read nothing - fetch the mainline, or record ward.mainline if that is not its name`,
+      })
+      return problems
+    }
+    for (const line of git('rev-list', '--first-parent', '--format=%H %P', ref).split('\n')) {
+      if (!line || line.startsWith('commit ')) continue
+      const [sha, ...parents] = line.split(' ').filter(Boolean)
+      if (parents.length >= 2 || parents.length === 0) continue
+      problems.push({
+        file: 'the log', line: 0,
+        problem: `${sha.slice(0, 7)} "${quietly('log', '-1', '--format=%s', sha).trim()}" is on ${mainline} and is not a merge, so nothing judged what it put there`,
+      })
     }
     return problems
   },
