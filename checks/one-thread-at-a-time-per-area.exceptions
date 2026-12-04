@@ -1,0 +1,4 @@
+# Two threads on `init` open at the same time, eight commits before this check existed. The pair is
+# real and the rule was broken: the second branch was cut while the first was still open, and both
+# touched bin/ward-init. It is named rather than allowed by a shape, so the next one is refused.
+62eeccc8209b6fd25e058f8f0776fa874bdf56e9

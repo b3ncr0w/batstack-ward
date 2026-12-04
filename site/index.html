@@ -499,8 +499,8 @@ td:first-child { padding-right: 1.1rem }
 <p><strong>R19 - One thread open at a time, per area.</strong></p>
 <p class="note"><em>Plainly:</em> one change to a surface is finished before another on the same surface starts. Two different surfaces at once is fine.</p>
 <p>Cycle time rises with the amount of work in progress, and when the direction turns, everything open is the waste. Not per project - per area, so two unrelated surfaces can move at once and two changes to the same surface cannot.</p>
-<p class="note"><em>Keeper: nothing.</em></p>
-<p class="note"><em>What would hold it: a check</em> counting open branches per area. See <code>direction.md</code>.</p>
+<p class="note"><em>Keeper: a check</em> - <code>checks/one-thread-at-a-time-per-area.mjs</code> reads the interval each thread was open for out of its merge, because while a thread is open it exists only as a branch in one checkout and a count of those would read zero anywhere else. See <code>direction.md</code>.</p>
+<p class="note"><em>Status: in Ward, it refuses two merges in one area whose intervals overlap, and refuses a merge whose subject names no area rather than leaving one it cannot place. The first run found one such pair in this base's own history, named in the exceptions beside the check. Elsewhere: nothing.</em></p>
 <p><strong>R20 - A new ask that arrives before the last one finished is classified out loud.</strong></p>
 <p class="note"><em>Plainly:</em> a new request is named as replacing, queueing behind, or correcting the work in hand, and the fate of that work is said out loud.</p>
 <p>It <strong>replaces</strong> the work in hand, it <strong>queues</strong> behind it, or it is a <strong>correction to</strong> it - and the agent says which, and what happened to the branch in hand. The failure is never the new ask: it is the old one left in an unknown state, where the owner believes something is still coming that was silently dropped.</p>
