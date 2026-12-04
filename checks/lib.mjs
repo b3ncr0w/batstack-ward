@@ -38,7 +38,7 @@ export function write (dir, files) {
 // `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).
 export function exceptions (name) {
   const path = join(HERE, `${name}.exceptions`)
-  if (!existsSync(path)) return { file: () => false, line: () => false }
+  if (!existsSync(path)) return { file: () => false, line: () => false, names: () => [] }
   const entries = readFileSync(path, 'utf8').split('\n')
     .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
     .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })

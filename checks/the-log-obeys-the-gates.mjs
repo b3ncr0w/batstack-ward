@@ -21,12 +21,10 @@ import { mkdtempSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ROOT, exceptions } from './lib.mjs'
+import { git, quietly, repository, mainlineCommits } from './log.mjs'
 
 const NAME = 'the-log-obeys-the-gates'
 const GATE = '.githooks/commit-msg'
-
-const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: 'pipe' })
-const quietly = (...args) => { try { return git(...args) } catch { return '' } }
 
 export default {
   name: NAME,
@@ -47,17 +45,8 @@ export default {
     },
   },
   run () {
-    // WHOSE REPOSITORY ANSWERS. git searches upward, so a directory inside another repository is
-    // answered for by the outer one, and every verdict below would then be about the wrong log.
-    const top = quietly('rev-parse', '--show-toplevel').trim()
-    if (!top || realpathSync(top) !== realpathSync(ROOT)) {
-      return [{ file: '.', line: 0, problem: `${ROOT} is not the root of a git repository, so there is no log of its own to read` }]
-    }
-    // A shallow checkout holds a few commits, so every rule below would pass on a log that is not
-    // the log. That is the one answer this must never give.
-    if (quietly('rev-parse', '--is-shallow-repository').trim() === 'true') {
-      return [{ file: '.', line: 0, problem: 'this checkout is shallow, so the log it would read is not the log - fetch-depth: 0' }]
-    }
+    const repo = repository()
+    if (repo.problem) return [{ file: '.', line: 0, problem: repo.problem }]
     if (!existsSync(join(ROOT, GATE))) {
       return [{ file: GATE, line: 0, problem: 'the gate this audit reads the convention from is not here, so there is nothing to audit against' }]
     }
@@ -91,34 +80,13 @@ export default {
       }
     }
 
-    // THE MAINLINE, judged by the graph. The first parent of a merge is the line it landed on, so
-    // walking first parents is walking the mainline itself: every node on it is the commit a merge
-    // produced, except the one a repository has to start with.
-    const mainline = quietly('config', '--get', 'ward.mainline').trim() || 'main'
-    // WHICH REF HOLDS IT HERE. A clone has the mainline as a local branch; a checkout of another
-    // ref has it only as a remote-tracking one, and CI - the one place this check exists to run,
-    // because it is the one place that needs nothing installed - is always such a checkout. The
-    // first run of this check in CI found no local branch of that name, skipped this half in
-    // silence and reported ok: a green verdict over nothing read, one commit after `R27` was
-    // written against exactly that. So the ref is found or the check refuses. HEAD is not a
-    // candidate: on a feature branch its first parents are that branch's own commits, which are
-    // not merges and never had to be.
-    const ref = ['refs/heads/', 'refs/remotes/origin/'].map(p => p + mainline)
-      .find(r => quietly('rev-parse', '-q', '--verify', r).trim())
-    if (!ref) {
-      problems.push({
-        file: 'the log', line: 0,
-        problem: `no ref here holds ${mainline}, so the graph half of this audit would read nothing - fetch the mainline, or record ward.mainline if that is not its name`,
-      })
-      return problems
-    }
-    for (const line of git('rev-list', '--first-parent', '--format=%H %P', ref).split('\n')) {
-      if (!line || line.startsWith('commit ')) continue
-      const [sha, ...parents] = line.split(' ').filter(Boolean)
+    // THE MAINLINE, judged by the graph. Every node on it is the commit a merge produced, except
+    // the one a repository has to start with.
+    for (const { sha, parents } of mainlineCommits(repo.ref)) {
       if (parents.length >= 2 || parents.length === 0) continue
       problems.push({
         file: 'the log', line: 0,
-        problem: `${sha.slice(0, 7)} "${quietly('log', '-1', '--format=%s', sha).trim()}" is on ${mainline} and is not a merge, so nothing judged what it put there`,
+        problem: `${sha.slice(0, 7)} "${quietly('log', '-1', '--format=%s', sha).trim()}" is on ${repo.mainline} and is not a merge, so nothing judged what it put there`,
       })
     }
     return problems
