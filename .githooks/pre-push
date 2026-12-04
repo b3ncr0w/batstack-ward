@@ -75,9 +75,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo "  The checks and the suite passed here, on this machine. That is not the runner." >&2
     echo >&2
     echo "  git push $remote $mainline:refs/heads/$verify" >&2
-    echo "  gh run watch \$(gh run list --branch $verify --limit 1 --json databaseId -q '.[0].databaseId') --exit-status" >&2
     echo >&2
-    echo "  Then push again: the sha is the same, so that run answers for this push." >&2
+    echo "  Then push again. This gate reads the run for this sha and no other, so it will say" >&2
+    echo "  whether that run has finished and what it concluded. A run picked by branch instead" >&2
+    echo "  can be the previous one on that branch, which answers for different content." >&2
     echo "  Lift this for one push with WARD_SKIP_GATE=1." >&2
     refused=1
     continue

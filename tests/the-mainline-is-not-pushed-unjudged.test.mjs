@@ -75,6 +75,10 @@ test('a mainline push CI has never seen is refused, and the refusal says how to 
   assert.equal(r.ok, false, 'a commit no run has touched was pushed to the mainline')
   assert.match(r.out, /CI has never run on/)
   assert.match(r.out, /git push origin main:refs\/heads\/preview/)
+  // The sha, because a run picked by branch can be the previous one on that branch - which is the
+  // trap this gate exists to close, and the refusal must not hand it back as the remedy.
+  assert.match(r.out, new RegExp(SHA))
+  assert.doesNotMatch(r.out, /--branch/)
 })
 
 test('the verification branch in the refusal is the one this repository recorded', () => {
