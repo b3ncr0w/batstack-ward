@@ -121,6 +121,7 @@ at the fix. It is finished when the thing that would have caught it exists.
 | any piece of work, from its first line | `building.md` |
 | the change has a shape and the shape is not settled | `designing.md` |
 | the work is done and has to be shown to be done | `verifying.md` |
+| the change is a restructuring and behaviour is not to move | `verifying.md` |
 | a rule was found, or an unkept one has to be recorded | `keeping.md` |
 | it is going out | `releasing.md` |
 | a document, a README or a comment is being written | `documents.md` |

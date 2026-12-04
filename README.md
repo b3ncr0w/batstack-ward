@@ -5,7 +5,7 @@ an agent from the same files.
 
 A ward is both the act of guarding and the thing placed under guard. That is what this is: every
 rule in it names the thing that refuses a breach - its *keeper* - and a rule with no keeper is
-listed as such rather than believed. 12 of the 27 rules currently are, and a check refuses that
+listed as such rather than believed. 12 of the 28 rules currently are, and a check refuses that
 figure once it stops matching the file.
 
 ## Layout
