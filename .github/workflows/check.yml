@@ -20,7 +20,13 @@ jobs:
   suites:
     runs-on: ubuntu-latest
     steps:
+      # THE WHOLE HISTORY, because part of what this suite asserts is read out of it. bin/ward-init
+      # decides whether a gate in a product is this base's copy or the product's own work by
+      # looking for its bytes among every version this repository has ever had at that path, and
+      # the cases that assert those verdicts clone this checkout. checkout@v4 fetches one commit by
+      # default, which makes the clone shallow too - and this run went red on exactly that.
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: node --test "tests/*.test.mjs"
