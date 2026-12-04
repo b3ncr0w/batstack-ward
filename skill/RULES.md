@@ -118,7 +118,9 @@ sha rather than by branch name.
 *Keeper: a gate* - `.githooks/pre-push` refuses a push of the mainline until a completed CI run on
 that exact sha has succeeded, and refuses equally when the verdict cannot be read at all.
 *Status: in Ward, the gate, with `ward.verify` naming the verification branch and `preview` as its
-default. Elsewhere: whatever that product installed, and nothing by default.*
+default. Elsewhere: `bin/ward-init` installs it only where that branch is in the workflow's push
+triggers, and holds it back and says so where it is not - a gate whose verdict can never exist
+refuses every push, which is a mainline nobody can reach rather than a rule nobody can breach.*
 
 ## Part two - nothing refuses the breach
 

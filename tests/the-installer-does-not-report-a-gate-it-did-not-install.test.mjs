@@ -9,7 +9,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, lstatSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, lstatSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -130,4 +130,59 @@ test('a project with no seeded check is not told the seeded check reads an empty
   const out = run(dir)
   assert.doesNotMatch(out, /reading an empty tree/, out)
   rmSync(dir, { recursive: true, force: true })
+})
+
+// The push gate refuses a mainline push until CI has passed that sha, and refuses equally when it
+// cannot read a verdict. Installed where no run will ever exist on the verification branch, those
+// two together make the mainline unpushable - a gate that cannot pass, delivered as a keeper. It
+// happened in a real product: its workflow triggers on its own two branches and on nothing else.
+
+const workflow = (dir, body) => {
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
+  writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), body)
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/ci: a workflow of its own', '--no-verify'])
+}
+
+test('a push gate that could never pass is not installed, and R26 is named as unkept', () => {
+  const dir = repo()
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
+  workflow(dir, 'name: check\non:\n  push:\n    branches: [main, beta]\n  pull_request:\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node checks/run.mjs\n')
+
+  const out = run(dir)
+  assert.match(out, /skip\s+\.githooks\/pre-push/)
+  assert.match(out, /R26 is unkept here/)
+  assert.match(out, /branches: \[main, preview\]/, 'the warning does not say what to add')
+  assert.equal(existsSync(join(dir, '.githooks', 'pre-push')), false, 'a gate that cannot pass was installed')
+  assert.equal(existsSync(join(dir, '.git', 'hooks', 'pre-push')), false, 'a link was made to a gate that was not written')
+})
+
+test('the workflow this run writes triggers on the branch the push gate reads', () => {
+  const dir = repo()
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
+
+  const out = run(dir)
+  assert.equal(existsSync(join(dir, '.githooks', 'pre-push')), true, 'the push gate was held back where its verdict is reachable')
+  const wf = readFileSync(join(dir, '.github', 'workflows', 'check.yml'), 'utf8')
+  const verify = git(dir, ['config', '--get', 'ward.verify']).trim()
+  assert.equal(verify, 'preview')
+  assert.match(wf, new RegExp(`branches: \\[main, ${verify}\\]`), 'nothing would ever run on the verification branch')
+  assert.doesNotMatch(out, /R26 is unkept/)
+})
+
+// It searched for one spelling of the check command and warned when that exact string was absent,
+// so a workflow running `npm run check` where this resolved `npm run -s check` was reported as
+// running no checks at all. One false line in a list of three teaches the reader to skip the list.
+test('a workflow running the checks under another spelling is not called empty', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), '{\n  "scripts": { "check": "node checks/run.mjs", "test": "node --test t" }\n}\n')
+  writeFileSync(join(dir, 'package-lock.json'), '{}')
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
+  workflow(dir, 'name: check\non:\n  push:\n    branches: [main, preview]\n  pull_request:\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run check\n')
+
+  const out = run(dir)
+  assert.doesNotMatch(out, /mentions .* which is what this run took the checks to be/)
 })
