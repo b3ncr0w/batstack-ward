@@ -13,6 +13,13 @@
 // The area comes from the merge subject, so a merge that names none would be a commit this check
 // cannot place. It is refused rather than skipped, because a blind spot that reports nothing is
 // worse than a refusal that says what is missing.
+//
+// WHAT THIS RESTS ON, FOR A PRODUCT THAT TAKES IT. The pattern below is this base's own merge
+// convention and not a property of a git log, so where merges read any other way every one of
+// them is a finding, forever - and an exceptions file naming each is a list that grows with the
+// history rather than a decision. A product that writes merges its own way cannot run this one as
+// it stands and records the reason in checks/declined; the refusal stays, because the alternative
+// is a check that passes on the merges it could not read.
 
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
