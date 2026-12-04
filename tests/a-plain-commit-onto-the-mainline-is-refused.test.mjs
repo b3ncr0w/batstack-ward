@@ -17,7 +17,9 @@ const HOOKS = join(fileURLToPath(import.meta.url), '..', '..', '.githooks')
 
 const git = (cwd, args, env = {}) => {
   try {
-    return { ok: true, out: execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...env } }) }
+    return { ok: true, out: execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe', // The gates read their own bypasses from the environment, so a shell that exported one would
+    // otherwise make every case here pass without a gate having decided anything.
+    env: { ...process.env, WARD_SKIP_SUBJECT: '', WARD_SKIP_GATE: '', ...env } }) }
   } catch (e) {
     return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }
   }

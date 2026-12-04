@@ -158,7 +158,7 @@ test('this repository is green, and the commit it excepts really would be refuse
   const message = join(dir, 'COMMIT_EDITMSG')
   writeFileSync(message, `${subject}\n`)
   assert.throws(
-    () => execFileSync('sh', [join(WARD, '.githooks', 'commit-msg'), message], { cwd: WARD, stdio: 'pipe', env: { ...process.env, WARD_PARENTS: '1' } }),
+    () => execFileSync('sh', [join(WARD, '.githooks', 'commit-msg'), message], { cwd: WARD, stdio: 'pipe', env: { ...process.env, WARD_SKIP_SUBJECT: '', WARD_SKIP_GATE: '', WARD_PARENTS: '1' } }),
     'the excepted commit passes the gate, so the exception says nothing',
   )
 })

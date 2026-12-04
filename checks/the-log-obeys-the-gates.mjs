@@ -69,7 +69,13 @@ export default {
       writeFileSync(message, `${subject}\n`)
       try {
         execFileSync('sh', [join(ROOT, GATE), message], {
-          cwd: ROOT, stdio: 'pipe', env: { ...process.env, WARD_PARENTS: String(parents.length) },
+          cwd: ROOT,
+          stdio: 'pipe',
+          // The gate's own bypasses are cleared before it is asked anything. They are read from the
+          // environment, and this audit inherits the environment of whoever ran it - so one
+          // exported WARD_SKIP_SUBJECT would have made the gate exit 0 on every subject in the log
+          // and this check report that the convention holds.
+          env: { ...process.env, WARD_SKIP_SUBJECT: '', WARD_SKIP_GATE: '', WARD_PARENTS: String(parents.length) },
         })
       } catch (e) {
         const said = `${e.stdout ?? ''}${e.stderr ?? ''}`.split('\n').map(l => l.trim()).filter(Boolean)
