@@ -1,6 +1,7 @@
 // The list of checks, in the order they run. A check is added here and nowhere else.
 
 import keeper from './every-rule-has-a-keeper.mjs'
+import plainly from './every-rule-is-stated-plainly.mjs'
 import stable from './rule-ids-are-stable.mjs'
 import count from './the-keeper-count-is-current.mjs'
 import scoped from './status-lines-name-their-repository.mjs'
@@ -13,5 +14,5 @@ import page from './page-matches-skill.mjs'
 import sourced from './claims-are-sourced.mjs'
 import portable from './no-platform-only-shell.mjs'
 
-export default [keeper, stable, count, scoped, router, loop, refs, prose, wrapped, page, sourced,
-  portable]
+export default [keeper, plainly, stable, count, scoped, router, loop, refs, prose, wrapped, page,
+  sourced, portable]
