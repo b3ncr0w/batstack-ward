@@ -346,7 +346,7 @@ td:first-child { padding-right: 1.1rem }
   <p class="sub">Reference material for a person. Not loaded by any agent.</p>
   <ol>
       <li><a class="file" href="#readme">Library</a>
-        <ul><li><a href="#readme--how-a-source-is-marked">How a source is marked</a></li></ul>
+        <ul><li><a href="#readme--how-an-item-is-laid-out">How an item is laid out</a></li><li><a href="#readme--how-a-source-is-marked">How a source is marked</a></li></ul>
       </li>
       <li><a class="file" href="#flow">Flow: how work moves</a>
         <ul><li><a href="#flow--little-s-law">Little's law</a></li><li><a href="#flow--kingman-s-formula">Kingman's formula</a></li><li><a href="#flow--cost-of-delay-batch-size-and-queues">Cost of delay, batch size, and queues</a></li><li><a href="#flow--theory-of-constraints">Theory of constraints</a></li><li><a href="#flow--amdahl-s-law">Amdahl's law</a></li><li><a href="#flow--trunk-based-development-and-continuous-delivery">Trunk-based development and continuous delivery</a></li><li><a href="#flow--feature-flags">Feature flags</a></li><li><a href="#flow--what-this-means-for-one-person-with-an-agent">What this means for one person with an agent</a></li></ul>
@@ -375,6 +375,9 @@ td:first-child { padding-right: 1.1rem }
 <p>Reference material for a person. Nothing here is loaded by an agent, and nothing here is a rule - <code>skill/</code> holds the rules. This is the background they came from, and the part worth knowing even where it changed nothing.</p>
 <table><thead><tr><th>File</th><th>What is in it</th></tr></thead><tbody><tr><td><code>flow.md</code></td><td>how work moves, and why the amount open is the thing to control</td></tr><tr><td><code>decisions.md</code></td><td>reversibility, migration, and the ideas about change that keep paying</td></tr><tr><td><code>discovery.md</code></td><td>choosing what to build, and the honest state of the methods for it</td></tr><tr><td><code>measurement.md</code></td><td>measuring a product and a practice, and how measurement corrupts what it measures</td></tr><tr><td><code>agents.md</code></td><td>what is actually known about building software with an AI agent</td></tr></tbody></table>
 <p>A Polish version of each file is in <code>library/pl/</code>.</p>
+<h2 id="readme--how-an-item-is-laid-out">How an item is laid out</h2>
+<p>Every item runs from the plain end to the precise one. First what it says in ordinary words, then what it is for, then the way it is usually got wrong - and only after that the rule as its source states it, its kind, and where it came from.</p>
+<p>The precise statement comes last on purpose. It is the part that carries the conditions, the formula and the exact scope, which is what makes it hard to read and exactly what makes it the thing to come back to once the idea is already understood.</p>
 <h2 id="readme--how-a-source-is-marked">How a source is marked</h2>
 <p>Two markers, because the difference matters and hiding it would be the exact failure this base is built against.</p>
 <ul><li><strong>source opened</strong> - the primary source or an authoritative description of it was read while writing this, and the claim was checked against it.</li><li><strong>attribution only</strong> - the idea and who originated it are well established, and the exact locator was not opened. Treat the wording as a paraphrase and open the source before quoting it.</li></ul>
@@ -388,47 +391,54 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="flow">Flow: how work moves</h1>
 <p>The theme: <strong>the amount of work open at once is the only variable here that one person fully controls, and almost everything else follows from it.</strong></p>
 <h2 id="flow--little-s-law">Little's law</h2>
-<p>In a stable system, the average number of items in it equals the arrival rate times the average time each spends there. Rearranged for work: <strong>cycle time = work in progress / throughput.</strong></p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Little%27s_law - John Little, 1961.</p>
-<p class="note"><em>Kind:</em> theorem. No assumption about how work arrives or in what order it is served.</p>
-<p class="note"><em>Misread:</em> applied to a system that is not stable, where work arrives faster than it leaves and the queue grows without bound; or applied with an inconsistent definition of what is counted.</p>
+<p>Work that is open but unfinished is what makes everything slow. The more of it there is at once, the longer each piece takes to come out the other end - not because anyone is working slower, but because each piece spends most of its life waiting for attention that is being spent elsewhere.</p>
 <p class="note"><em>Use:</em> with throughput roughly fixed, the only lever available alone is cutting what is open.</p>
+<p class="note"><em>Misread:</em> applied to a system that is not stable, where work arrives faster than it leaves and the queue grows without bound; or applied with an inconsistent definition of what is counted.</p>
+<p class="note"><em>The rule:</em> in a stable system, the average number of items in it equals the arrival rate times the average time each spends there. Rearranged for work: <strong>cycle time = work in progress / throughput.</strong></p>
+<p class="note"><em>Kind:</em> theorem. No assumption about how work arrives or in what order it is served.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Little%27s_law - John Little, 1961.</p>
 <h2 id="flow--kingman-s-formula">Kingman's formula</h2>
-<p>For a single server, the average wait grows roughly with utilisation / (1 - utilisation), scaled by how variable the work is. As utilisation approaches full, the wait does not rise - it explodes.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Kingman%27s_formula - 1961.</p>
-<p class="note"><em>Kind:</em> theorem, as a heavy-traffic approximation.</p>
-<p class="note"><em>Misread:</em> quoted as an exact law of teams, and as the source of an "80% utilisation" rule that is not in it.</p>
+<p>A system that is almost always busy has nothing left over to absorb a surprise, so every surprise waits for the one before it to clear. The last slice of spare capacity is what keeps waiting finite; removing it does not make things a little slower, it makes them slower without limit.</p>
 <p class="note"><em>Use:</em> planning oneself at full load is the decision that makes everything late. Variable work needs slack, and the more variable it is, the more.</p>
+<p class="note"><em>Misread:</em> quoted as an exact law of teams, and as the source of an "80% utilisation" rule that is not in it.</p>
+<p class="note"><em>The rule:</em> for a single server, the average wait grows roughly with utilisation / (1 - utilisation), scaled by how variable the work is. As utilisation approaches full, the wait does not rise - it explodes.</p>
+<p class="note"><em>Kind:</em> theorem, as a heavy-traffic approximation.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Kingman%27s_formula - 1961.</p>
 <h2 id="flow--cost-of-delay-batch-size-and-queues">Cost of delay, batch size, and queues</h2>
-<p>Three ideas from the same book. <strong>Cost of delay:</strong> put a number on what a week of delay costs, and most prioritisation arguments resolve themselves. <strong>Batch size:</strong> total cost is U-shaped - a large batch carries holding cost, a small one carries transaction cost - and software has pushed transaction cost so low that small almost always wins. <strong>Queues:</strong> a queue is invisible inventory, so measure and cap the queue rather than the utilisation.</p>
-<p class="note"><em>Attribution only:</em> Donald Reinertsen, <em>The Principles of Product Development Flow</em>, 2009.</p>
-<p class="note"><em>Kind:</em> practice, resting on queueing theorems.</p>
-<p class="note"><em>Misread:</em> treated as a validated empirical study. It is an economic framework with illustrative numbers.</p>
+<p>Three ideas from one book, and all three put a price on something normally left unpriced: what waiting costs, what carrying a large batch costs, and what a queue costs while nobody is counting it. Priced, most arguments about what to do next stop being arguments about taste.</p>
 <p class="note"><em>Use:</em> decide what to do next by what delay costs, not by what is nearly finished.</p>
+<p class="note"><em>Misread:</em> treated as a validated empirical study. It is an economic framework with illustrative numbers.</p>
+<p class="note"><em>The rule:</em> <strong>cost of delay:</strong> put a number on what a week of delay costs, and most prioritisation arguments resolve themselves. <strong>Batch size:</strong> total cost is U-shaped - a large batch carries holding cost, a small one carries transaction cost - and software has pushed transaction cost so low that small almost always wins. <strong>Queues:</strong> a queue is invisible inventory, so measure and cap the queue rather than the utilisation.</p>
+<p class="note"><em>Kind:</em> practice, resting on queueing theorems.</p>
+<p class="note"><em>Attribution only:</em> Donald Reinertsen, <em>The Principles of Product Development Flow</em>, 2009.</p>
 <h2 id="flow--theory-of-constraints">Theory of constraints</h2>
-<p>A system's throughput is set by one bottleneck. Improving anything else changes nothing until the bottleneck moves.</p>
-<p class="note"><em>Attribution only:</em> Eliyahu Goldratt, <em>The Goal</em>, 1984.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> used to justify ignoring everything else permanently; the bottleneck moves once it is fixed, and the next one is somewhere new.</p>
+<p>Every system has one place that sets the pace for the whole of it. Effort spent anywhere else feels like progress and changes nothing, because the work still has to pass through the slowest point on its way out.</p>
 <p class="note"><em>Use:</em> for one person with an agent, the bottleneck is almost always the reading and judging of what came back. Spending on generation speed buys nothing.</p>
-<h2 id="flow--amdahl-s-law">Amdahl's law</h2>
-<p>The speedup from parallelising a task is capped by the fraction that must stay serial. A task that is 20% serial cannot go more than five times faster however many workers are added.</p>
-<p class="note"><em>Attribution only:</em> Gene Amdahl, 1967.</p>
-<p class="note"><em>Kind:</em> theorem.</p>
-<p class="note"><em>Misread:</em> applied to work that is not actually divisible, which is most of a change to one codebase.</p>
-<p class="note"><em>Use:</em> before running several agents, ask what fraction of the work is genuinely independent. If it is small, parallelism buys little and costs coordination.</p>
-<h2 id="flow--trunk-based-development-and-continuous-delivery">Trunk-based development and continuous delivery</h2>
-<p>Short-lived branches and small, frequently integrated batches are associated with higher delivery performance. The mechanism is batch size: a long branch <em>is</em> a large batch.</p>
-<p class="note"><em>Attribution only:</em> Humble and Farley, <em>Continuous Delivery</em>, 2010; Forsgren, Humble and Kim, <em>Accelerate</em>, 2018.</p>
-<p class="note"><em>Kind:</em> study, survey-based and correlational.</p>
-<p class="note"><em>Misread:</em> read as "never branch", or as proof that trunk-based work causes performance. It is a correlation found in survey data.</p>
-<p class="note"><em>Use:</em> a branch's age is the clearest proxy available for how much is at risk if the direction turns.</p>
-<h2 id="flow--feature-flags">Feature flags</h2>
-<p>A flag separates deploying from releasing: ship the code dark, turn it on later. The cost side is usually left out - each flag is inventory, each doubles the number of states that can exist, and a flag nobody retires is permanent dead weight.</p>
-<p class="note"><em>Source opened:</em> https://martinfowler.com/articles/feature-toggles.html - Pete Hodgson, 2017.</p>
+<p class="note"><em>Misread:</em> used to justify ignoring everything else permanently; the bottleneck moves once it is fixed, and the next one is somewhere new.</p>
+<p class="note"><em>The rule:</em> a system's throughput is set by one bottleneck. Improving anything else changes nothing until the bottleneck moves.</p>
 <p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> counted only as risk reduction. The article's own cautionary case is a firm destroyed in minutes by stale flagged code.</p>
+<p class="note"><em>Attribution only:</em> Eliyahu Goldratt, <em>The Goal</em>, 1984.</p>
+<h2 id="flow--amdahl-s-law">Amdahl's law</h2>
+<p>Splitting work across more workers only helps the part that can genuinely happen at the same time. Whatever has to happen in order sets a floor under the total, and that floor is reached fast - after which every worker added brings coordination and nothing else.</p>
+<p class="note"><em>Use:</em> before running several agents, ask what fraction of the work is genuinely independent. If it is small, parallelism buys little and costs coordination.</p>
+<p class="note"><em>Misread:</em> applied to work that is not actually divisible, which is most of a change to one codebase.</p>
+<p class="note"><em>The rule:</em> the speedup from parallelising a task is capped by the fraction that must stay serial. A task that is 20% serial cannot go more than five times faster however many workers are added.</p>
+<p class="note"><em>Kind:</em> theorem.</p>
+<p class="note"><em>Attribution only:</em> Gene Amdahl, 1967.</p>
+<h2 id="flow--trunk-based-development-and-continuous-delivery">Trunk-based development and continuous delivery</h2>
+<p>Work sitting on its own branch is work nobody else has seen, and the longer it sits the further the rest of the codebase moves away from it. Merging small pieces often keeps that gap small, which is why the practice is really about batch size under another name.</p>
+<p class="note"><em>Use:</em> a branch's age is the clearest proxy available for how much is at risk if the direction turns.</p>
+<p class="note"><em>Misread:</em> read as "never branch", or as proof that trunk-based work causes performance. It is a correlation found in survey data.</p>
+<p class="note"><em>The rule:</em> short-lived branches and small, frequently integrated batches are associated with higher delivery performance. The mechanism is batch size: a long branch <em>is</em> a large batch.</p>
+<p class="note"><em>Kind:</em> study, survey-based and correlational.</p>
+<p class="note"><em>Attribution only:</em> Humble and Farley, <em>Continuous Delivery</em>, 2010; Forsgren, Humble and Kim, <em>Accelerate</em>, 2018.</p>
+<h2 id="flow--feature-flags">Feature flags</h2>
+<p>A flag lets code reach production switched off, so the decision to deploy stops being the decision to release. What is easy to miss is the other side: every flag left in place is a permanent fork in how the system can behave, and the combinations multiply faster than anyone tracks them.</p>
 <p class="note"><em>Use:</em> give every flag an owner and an expiry at the moment it is created, or do not add it.</p>
+<p class="note"><em>Misread:</em> counted only as risk reduction. The article's own cautionary case is a firm destroyed in minutes by stale flagged code.</p>
+<p class="note"><em>The rule:</em> a flag separates deploying from releasing: ship the code dark, turn it on later. The cost side is usually left out - each flag is inventory, each doubles the number of states that can exist, and a flag nobody retires is permanent dead weight.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Source opened:</em> https://martinfowler.com/articles/feature-toggles.html - Pete Hodgson, 2017.</p>
 <h2 id="flow--what-this-means-for-one-person-with-an-agent">What this means for one person with an agent</h2>
 <p>The agent moves throughput, not review capacity. Little's law then says the thing that must stay small is what is open at once - which is why the base caps threads per area rather than capping anything about how much the agent writes.</p>
     </section>
@@ -438,81 +448,94 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="decisions">Decisions and change</h1>
 <p>The theme: <strong>the cost of a decision is not the decision, it is what gets built on top of it before anyone asks how stable it was.</strong></p>
 <h2 id="decisions--one-way-and-two-way-doors">One-way and two-way doors</h2>
-<p>A two-way door costs about as much to undo as to make; a one-way door does not. Reversible decisions should be made fast, by whoever is holding the work. Irreversible ones earn the time.</p>
-<p class="note"><em>Attribution only:</em> Jeff Bezos, Amazon shareholder letter, mid-2010s. The letter year is commonly given as 2015 or 2016 and was not verified.</p>
-<p class="note"><em>Kind:</em> heuristic.</p>
-<p class="note"><em>Misread:</em> assuming most decisions are two-way without examining the cost of undoing. Reversibility is something a decision loses over time - through stored data, a published interface, a contract, or simply through work piling on top of it.</p>
+<p>Some decisions can be walked back at about the cost of making them, and some cannot. Treating both kinds the same is what makes the cheap ones slow and the expensive ones rushed.</p>
 <p class="note"><em>Use:</em> set how much analysis a choice earns by the cost of undoing it, not by how important it feels.</p>
+<p class="note"><em>Misread:</em> assuming most decisions are two-way without examining the cost of undoing. Reversibility is something a decision loses over time - through stored data, a published interface, a contract, or simply through work piling on top of it.</p>
+<p class="note"><em>The rule:</em> a two-way door costs about as much to undo as to make; a one-way door does not. Reversible decisions should be made fast, by whoever is holding the work. Irreversible ones earn the time.</p>
+<p class="note"><em>Kind:</em> heuristic.</p>
+<p class="note"><em>Attribution only:</em> Jeff Bezos, Amazon shareholder letter, mid-2010s. The letter year is commonly given as 2015 or 2016 and was not verified.</p>
 <h2 id="decisions--parallel-change-or-expand-contract">Parallel change, or expand-contract</h2>
-<p>To change a shape without a coordinated cut-over: <strong>expand</strong> - add the new shape beside the old; <strong>migrate</strong> - move every caller; <strong>contract</strong> - remove the old. Each step ships on its own.</p>
-<p class="note"><em>Source opened:</em> https://martinfowler.com/bliki/ParallelChange.html</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> skipping the contract step, which leaves two permanent paths and doubles every future change in that area.</p>
+<p>A shape used in many places cannot be swapped in one move without stopping everything that touches it. Running the old and the new side by side for a while turns one risky cut-over into three small steps, each of which ships and is judged on its own.</p>
 <p class="note"><em>Use:</em> this is how a one-way door becomes two two-way ones. It is the single most useful technique on this page.</p>
+<p class="note"><em>Misread:</em> skipping the contract step, which leaves two permanent paths and doubles every future change in that area.</p>
+<p class="note"><em>The rule:</em> to change a shape without a coordinated cut-over: <strong>expand</strong> - add the new shape beside the old; <strong>migrate</strong> - move every caller; <strong>contract</strong> - remove the old. Each step ships on its own.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Source opened:</em> https://martinfowler.com/bliki/ParallelChange.html</p>
 <h2 id="decisions--the-strangler-fig">The strangler fig</h2>
-<p>Replace a system piece by piece behind a facade that routes to old or new, rather than rewriting it and switching over.</p>
-<p class="note"><em>Attribution only:</em> Martin Fowler, around 2004.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> used as a reason to begin a rewrite at all; the pattern is about how to survive one that is already necessary.</p>
+<p>A system too large to rewrite in one go can still be replaced, as long as something in front of it decides, request by request, whether the old part or the new part answers. The old system shrinks until there is nothing left of it to switch over.</p>
 <p class="note"><em>Use:</em> when the honest answer is "this needs replacing", this is the shape that does not stop delivery while it happens.</p>
-<h2 id="decisions--chesterton-s-fence">Chesterton's fence</h2>
-<p>Do not remove something whose purpose is unknown until the purpose is known.</p>
-<p class="note"><em>Attribution only:</em> G. K. Chesterton, <em>The Thing</em>, 1929.</p>
-<p class="note"><em>Kind:</em> heuristic.</p>
-<p class="note"><em>Misread:</em> quoted as a reason never to remove anything. It demands investigation, not preservation - once the reason is known and gone, removal is the right answer.</p>
-<p class="note"><em>Use:</em> an odd-looking guard in code is a finding, not a mess. Find what it was for first.</p>
-<h2 id="decisions--gall-s-law">Gall's law</h2>
-<p>A complex system that works is invariably found to have evolved from a simple system that worked. A complex system designed from scratch tends not to work and cannot be patched into working.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Gall%27s_law - John Gall, 1975.</p>
-<p class="note"><em>Kind:</em> observation.</p>
-<p class="note"><em>Misread:</em> stated as a theorem. The name was applied by others, and the claim is a pattern, not a proof.</p>
-<p class="note"><em>Use:</em> ship the smallest thing that works end to end, then extend it. See the walking skeleton in <code>discovery.md</code>.</p>
-<h2 id="decisions--yagni-and-the-rule-of-three">YAGNI, and the rule of three</h2>
-<p>Do not build for a need that does not exist yet. Abstract on the third repetition, not the second.</p>
-<p class="note"><em>Attribution only:</em> YAGNI from Extreme Programming; the rule of three credited to Don Roberts in Fowler's <em>Refactoring</em>, 1999.</p>
-<p class="note"><em>Kind:</em> heuristic.</p>
-<p class="note"><em>Misread:</em> used to skip design that is cheap now and expensive later. A data model and a published interface are exactly where guessing early is worth it, because both are one-way doors.</p>
-<p class="note"><em>Use:</em> when tempted by a primitive nothing calls yet, copy once more instead.</p>
-<h2 id="decisions--technical-debt-as-it-was-actually-meant">Technical debt, as it was actually meant</h2>
-<p>Shipping code that reflects an incomplete understanding, deliberately, in order to learn faster - on the condition that it is refactored as the understanding arrives. The interest is the cost of working around the mismatch between the code and what is now known.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Technical_debt - Ward Cunningham, 1992.</p>
-<p class="note"><em>Kind:</em> practice, and a metaphor.</p>
-<p class="note"><em>Misread:</em> applied to any messy code, or to code written in ignorance. Neither is a loan. Cunningham was explicit that the debt is only worth taking if it is repaid.</p>
-<p class="note"><em>Use:</em> before taking a shortcut, say what would make it repaid and when. If that sentence cannot be written, it is not debt, it is just worse code.</p>
-<h2 id="decisions--hyrum-s-law">Hyrum's law</h2>
-<p>With enough users, every observable behaviour of a system will be depended on by somebody, regardless of what was promised.</p>
-<p class="note"><em>Source opened:</em> https://www.hyrumslaw.com/</p>
-<p class="note"><em>Kind:</em> observation.</p>
-<p class="note"><em>Misread:</em> used as a reason never to change anything. It is about interfaces with many independent users, which most internal code is not.</p>
-<p class="note"><em>Use:</em> how carefully to treat an output format, a public interface or anything another program parses.</p>
-<h2 id="decisions--lehman-s-laws-of-software-evolution">Lehman's laws of software evolution</h2>
-<p>Two of them matter in practice. <strong>Continuing change:</strong> a system embedded in real-world use must be adapted or it becomes progressively less satisfactory. <strong>Increasing complexity:</strong> complexity rises as it evolves, unless work is deliberately spent reducing it.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution - from 1974.</p>
-<p class="note"><em>Kind:</em> observation, drawn from industrial system studies.</p>
-<p class="note"><em>Misread:</em> applied to all software. The laws are scoped to systems embedded in a real-world activity, which changes under them.</p>
-<p class="note"><em>Use:</em> budget for structural work as a standing cost. A live system that is not being simplified is getting worse at a predictable rate - and <code>agents.md</code> has the measured version of this for agent-assisted work.</p>
-<h2 id="decisions--the-second-system-effect">The second-system effect</h2>
-<p>A designer's second system tends to be over-engineered, stuffed with everything held back from the first.</p>
-<p class="note"><em>Attribution only:</em> Fred Brooks, <em>The Mythical Man-Month</em>, 1975.</p>
-<p class="note"><em>Kind:</em> observation.</p>
-<p class="note"><em>Misread:</em> taken as a law that every rewrite fails.</p>
-<p class="note"><em>Use:</em> be most suspicious of the rewrite that feels most exciting.</p>
-<h2 id="decisions--the-pre-mortem">The pre-mortem</h2>
-<p>Before starting, assume it has failed, and write down why. People generate far more concrete risks when failure is stated as fact rather than as a possibility.</p>
-<p class="note"><em>Attribution only:</em> Gary Klein, <em>Harvard Business Review</em>, 2007.</p>
+<p class="note"><em>Misread:</em> used as a reason to begin a rewrite at all; the pattern is about how to survive one that is already necessary.</p>
+<p class="note"><em>The rule:</em> replace a system piece by piece behind a facade that routes to old or new, rather than rewriting it and switching over.</p>
 <p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> run as a risk register. The value is in the grammar - "it failed because" rather than "it might fail if".</p>
-<p class="note"><em>Use:</em> ten minutes before a one-way door.</p>
-<h2 id="decisions--the-cost-of-change-curve-and-the-argument-about-it">The cost-of-change curve, and the argument about it</h2>
-<p>The classical claim is that the cost of fixing a defect rises sharply the later it is found, which argues for heavy up-front design. The counter-claim is that modern practice flattens that curve, which argues for deciding late.</p>
-<p class="note"><em>Attribution only:</em> Barry Boehm, 1981; challenged by Kent Beck, 1999.</p>
-<p class="note"><em>Kind:</em> study, and contested. Both sides are cited far more confidently than the evidence supports.</p>
-<p class="note"><em>Use:</em> knowing it is contested is the usable part. Decide up front where the door is one-way, and late where it is not, rather than adopting either camp.</p>
-<h2 id="decisions--deep-modules">Deep modules</h2>
-<p>Prefer a small interface over a large one, and put the complexity behind it. A wrapper that exposes as much as it hides has added a layer and removed nothing.</p>
-<p class="note"><em>Attribution only:</em> John Ousterhout, <em>A Philosophy of Software Design</em>, 2018.</p>
+<p class="note"><em>Attribution only:</em> Martin Fowler, around 2004.</p>
+<h2 id="decisions--chesterton-s-fence">Chesterton's fence</h2>
+<p>Something odd in a system is usually a repair for a problem nobody remembers having. Taking it out looks like tidying and is actually re-opening whatever it was closing.</p>
+<p class="note"><em>Use:</em> an odd-looking guard in code is a finding, not a mess. Find what it was for first.</p>
+<p class="note"><em>Misread:</em> quoted as a reason never to remove anything. It demands investigation, not preservation - once the reason is known and gone, removal is the right answer.</p>
+<p class="note"><em>The rule:</em> do not remove something whose purpose is unknown until the purpose is known.</p>
 <p class="note"><em>Kind:</em> heuristic.</p>
+<p class="note"><em>Attribution only:</em> G. K. Chesterton, <em>The Thing</em>, 1929.</p>
+<h2 id="decisions--gall-s-law">Gall's law</h2>
+<p>Systems that work got that way by growing out of smaller systems that also worked. Designing the finished, complicated version up front skips the only process that has ever produced one.</p>
+<p class="note"><em>Use:</em> ship the smallest thing that works end to end, then extend it. See the walking skeleton in <code>discovery.md</code>.</p>
+<p class="note"><em>Misread:</em> stated as a theorem. The name was applied by others, and the claim is a pattern, not a proof.</p>
+<p class="note"><em>The rule:</em> a complex system that works is invariably found to have evolved from a simple system that worked. A complex system designed from scratch tends not to work and cannot be patched into working.</p>
+<p class="note"><em>Kind:</em> observation.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Gall%27s_law - John Gall, 1975.</p>
+<h2 id="decisions--yagni-and-the-rule-of-three">YAGNI, and the rule of three</h2>
+<p>Most guesses about what will be needed later turn out wrong, and the code written for them has to be carried anyway. Waiting until the same thing has been written out a third time means the shared version is shaped by cases that actually happened.</p>
+<p class="note"><em>Use:</em> when tempted by a primitive nothing calls yet, copy once more instead.</p>
+<p class="note"><em>Misread:</em> used to skip design that is cheap now and expensive later. A data model and a published interface are exactly where guessing early is worth it, because both are one-way doors.</p>
+<p class="note"><em>The rule:</em> do not build for a need that does not exist yet. Abstract on the third repetition, not the second.</p>
+<p class="note"><em>Kind:</em> heuristic.</p>
+<p class="note"><em>Attribution only:</em> YAGNI from Extreme Programming; the rule of three credited to Don Roberts in Fowler's <em>Refactoring</em>, 1999.</p>
+<h2 id="decisions--technical-debt-as-it-was-actually-meant">Technical debt, as it was actually meant</h2>
+<p>The word was borrowed from borrowing. Something deliberately simplified is shipped in order to learn sooner, and it is paid back once the lesson has arrived. What is paid in the meantime is the extra effort of working around a model already known to be wrong.</p>
+<p class="note"><em>Use:</em> before taking a shortcut, say what would make it repaid and when. If that sentence cannot be written, it is not debt, it is just worse code.</p>
+<p class="note"><em>Misread:</em> applied to any messy code, or to code written in ignorance. Neither is a loan. Cunningham was explicit that the debt is only worth taking if it is repaid.</p>
+<p class="note"><em>The rule:</em> shipping code that reflects an incomplete understanding, deliberately, in order to learn faster - on the condition that it is refactored as the understanding arrives. The interest is the cost of working around the mismatch between the code and what is now known.</p>
+<p class="note"><em>Kind:</em> practice, and a metaphor.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Technical_debt - Ward Cunningham, 1992.</p>
+<h2 id="decisions--hyrum-s-law">Hyrum's law</h2>
+<p>Whatever a system actually does, somebody is relying on it, including the parts nobody meant to promise. The documented contract describes intentions; the real contract is everything observable from outside.</p>
+<p class="note"><em>Use:</em> how carefully to treat an output format, a public interface or anything another program parses.</p>
+<p class="note"><em>Misread:</em> used as a reason never to change anything. It is about interfaces with many independent users, which most internal code is not.</p>
+<p class="note"><em>The rule:</em> with enough users, every observable behaviour of a system will be depended on by somebody, regardless of what was promised.</p>
+<p class="note"><em>Kind:</em> observation.</p>
+<p class="note"><em>Source opened:</em> https://www.hyrumslaw.com/</p>
+<h2 id="decisions--lehman-s-laws-of-software-evolution">Lehman's laws of software evolution</h2>
+<p>Two of them matter in practice. A system that is being used has to keep changing, because the world it sits in keeps changing. And each change tends to add structure rather than remove it, so without deliberate effort the thing gets harder to work on at a steady, predictable rate.</p>
+<p class="note"><em>Use:</em> budget for structural work as a standing cost. A live system that is not being simplified is getting worse at a predictable rate - and <code>agents.md</code> has the measured version of this for agent-assisted work.</p>
+<p class="note"><em>Misread:</em> applied to all software. The laws are scoped to systems embedded in a real-world activity, which changes under them.</p>
+<p class="note"><em>The rule:</em> <strong>continuing change:</strong> a system embedded in real-world use must be adapted or it becomes progressively less satisfactory. <strong>Increasing complexity:</strong> complexity rises as it evolves, unless work is deliberately spent reducing it.</p>
+<p class="note"><em>Kind:</em> observation, drawn from industrial system studies.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Lehman%27s_laws_of_software_evolution - from 1974.</p>
+<h2 id="decisions--the-second-system-effect">The second-system effect</h2>
+<p>The version built after the first one is where every idea cut from the first one finally gets in. What made the first one work was the constraint, and the second is built without it.</p>
+<p class="note"><em>Use:</em> be most suspicious of the rewrite that feels most exciting.</p>
+<p class="note"><em>Misread:</em> taken as a law that every rewrite fails.</p>
+<p class="note"><em>The rule:</em> a designer's second system tends to be over-engineered, stuffed with everything held back from the first.</p>
+<p class="note"><em>Kind:</em> observation.</p>
+<p class="note"><em>Attribution only:</em> Fred Brooks, <em>The Mythical Man-Month</em>, 1975.</p>
+<h2 id="decisions--the-pre-mortem">The pre-mortem</h2>
+<p>Asked what might go wrong, people name a few vague risks. Told that it has already gone wrong and asked why, the same people produce specific, checkable causes. The difference is entirely in how the question is put.</p>
+<p class="note"><em>Use:</em> ten minutes before a one-way door.</p>
+<p class="note"><em>Misread:</em> run as a risk register. The value is in the grammar - "it failed because" rather than "it might fail if".</p>
+<p class="note"><em>The rule:</em> before starting, assume it has failed, and write down why. People generate far more concrete risks when failure is stated as fact rather than as a possibility.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Attribution only:</em> Gary Klein, <em>Harvard Business Review</em>, 2007.</p>
+<h2 id="decisions--the-cost-of-change-curve-and-the-argument-about-it">The cost-of-change curve, and the argument about it</h2>
+<p>Whether a mistake gets dramatically more expensive the later it is found is one of the oldest disputes in the field, and both camps cite it as settled. It is not settled, and taking either side as proven is how a practice ends up either planning everything or planning nothing.</p>
+<p class="note"><em>Use:</em> knowing it is contested is the usable part. Decide up front where the door is one-way, and late where it is not, rather than adopting either camp.</p>
+<p class="note"><em>The rule:</em> the classical claim is that the cost of fixing a defect rises sharply the later it is found, which argues for heavy up-front design. The counter-claim is that modern practice flattens that curve, which argues for deciding late.</p>
+<p class="note"><em>Kind:</em> study, and contested. Both sides are cited far more confidently than the evidence supports.</p>
+<p class="note"><em>Attribution only:</em> Barry Boehm, 1981; challenged by Kent Beck, 1999.</p>
+<h2 id="decisions--deep-modules">Deep modules</h2>
+<p>A piece of code earns its place by how much it lets a caller stop thinking about. Something that has to be understood in full before it can be used has moved the work rather than removed it.</p>
 <p class="note"><em>Use:</em> the test for whether an abstraction earned its place.</p>
+<p class="note"><em>The rule:</em> prefer a small interface over a large one, and put the complexity behind it. A wrapper that exposes as much as it hides has added a layer and removed nothing.</p>
+<p class="note"><em>Kind:</em> heuristic.</p>
+<p class="note"><em>Attribution only:</em> John Ousterhout, <em>A Philosophy of Software Design</em>, 2018.</p>
     </section>
 
     <section id="sec-discovery">
@@ -520,63 +543,73 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="discovery">Choosing what to build</h1>
 <p>The theme: <strong>the methods here are weaker than their advocates claim and stronger than nothing. The honest state of each one is part of the material.</strong></p>
 <h2 id="discovery--jobs-to-be-done">Jobs to be done</h2>
-<p>People adopt a product to make progress in a situation. Study the situation and the progress sought, not the demographic.</p>
-<p class="note"><em>Attribution only:</em> popularised by Clayton Christensen, <em>The Innovator's Solution</em>, 2003; Tony Ulwick's outcome-driven work predates it.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> treated as one method with one owner. There are at least three incompatible schools using the name.</p>
+<p>Nobody reaches for a product because of who they are. They reach for it because of a situation they are in and something they are trying to get done, and the situation is what repeats across people who otherwise have nothing in common.</p>
 <p class="note"><em>Use:</em> describing who a product is for by circumstance rather than by category.</p>
+<p class="note"><em>Misread:</em> treated as one method with one owner. There are at least three incompatible schools using the name.</p>
+<p class="note"><em>The rule:</em> people adopt a product to make progress in a situation. Study the situation and the progress sought, not the demographic.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Attribution only:</em> popularised by Clayton Christensen, <em>The Innovator's Solution</em>, 2003; Tony Ulwick's outcome-driven work predates it.</p>
 <h2 id="discovery--the-kano-model">The Kano model</h2>
-<p>Features fall into kinds: must-be (absence causes dissatisfaction, presence earns nothing), one-dimensional (more is better), attractive (absence is fine, presence delights), indifferent, and reverse. The kinds are found by asking about each feature twice - once present, once absent.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Kano_model - Noriaki Kano and others, 1984.</p>
-<p class="note"><em>Kind:</em> practice, a survey method.</p>
-<p class="note"><em>Misread:</em> categories treated as fixed properties. An attractive feature becomes must-be once competitors have it, which is the whole dynamic the model is for.</p>
+<p>Not every feature earns the same kind of credit. Some are noticed only when missing, some pay off in proportion to how much there is, and some are noticed only when present. Spending on one kind as though it were another is how effort disappears without anybody being happier.</p>
 <p class="note"><em>Use:</em> separating what prevents dissatisfaction from what earns anything, which are different budgets.</p>
+<p class="note"><em>Misread:</em> categories treated as fixed properties. An attractive feature becomes must-be once competitors have it, which is the whole dynamic the model is for.</p>
+<p class="note"><em>The rule:</em> features fall into kinds: must-be (absence causes dissatisfaction, presence earns nothing), one-dimensional (more is better), attractive (absence is fine, presence delights), indifferent, and reverse. The kinds are found by asking about each feature twice - once present, once absent.</p>
+<p class="note"><em>Kind:</em> practice, a survey method.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Kano_model - Noriaki Kano and others, 1984.</p>
 <h2 id="discovery--opportunity-solution-trees">Opportunity solution trees</h2>
-<p>Map an outcome to the customer needs that could move it, then to solutions, then to the assumptions each solution rests on - and test the assumptions. Built from continuing interviews rather than from one research phase.</p>
-<p class="note"><em>Source opened:</em> https://www.producttalk.org/opportunity-solution-tree/ - Teresa Torres, trees from 2016; <em>Continuous Discovery Habits</em>, 2021.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> drawn from imagination. A tree built without interview data is a diagram of opinions.</p>
+<p>Going straight from "here is an idea" to "here it is, built" skips the part where anyone finds out whether it was needed. Laying out the outcome, the needs that could move it, the possible solutions and what each one quietly assumes puts that skipped part back on the page.</p>
 <p class="note"><em>Use:</em> it prevents the jump from idea straight to build, which is the commonest failure for a solo developer who is also the only user.</p>
+<p class="note"><em>Misread:</em> drawn from imagination. A tree built without interview data is a diagram of opinions.</p>
+<p class="note"><em>The rule:</em> map an outcome to the customer needs that could move it, then to solutions, then to the assumptions each solution rests on - and test the assumptions. Built from continuing interviews rather than from one research phase.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Source opened:</em> https://www.producttalk.org/opportunity-solution-tree/ - Teresa Torres, trees from 2016; <em>Continuous Discovery Habits</em>, 2021.</p>
 <h2 id="discovery--shape-up">Shape Up</h2>
-<p>Set an <strong>appetite</strong> - the time worth spending - instead of estimating. <strong>Shape</strong> the work before committing to it. Time is fixed and scope flexes. Unfinished work is cancelled by a circuit breaker rather than extended. A <strong>hill chart</strong> shows whether the unknowns are resolved, not how much is done.</p>
-<p class="note"><em>Source opened:</em> https://basecamp.com/shapeup - Ryan Singer, Basecamp.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> adopted as a calendar without the shaping, which is the part that does the work. And hill charts read as progress bars - they are about uncertainty, not completion.</p>
+<p>Rather than asking how long something will take and then holding everyone to the answer, decide first how much it is worth, and let what gets built shrink to fit. Work that does not land inside that budget is dropped instead of extended.</p>
 <p class="note"><em>Use:</em> the appetite is the single most transferable idea here: deciding what a thing is worth before finding out what it would take.</p>
+<p class="note"><em>Misread:</em> adopted as a calendar without the shaping, which is the part that does the work. And hill charts read as progress bars - they are about uncertainty, not completion.</p>
+<p class="note"><em>The rule:</em> set an <strong>appetite</strong> - the time worth spending - instead of estimating. <strong>Shape</strong> the work before committing to it. Time is fixed and scope flexes. Unfinished work is cancelled by a circuit breaker rather than extended. A <strong>hill chart</strong> shows whether the unknowns are resolved, not how much is done.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Source opened:</em> https://basecamp.com/shapeup - Ryan Singer, Basecamp.</p>
 <h2 id="discovery--build-measure-learn-and-the-case-against-it">Build, measure, learn - and the case against it</h2>
-<p>Run the smallest experiment that would change a decision, measure, and learn before building more. The published criticism is substantial: that the loop becomes an end in itself, that its support is anecdotal, that it imports manufacturing thinking and so yields incremental results, and that it fits badly where testing is expensive.</p>
-<p class="note"><em>Attribution only:</em> Eric Ries, <em>The Lean Startup</em>, 2011; criticism from Ben Horowitz, Erin Griffith, and academic work on lean's origins.</p>
-<p class="note"><em>Kind:</em> practice, contested.</p>
+<p>The idea is to find out cheaply before committing expensively. The objection, which is well published, is that the loop becomes the work itself: a run of experiments answering questions nobody was going to act on either way.</p>
 <p class="note"><em>Use:</em> the question "what would this experiment change about what I do next?" is worth asking even where the loop is not adopted. If the answer is nothing, the experiment is theatre.</p>
+<p class="note"><em>The rule:</em> run the smallest experiment that would change a decision, measure, and learn before building more. The published criticism is substantial: that the loop becomes an end in itself, that its support is anecdotal, that it imports manufacturing thinking and so yields incremental results, and that it fits badly where testing is expensive.</p>
+<p class="note"><em>Kind:</em> practice, contested.</p>
+<p class="note"><em>Attribution only:</em> Eric Ries, <em>The Lean Startup</em>, 2011; criticism from Ben Horowitz, Erin Griffith, and academic work on lean's origins.</p>
 <h2 id="discovery--the-walking-skeleton">The walking skeleton</h2>
-<p>Build a tiny end-to-end implementation first - one real path through every layer, including the build and the deploy - then add depth.</p>
-<p class="note"><em>Attribution only:</em> Alistair Cockburn.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> confused with a prototype. A skeleton is production code that stays; a prototype is thrown away.</p>
+<p>Before anything is built deeply, one thin path is run all the way through - from the first input to the deployed result - so every layer and every join has been exercised once. Depth is then added to something that already works end to end.</p>
 <p class="note"><em>Use:</em> this is Gall's law made operational, and it is what makes a first release possible at all.</p>
+<p class="note"><em>Misread:</em> confused with a prototype. A skeleton is production code that stays; a prototype is thrown away.</p>
+<p class="note"><em>The rule:</em> build a tiny end-to-end implementation first - one real path through every layer, including the build and the deploy - then add depth.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Attribution only:</em> Alistair Cockburn.</p>
 <h2 id="discovery--definition-of-done">Definition of done</h2>
-<p>A stated, shared description of what finished means - not a ticket checklist, but the standard a change has to meet before it counts.</p>
-<p class="note"><em>Attribution only:</em> the Scrum Guide.</p>
-<p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> written as a list of steps. The useful version names the state of the product, not the tasks performed.</p>
+<p>"Finished" means something different at every moment it is asked about, unless it is written down once and kept. Written as a standard the product has to meet, it settles the argument before it starts; written as a list of tasks, it settles nothing.</p>
 <p class="note"><em>Use:</em> with an agent this stops being process and becomes load-bearing: an agent with no stated finish condition stops when the work <em>looks</em> finished. See <code>agents.md</code>.</p>
-<h2 id="discovery--cost-of-delay-over-duration-and-wsjf">Cost of delay over duration, and WSJF</h2>
-<p>Order work by what delay costs divided by how long it takes. In its popular form the inputs are relative scores, and the cost-of-delay term is itself a sum of three subjective guesses.</p>
-<p class="note"><em>Attribution only:</em> Reinertsen for cost of delay; the weighted form popularised by SAFe.</p>
-<p class="note"><em>Kind:</em> heuristic, with false precision as its main failure.</p>
-<p class="note"><em>Misread:</em> the arithmetic creates an impression of rigour that the inputs do not support.</p>
-<p class="note"><em>Use:</em> comparing two candidates when one is clearly more valuable and the other clearly cheaper. For anything closer, the numbers are decoration.</p>
-<h2 id="discovery--wardley-mapping">Wardley mapping</h2>
-<p>Plot the components a product depends on by how visible they are to the user and how evolved they are, from newly invented to commodity. The map exposes assumptions about what should be built and what should be bought.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Wardley_map - Simon Wardley, from 2005.</p>
-<p class="note"><em>Kind:</em> practice. Evidence of effectiveness is limited, and the main criticism is that a map turns assumptions into apparent facts.</p>
-<p class="note"><em>Use:</em> build-versus-buy, which for a solo developer is the decision with the largest leverage.</p>
-<h2 id="discovery--error-budgets">Error budgets</h2>
-<p>Set a reliability target, and let the gap between the target and actual reliability be the budget for change. Spend it on shipping; when it is gone, stop shipping and fix.</p>
-<p class="note"><em>Attribution only:</em> Google's Site Reliability Engineering book, 2016.</p>
+<p class="note"><em>Misread:</em> written as a list of steps. The useful version names the state of the product, not the tasks performed.</p>
+<p class="note"><em>The rule:</em> a stated, shared description of what finished means - not a ticket checklist, but the standard a change has to meet before it counts.</p>
 <p class="note"><em>Kind:</em> practice.</p>
-<p class="note"><em>Misread:</em> treated as a reliability goal. It is a mechanism for deciding release pace, and its point is that perfect reliability is the wrong target because it has a price in change.</p>
+<p class="note"><em>Attribution only:</em> the Scrum Guide.</p>
+<h2 id="discovery--cost-of-delay-over-duration-and-wsjf">Cost of delay over duration, and WSJF</h2>
+<p>Ordering work by value divided by effort is sound while both numbers mean something. In the popular version both are guesses on an invented scale, and dividing one guess by another produces a figure far more decisive-looking than anything that went into it.</p>
+<p class="note"><em>Use:</em> comparing two candidates when one is clearly more valuable and the other clearly cheaper. For anything closer, the numbers are decoration.</p>
+<p class="note"><em>Misread:</em> the arithmetic creates an impression of rigour that the inputs do not support.</p>
+<p class="note"><em>The rule:</em> order work by what delay costs divided by how long it takes. In its popular form the inputs are relative scores, and the cost-of-delay term is itself a sum of three subjective guesses.</p>
+<p class="note"><em>Kind:</em> heuristic, with false precision as its main failure.</p>
+<p class="note"><em>Attribution only:</em> Reinertsen for cost of delay; the weighted form popularised by SAFe.</p>
+<h2 id="discovery--wardley-mapping">Wardley mapping</h2>
+<p>Everything a product rests on sits somewhere between newly invented and bought by the metre, and that position decides whether building it is an advantage or a waste. Drawing the pieces out turns that position into something to argue about rather than assume.</p>
+<p class="note"><em>Use:</em> build-versus-buy, which for a solo developer is the decision with the largest leverage.</p>
+<p class="note"><em>The rule:</em> plot the components a product depends on by how visible they are to the user and how evolved they are, from newly invented to commodity. The map exposes assumptions about what should be built and what should be bought.</p>
+<p class="note"><em>Kind:</em> practice. Evidence of effectiveness is limited, and the main criticism is that a map turns assumptions into apparent facts.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Wardley_map - Simon Wardley, from 2005.</p>
+<h2 id="discovery--error-budgets">Error budgets</h2>
+<p>Perfect reliability costs more than it is worth, so the target is deliberately set below perfect. The distance between that target and what is actually happening then becomes a quantity that can be spent on shipping - and when it runs out, shipping stops.</p>
 <p class="note"><em>Use:</em> it turns "should I ship this today" from a feeling into a reading.</p>
+<p class="note"><em>Misread:</em> treated as a reliability goal. It is a mechanism for deciding release pace, and its point is that perfect reliability is the wrong target because it has a price in change.</p>
+<p class="note"><em>The rule:</em> set a reliability target, and let the gap between the target and actual reliability be the budget for change. Spend it on shipping; when it is gone, stop shipping and fix.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Attribution only:</em> Google's Site Reliability Engineering book, 2016.</p>
     </section>
 
     <section id="sec-measurement">
@@ -584,53 +617,61 @@ td:first-child { padding-right: 1.1rem }
 <h1 id="measurement">Measuring a product, and a practice</h1>
 <p>The theme: <strong>every number here degrades the moment it becomes a target, and the useful ones are the ones watched rather than rewarded.</strong></p>
 <h2 id="measurement--the-dora-metrics">The DORA metrics</h2>
-<p>Four, now five: change lead time, deployment frequency, time to restore after a failed deployment, change failure rate, and deployment rework rate. The programme's finding is that throughput and stability rise together rather than trading off.</p>
-<p class="note"><em>Source opened:</em> https://dora.dev/guides/dora-metrics/</p>
-<p class="note"><em>Kind:</em> study, survey-based, correlational and self-reported.</p>
-<p class="note"><em>Misread:</em> used as targets, or to compare one team against an industry band. The programme says explicitly not to do that, and to adopt one metric at a time.</p>
+<p>A small set of numbers describing how a change gets from written to running, and what happens when it breaks. The finding people take from them is that going faster and breaking less are not opposites: whoever manages one tends to manage the other as well.</p>
 <p class="note"><em>Use:</em> watching one's own trend on one service. The 2025 report on AI-assisted development describes AI as an amplifier - throughput improving while instability continues to rise - which is the same shape as everything in <code>agents.md</code>.</p>
+<p class="note"><em>Misread:</em> used as targets, or to compare one team against an industry band. The programme says explicitly not to do that, and to adopt one metric at a time.</p>
+<p class="note"><em>The rule:</em> four, now five: change lead time, deployment frequency, time to restore after a failed deployment, change failure rate, and deployment rework rate. The programme's finding is that throughput and stability rise together rather than trading off.</p>
+<p class="note"><em>Kind:</em> study, survey-based, correlational and self-reported.</p>
+<p class="note"><em>Source opened:</em> https://dora.dev/guides/dora-metrics/</p>
 <h2 id="measurement--space">SPACE</h2>
-<p>Developer productivity cannot be captured by one metric or one dimension. The framework names several - satisfaction, performance, activity, communication and efficiency - and its purpose is to stop single-number measurement rather than to provide a dashboard.</p>
+<p>Anything that counts one thing about a developer's week ends up counting the thing that is easy to count, and the work drifts towards it. The framework exists to say that out loud, not to replace one number with several.</p>
+<p class="note"><em>Use:</em> never judging a week by commits, lines or anything else countable on its own.</p>
+<p class="note"><em>Misread:</em> treated as five boxes to fill in. It was published as a warning.</p>
+<p class="note"><em>The rule:</em> developer productivity cannot be captured by one metric or one dimension. The framework names several - satisfaction, performance, activity, communication and efficiency - and its purpose is to stop single-number measurement rather than to provide a dashboard.</p>
+<p class="note"><em>Kind:</em> practice, a measurement vocabulary.</p>
 <p class="note"><em>Source opened:</em> https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/</p>
 <ul><li>2021.</li></ul>
-<p class="note"><em>Kind:</em> practice, a measurement vocabulary.</p>
-<p class="note"><em>Misread:</em> treated as five boxes to fill in. It was published as a warning.</p>
-<p class="note"><em>Use:</em> never judging a week by commits, lines or anything else countable on its own.</p>
 <h2 id="measurement--goodhart-s-law-and-campbell-s">Goodhart's law, and Campbell's</h2>
-<p>Goodhart: a statistical regularity tends to collapse once it is used for control. Campbell: the more an indicator is used for decisions, the more it is corrupted. The famous wording - "when a measure becomes a target, it ceases to be a good measure" - is Marilyn Strathern's paraphrase, not Goodhart's own sentence.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Goodhart%27s_law - Goodhart 1975, Strathern 1997.</p>
-<p class="note"><em>Kind:</em> observation.</p>
-<p class="note"><em>Misread:</em> the slogan is almost always attributed to the wrong person, which is a small thing that signals how little of this literature gets read at source.</p>
+<p>A number that only describes something stays honest. From the moment anything depends on it, behaviour rearranges itself around the number, and it stops describing what it used to describe.</p>
 <p class="note"><em>Use:</em> pick numbers to watch and never to reward - including when the only person who could be rewarded is oneself.</p>
+<p class="note"><em>Misread:</em> the slogan is almost always attributed to the wrong person, which is a small thing that signals how little of this literature gets read at source.</p>
+<p class="note"><em>The rule:</em> Goodhart: a statistical regularity tends to collapse once it is used for control. Campbell: the more an indicator is used for decisions, the more it is corrupted. The famous wording - "when a measure becomes a target, it ceases to be a good measure" - is Marilyn Strathern's paraphrase, not Goodhart's own sentence.</p>
+<p class="note"><em>Kind:</em> observation.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Goodhart%27s_law - Goodhart 1975, Strathern 1997.</p>
 <h2 id="measurement--conway-s-law-and-the-manoeuvre">Conway's law, and the manoeuvre</h2>
-<p>Organisations produce designs that copy their own communication structure. The inverse manoeuvre is deliberately arranging the organisation to produce the architecture wanted.</p>
-<p class="note"><em>Source opened:</em> https://www.melconway.com/Home/Committees_Paper.html - Melvin Conway, 1968.</p>
-<p class="note"><em>Kind:</em> observation, with some later empirical support.</p>
-<p class="note"><em>Misread:</em> quoted as a law of nature. Conway framed it as a consequence of how design work gets divided.</p>
+<p>A system ends up shaped like the group that built it, because wherever people rarely talk, the parts rarely fit. Changing who talks to whom changes the shape, which is the manoeuvre.</p>
 <p class="note"><em>Use:</em> a solo developer has exactly one communication structure, which predicts a monolith with boundaries drawn where attention breaks. Drawing module boundaries at what fits in one head is therefore not a compromise - it is the prediction.</p>
+<p class="note"><em>Misread:</em> quoted as a law of nature. Conway framed it as a consequence of how design work gets divided.</p>
+<p class="note"><em>The rule:</em> organisations produce designs that copy their own communication structure. The inverse manoeuvre is deliberately arranging the organisation to produce the architecture wanted.</p>
+<p class="note"><em>Kind:</em> observation, with some later empirical support.</p>
+<p class="note"><em>Source opened:</em> https://www.melconway.com/Home/Committees_Paper.html - Melvin Conway, 1968.</p>
 <h2 id="measurement--brooks-s-law-and-no-silver-bullet">Brooks's law, and No Silver Bullet</h2>
-<p>Adding people to a late project makes it later, through ramp-up, communication overhead and work that cannot be divided. Separately: complexity in software is mostly <em>essential</em> rather than accidental, so no single development offers an order-of-magnitude gain.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/No_Silver_Bullet - 1975 and 1986.</p>
-<p class="note"><em>Kind:</em> heuristic, by its own author's description - he called the law an outrageous oversimplification.</p>
-<p class="note"><em>Misread:</em> taken as always true. Later work finds the delay appears only under some task constraints.</p>
+<p>Help arriving late has to be brought up to speed by the people who are already behind, and some of the work cannot be split at all. The deeper claim standing beside it is that most of the difficulty in software lives in the problem rather than in the tools, so no tool takes most of it away.</p>
 <p class="note"><em>Use:</em> cut scope rather than add help late. And the essential-versus-accidental distinction is the right frame for what an agent actually removes: it removes accidental complexity - typing, boilerplate, lookup - and leaves the essential kind untouched, which is why <code>agents.md</code> reports output rising far more than shipping.</p>
+<p class="note"><em>Misread:</em> taken as always true. Later work finds the delay appears only under some task constraints.</p>
+<p class="note"><em>The rule:</em> adding people to a late project makes it later, through ramp-up, communication overhead and work that cannot be divided. Separately: complexity in software is mostly <em>essential</em> rather than accidental, so no single development offers an order-of-magnitude gain.</p>
+<p class="note"><em>Kind:</em> heuristic, by its own author's description - he called the law an outrageous oversimplification.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/No_Silver_Bullet - 1975 and 1986.</p>
 <h2 id="measurement--the-two-pizza-team">The two-pizza team</h2>
-<p>Keep a team small enough to be fed by two pizzas. The underlying mechanism is that communication channels grow as the square of the group.</p>
-<p class="note"><em>Attribution only:</em> attributed to Jeff Bezos; the channel arithmetic is Brooks, 1975.</p>
-<p class="note"><em>Kind:</em> heuristic.</p>
-<p class="note"><em>Misread:</em> treated as an empirical optimum for team size. It is a vivid rule of thumb.</p>
+<p>Every person added to a group adds a connection to everybody already in it, so the talking grows much faster than the group does. Small is not a matter of taste; it is what keeps the talking from eating the work.</p>
 <p class="note"><em>Use:</em> for one person, only as a reminder that the first hire costs coordination before it adds output - which is what <code>skill/team.md</code> is for.</p>
+<p class="note"><em>Misread:</em> treated as an empirical optimum for team size. It is a vivid rule of thumb.</p>
+<p class="note"><em>The rule:</em> keep a team small enough to be fed by two pizzas. The underlying mechanism is that communication channels grow as the square of the group.</p>
+<p class="note"><em>Kind:</em> heuristic.</p>
+<p class="note"><em>Attribution only:</em> attributed to Jeff Bezos; the channel arithmetic is Brooks, 1975.</p>
 <h2 id="measurement--bus-factor">Bus factor</h2>
-<p>The smallest number of people whose departure would stall a project. One measurement of 133 open projects found about two thirds had a bus factor of two or fewer.</p>
-<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Truck_factor - measurement by Avelino and others, 2016.</p>
-<p class="note"><em>Kind:</em> observation, with an empirical measure attached.</p>
-<p class="note"><em>Misread:</em> computed from commit counts as though commits were knowledge.</p>
+<p>Part of what a project needs exists only in somebody's head, and the number of heads that would have to go before the project stops is almost always lower than anyone assumes.</p>
 <p class="note"><em>Use:</em> a solo developer's bus factor is one, permanently. The only thing that changes it is writing down what exists nowhere else - which is the argument for the decisions file in <code>skill/deciding.md</code>, and nothing else in this base.</p>
+<p class="note"><em>Misread:</em> computed from commit counts as though commits were knowledge.</p>
+<p class="note"><em>The rule:</em> the smallest number of people whose departure would stall a project. One measurement of 133 open projects found about two thirds had a bus factor of two or fewer.</p>
+<p class="note"><em>Kind:</em> observation, with an empirical measure attached.</p>
+<p class="note"><em>Source opened:</em> https://en.wikipedia.org/wiki/Truck_factor - measurement by Avelino and others, 2016.</p>
 <h2 id="measurement--team-topologies-and-cognitive-load">Team Topologies, and cognitive load</h2>
-<p>Organise around what a team can hold in mind, and treat cognitive load as the binding limit on how much a team can own.</p>
-<p class="note"><em>Attribution only:</em> Matthew Skelton and Manuel Pais, 2019.</p>
-<p class="note"><em>Kind:</em> practice.</p>
+<p>What limits how much a team can own is not the hours available but how much of the system can be held in mind at once. Ownership drawn past that line produces something nobody understands in full.</p>
 <p class="note"><em>Use:</em> the solo version is that the limit is not time, it is how much of the system can be held at once. An agent raises output without raising that limit at all, which is the central fact of <code>agents.md</code>.</p>
+<p class="note"><em>The rule:</em> organise around what a team can hold in mind, and treat cognitive load as the binding limit on how much a team can own.</p>
+<p class="note"><em>Kind:</em> practice.</p>
+<p class="note"><em>Attribution only:</em> Matthew Skelton and Manuel Pais, 2019.</p>
     </section>
 
     <section id="sec-agents">

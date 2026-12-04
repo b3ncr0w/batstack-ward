@@ -14,6 +14,16 @@ tam, gdzie niczego nie zmieniła.
 
 Wersja angielska każdego pliku leży w `library/en/`.
 
+## Jak zbudowana jest pozycja
+
+Każda pozycja idzie od strony prostej do dokładnej. Najpierw to, co mówi zwykłymi słowami, potem do
+czego służy, potem sposób, w jaki zwykle się ją przeinacza - a dopiero po tym reguła w brzmieniu
+źródła, jej rodzaj i to, skąd pochodzi.
+
+Dokładne sformułowanie stoi na końcu celowo. To w nim siedzą założenia, wzór i ścisły zakres - i
+właśnie dlatego czyta się je trudno, a właśnie dlatego to do niego się wraca, gdy sama idea jest
+już zrozumiana.
+
 ## Jak oznaczone jest źródło
 
 Dwa znaczniki, bo różnica między nimi ma znaczenie, a jej ukrycie byłoby dokładnie tym błędem,

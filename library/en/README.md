@@ -14,6 +14,16 @@ where it changed nothing.
 
 A Polish version of each file is in `library/pl/`.
 
+## How an item is laid out
+
+Every item runs from the plain end to the precise one. First what it says in ordinary words, then
+what it is for, then the way it is usually got wrong - and only after that the rule as its source
+states it, its kind, and where it came from.
+
+The precise statement comes last on purpose. It is the part that carries the conditions, the
+formula and the exact scope, which is what makes it hard to read and exactly what makes it the
+thing to come back to once the idea is already understood.
+
 ## How a source is marked
 
 Two markers, because the difference matters and hiding it would be the exact failure this base is
