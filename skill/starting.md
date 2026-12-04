@@ -39,10 +39,22 @@ that is green before it has anything to read is worse than no check, since it is
 
 It resolves three things rather than assuming them, and records all three in the clone's config:
 the branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`) and the
-command the checks run (`ward.checks`). The last two are taken from the project's own test and
-check scripts where it has them, in which case no example test is seeded and no `checks/` is
-written at all - a second, red, unwired runner beside a working one is the shape that gets lifted
-rather than fixed. A gate that assumes any of the three and assumes wrong exits 0 on everything.
+command the checks run (`ward.checks`). It records a fourth that it does not resolve: `ward.base`,
+the version of this base the copies came from. The suite and the check command are taken from the
+project's own test and check scripts where it has them, in which case no example test is seeded
+and no `checks/` is written at all - a second, red, unwired runner beside a working one is the
+shape that gets lifted rather than fixed. A gate that assumes any of the three and assumes wrong
+exits 0 on everything.
+
+The gates are copies, so a product keeps the version it was given and a later fix to a gate
+reaches it only when somebody moves it. `ward-init --update <path>` is that move. It brings
+forward the gates and nothing else, by comparing each one against the version named in
+`ward.base`: a file still identical to it is this base's to replace, and a file that differs is
+the product's own, so it is reported and left. The seeded checks, the seeded test and the workflow
+are the product's from the day it took them, and `docs/` holds its own rules - an update that
+rewrote those would be deleting work, not delivering it. Without `ward.base` there is no
+comparison to make and the update refuses: a file this base changed and a file the product changed
+are the same file to anything that cannot see where the copy came from.
 
 `ward.mainline` holds one branch. A repository with a second protected line - a beta, a staging
 branch - has that line guarded by nothing, and the run names the branches it found rather than

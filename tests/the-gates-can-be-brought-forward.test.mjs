@@ -35,17 +35,30 @@ function baseWithAnOlderVersion () {
   execFileSync('git', ['clone', '-q', WARD, clone], { stdio: 'pipe' })
   git(clone, ['config', 'user.email', 't@example.invalid'])
   git(clone, ['config', 'user.name', 'test'])
-  const tip = git(clone, ['rev-parse', 'HEAD'])
 
-  appendFileSync(join(clone, '.githooks', 'pre-merge-commit'), '\n# an older line\n')
-  rmSync(join(clone, '.githooks', 'pre-push'))
+  const gate = join(clone, '.githooks', 'pre-merge-commit')
+  const push = join(clone, '.githooks', 'pre-push')
+  const init = join(clone, 'bin', 'ward-init')
+  const now = { gate: readFileSync(gate, 'utf8'), push: readFileSync(push, 'utf8'), init: readFileSync(init, 'utf8') }
+
+  // The older version comes FIRST and the current one is committed on top of it. Built the other
+  // way round, the newer state sits in the past and the update has nothing to bring forward - which
+  // is a fixture that passes every assertion about doing nothing.
+  appendFileSync(gate, '\n# an older line\n')
+  rmSync(push)
   // A version that shipped no pre-push did not name one either. Leaving the name in the list makes
   // the older installer die on a file that is not there, which is a broken fixture and not a case.
-  const init = join(clone, 'bin', 'ward-init')
-  writeFileSync(init, readFileSync(init, 'utf8').replace(' pre-push"', '"'))
+  writeFileSync(init, now.init.replace(' pre-push"', '"'))
   git(clone, ['add', '-A'])
   git(clone, ['commit', '-q', '-m', 'chore/gates: an earlier version of this base', '--no-verify'])
   const older = git(clone, ['rev-parse', '--short', 'HEAD'])
+
+  writeFileSync(gate, now.gate)
+  writeFileSync(push, now.push)
+  writeFileSync(init, now.init)
+  git(clone, ['add', '-A'])
+  git(clone, ['commit', '-q', '-m', 'chore/gates: this base as it stands', '--no-verify'])
+  const tip = git(clone, ['rev-parse', '--short', 'HEAD'])
 
   return { dir, clone, tip, older }
 }
@@ -90,7 +103,7 @@ test('an update against a version this base does not have refuses', () => {
 })
 
 test('a product seeded from an older version gets what it never had, and keeps what it changed', () => {
-  const { clone, older } = baseWithAnOlderVersion()
+  const { clone, older, tip } = baseWithAnOlderVersion()
   const p = product()
 
   // Seeded from the older version, then one gate made the product's own.
@@ -100,7 +113,7 @@ test('a product seeded from an older version gets what it never had, and keeps w
   appendFileSync(join(p, '.githooks', 'commit-msg'), '\n# this product edited this\n')
   const edited = readFileSync(join(p, '.githooks', 'commit-msg'), 'utf8')
 
-  git(clone, ['checkout', '-q', '-'])
+  git(clone, ['checkout', '-q', tip])
   const r = run(clone, ['--update', p])
   assert.equal(r.ok, true, r.out)
 
@@ -123,7 +136,7 @@ test('a product seeded from an older version gets what it never had, and keeps w
 })
 
 test('an update leaves the starters and the product own rules alone', () => {
-  const { clone, older } = baseWithAnOlderVersion()
+  const { clone, older, tip } = baseWithAnOlderVersion()
   const p = product()
   git(clone, ['checkout', '-q', older])
   run(clone, [p])
@@ -133,7 +146,7 @@ test('an update leaves the starters and the product own rules alone', () => {
   assert.ok(watched.length > 0, 'the install seeded none of the files this case is about')
   const before = watched.map(rel => readFileSync(join(p, rel), 'utf8'))
 
-  git(clone, ['checkout', '-q', '-'])
+  git(clone, ['checkout', '-q', tip])
   const r = run(clone, ['--update', p])
   assert.equal(r.ok, true, r.out)
   watched.forEach((rel, i) => {
@@ -143,11 +156,11 @@ test('an update leaves the starters and the product own rules alone', () => {
 })
 
 test('a second update says it is already there and moves nothing', () => {
-  const { clone, older } = baseWithAnOlderVersion()
+  const { clone, older, tip } = baseWithAnOlderVersion()
   const p = product()
   git(clone, ['checkout', '-q', older])
   run(clone, [p])
-  git(clone, ['checkout', '-q', '-'])
+  git(clone, ['checkout', '-q', tip])
   run(clone, ['--update', p])
 
   const r = run(clone, ['--update', p])
