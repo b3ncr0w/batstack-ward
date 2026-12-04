@@ -139,9 +139,180 @@ HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 # whether a file is still this base's copy or the product's own work now.
 CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone"
 
+# THE SHARED PLUMBING EVERY CARRIED CHECK IMPORTS, in the one place it is written. A product gets
+# a trimmed version of this base's own checks/lib.mjs - no helper that reads this base's pages -
+# so the two files are not copies of each other and `from_this_base` would call this one the
+# product's own work. It is: from the day it was seeded, exactly like the runner beside it. What
+# it cannot be is absent, because everything in CARRIED imports `exceptions` and `ROOT` from it,
+# and both paths that deliver a carried check have to be able to write it.
+lib_seed () {
+  cat <<'WARD'
+// Shared plumbing for the checks. A check returns every problem it found, never the first.
+
+import { readFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const HERE = dirname(fileURLToPath(import.meta.url))
+
+// WHICH TREE IS READ. This repository, unless WARD_ROOT names another one. A check that can only
+// ever read one hard-coded tree can never be handed the breach it refuses: it reads the tree that
+// is correct, finds nothing, and rests on having been right when it was written. The gates and CI
+// set nothing, so they read this product; only the suite points a check at a tree built to fail it.
+export const ROOT = process.env.WARD_ROOT ? resolve(process.env.WARD_ROOT) : join(HERE, '..')
+
+export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
+export const lines = rel => read(rel).split('\n')
+
+// Every tracked markdown file. Taken from git rather than from a list, so a new file is covered the
+// moment it is added and a deleted one stops being checked without an edit here.
+export const markdownFiles = () =>
+  [...new Set(execFileSync('git', ['-C', ROOT, 'ls-files', '*.md'], { encoding: 'utf8' })
+    .split('\n').filter(Boolean))]
+    .filter(f => existsSync(join(ROOT, f)))
+    .sort()
+
+// Exceptions live in a file beside the check, one per line, `#` for a comment. An entry is
+// `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).
+export function exceptions (name) {
+  const path = join(HERE, `${name}.exceptions`)
+  if (!existsSync(path)) return { file: () => false, line: () => false, names: () => [] }
+  // WARD_EXCEPTIONS_IGNORE drops one entry for one run, which is how the suite asks whether that
+  // entry still exempts anything: an entry whose removal leaves the check green is a hole with a
+  // reason written beside it.
+  const ignore = process.env.WARD_EXCEPTIONS_IGNORE
+  const entries = readFileSync(path, 'utf8').split('\n')
+    .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
+    .filter(l => l !== ignore)
+    .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })
+  return {
+    file: rel => entries.some(e => e.f === rel && !e.m),
+    line: (rel, text) => entries.some(e => e.f === rel && e.m && text.includes(e.m)),
+    // Every plain entry, for a check whose subject is not a file - a commit, say.
+    names: () => entries.filter(e => !e.m).map(e => e.f),
+  }
+}
+
+// Fenced code is quoted, not written, so the prose conventions do not apply to it.
+export function classify (rel) {
+  const ls = lines(rel)
+  const kind = []
+  let fenced = false
+  for (const l of ls) {
+    if (/^```/.test(l)) { fenced = !fenced; kind.push('fence'); continue }
+    if (fenced) { kind.push('code'); continue }
+    kind.push(/^\|/.test(l) ? 'table' : 'prose')
+  }
+  return { ls, kind }
+}
+WARD
+}
+
+# THE LIST EACH CARRIED CHECK READS, seeded empty. `exceptions()` in checks/lib.mjs tolerates the
+# file's absence, so this is not what makes a check run - it is what makes the file the product
+# edits exist, carrying the convention, rather than being conjured by whoever first needs an entry.
+# One text, because both paths write it: the install seeds it, and an update that has just
+# introduced the check is the only other moment at which it is missing.
+exceptions_seed () {
+  cat <<'WARD'
+# One entry per line, `#` for a comment, and for these checks an entry is a commit: the full sha of
+# one this product can no longer change, with the reason on a comment line above it. A commit that
+# already exists cannot be made to carry a convention, so it is named rather than allowed by shape.
+WARD
+}
+
+# WHICH CARRIED KEEPERS NOTHING IN THIS PRODUCT RUNS. A check in checks/ that no list imports is a
+# file, not a keeper, and it reads as installed either way. Asked of the product rather than of
+# this script's own branches: the seeded runner imports all four, a product's own runner has to be
+# edited to, and the question is the same in both cases.
+#
+# What it looks for is an import of the file, not the name. The first version of this took any
+# mention anywhere, and a comment in .githooks/commit-msg that names the-log-obeys-the-gates.mjs
+# was enough to report it wired in a product where nothing ran it - the same shape of wrong answer
+# this whole function exists to stop. A runner that finds its checks by globbing the directory
+# names none of them and would be reported unwired; it is also not the shape this base hands out,
+# because checks/all.mjs is an explicit list for the reason that a file nobody wrote down is a file
+# nobody notices leaving.
+unwired_keepers () {
+  out=""
+  for carried in $CARRIED; do
+    [ -e "$TARGET/checks/$carried.mjs" ] || continue
+    if ! git -C "$TARGET" grep -qIE --untracked "import .*$carried\.mjs" \
+         -- ":(exclude)checks/$carried.mjs" >/dev/null 2>&1; then
+      out="$out $carried"
+    fi
+  done
+  printf '%s' "$out"
+}
+
+# WHETHER WHAT WAS JUST WRITTEN CAN BE READ. Every carried check imports checks/lib.mjs for
+# `exceptions` and checks/log.mjs for the log readers, so one of them missing - or a product's own
+# checks/lib.mjs that exports neither - makes the file throw on import. Nothing about the copy says
+# so: the bytes are this base's and the path is in place. The first thing to notice would be the
+# runner, at the first merge, and a gate that reds on day one gets lifted rather than fixed. A
+# check exports { name, describe, breach, run() } and runs nothing at import, so this is cheap.
+unloadable_keepers () {
+  out=""
+  for carried in $CARRIED; do
+    rel="checks/$carried.mjs"
+    [ -e "$TARGET/$rel" ] || continue
+    if ! (cd "$TARGET" && node --input-type=module -e "await import('./$rel')") >/dev/null 2>&1; then
+      out="$out $rel"
+    fi
+  done
+  printf '%s' "$out"
+}
+
+# WHAT IS SAID ABOUT THE CARRIED KEEPERS, by whichever path wrote them. The install writes them and
+# an update brings them forward, and both leave the same two things open: whether this product can
+# load them and whether anything names them. The first version of this asked both questions on the
+# install path only, so an update reported nothing outstanding over five files that threw.
+keepers_report () {
+  local broken unwired
+  if ! command -v node >/dev/null 2>&1; then
+    warn fact "node is not on this PATH, so whether these keepers load was not read here." \
+      "They are modules a runner imports, and being in place says nothing about being readable."
+  else
+    broken="$(unloadable_keepers)"
+    if [ -n "$broken" ]; then
+      warn act "these keepers are in checks/ and do not load:$broken" \
+        "Each imports checks/lib.mjs and checks/log.mjs, so one of those is missing or is this" \
+        "product's own file exporting something else. Run one to see which:" \
+        "" \
+        "     cd $TARGET && node ${broken# }" \
+        "" \
+        "A file that throws on import is not a keeper, and nothing else here would have said so."
+    fi
+  fi
+  unwired="$(unwired_keepers)"
+  if [ -n "$unwired" ]; then
+    warn act "these keepers are in checks/ and nothing in this project names them:$unwired" \
+      "They were written because the rules travel with or without them, and a rule whose keeper" \
+      "stayed behind is a rule kept by nothing. Put them in the list this project's checks run" \
+      "from:" \
+      "" \
+      "     import log from './checks/the-log-obeys-the-gates.mjs'" \
+      "     import threads from './checks/one-thread-at-a-time-per-area.mjs'" \
+      "     import suite from './checks/the-suite-is-never-weakened.mjs'" \
+      "     import refactoring from './checks/a-refactor-leaves-the-suite-alone.mjs'" \
+      "" \
+      "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
+      "This looks for an import of the file, anywhere here but the file itself, so it stops saying" \
+      "this once the line above is in whatever list the runner reads."
+  fi
+}
+
 # Every path this base owns in a product, gates first. OWNED is added where it is missing; a file
 # that only makes sense beside the seeded runner is brought forward where it is already there and
 # never introduced on its own, because alone it imports a list this product does not have.
+#
+# checks/lib.mjs is in neither list, and is written by lib_seed() wherever a carried check is
+# delivered without it. Everything in CARRIED imports it - `ROOT` and `exceptions` - so a run that
+# brings a check forward without it brings a file that throws on import, which is what the first
+# version of this did: five keepers in a product's tree, none loadable, and a run that reported
+# nothing outstanding. It is not judged like the files here, because the seeded version is a
+# trimmed one and so never one of this base's own bytes at that path.
 OWNED=""
 for h in $HOOKS; do OWNED="$OWNED .githooks/$h"; done
 OWNED="$OWNED checks/log.mjs"
@@ -383,6 +554,31 @@ if [ "$MODE" = update ]; then
     held=$((held + 1))
   done
 
+  # The lib every carried check imports, where one of them is now here and it is not. An update is
+  # the only run that can deliver a check into a product this base never seeded, and that is the
+  # product that has no lib.mjs of any kind.
+  for carried in $CARRIED; do
+    if [ -e "$TARGET/checks/$carried.mjs" ] && [ ! -e "$TARGET/checks/lib.mjs" ]; then
+      mkdir -p "$TARGET/checks"
+      lib_seed > "$TARGET/checks/lib.mjs"
+      echo "  seeded  checks/lib.mjs - the shared plumbing every check above imports"
+      moved=$((moved + 1))
+      break
+    fi
+  done
+
+  # The list a carried check reads, where the check is now here and the list is not. An update is
+  # the only run a product that takes these keepers today will ever get, and the install path's
+  # seed is unreachable from here - so without this the file exists in a seeded product and not in
+  # an updated one, for no reason a reader could find.
+  for carried in $CARRIED; do
+    if [ -e "$TARGET/checks/$carried.mjs" ] && [ ! -e "$TARGET/checks/$carried.exceptions" ]; then
+      exceptions_seed > "$TARGET/checks/$carried.exceptions"
+      echo "  seeded  checks/$carried.exceptions - empty, carrying the convention for an entry"
+      moved=$((moved + 1))
+    fi
+  done
+
   # A hook written into the tree that git does not run is the failure this base already names: the
   # versioned copy is there and nothing reads it. So the links are made here too, on the same terms.
   HOOKPATH="$(git -C "$TARGET" rev-parse --git-path hooks 2>/dev/null || true)"
@@ -454,6 +650,8 @@ if [ "$MODE" = update ]; then
       "anything."
   fi
 
+  keepers_report
+
   if [ "$held" -gt 0 ]; then
     warn fact "a gate left alone above is this product's own file now. Nothing merges it:" \
       "" \
@@ -462,9 +660,9 @@ if [ "$MODE" = update ]; then
       "shows what this base has changed in the gates, and the product decides what applies."
   fi
 
-  echo "Only the gates are brought forward. The seeded checks, the seeded test and the workflow"
-  echo "are this product's from the day it took them, and docs/ holds its own rules. What this"
-  echo "base has changed in the starters it hands out:"
+  echo "The gates and the keepers that read the log are brought forward. The seeded runner, the"
+  echo "seeded test and the workflow are this product's from the day it took them, and docs/ holds"
+  echo "its own rules. What this base has changed in the starters it hands out:"
   echo "  git -C $WARD log --oneline -- bin/ward-init"
   echo
   tally || [ "$ARM" = 1 ]
@@ -620,67 +818,7 @@ fi
 # ---------------------------------------------------------------------------
 CHECKS_WHY="${CHECKS:+this project checks itself with: $CHECKS}"
 
-put checks/lib.mjs <<'WARD'
-// Shared plumbing for the checks. A check returns every problem it found, never the first.
-
-import { readFileSync, existsSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-export const HERE = dirname(fileURLToPath(import.meta.url))
-
-// WHICH TREE IS READ. This repository, unless WARD_ROOT names another one. A check that can only
-// ever read one hard-coded tree can never be handed the breach it refuses: it reads the tree that
-// is correct, finds nothing, and rests on having been right when it was written. The gates and CI
-// set nothing, so they read this product; only the suite points a check at a tree built to fail it.
-export const ROOT = process.env.WARD_ROOT ? resolve(process.env.WARD_ROOT) : join(HERE, '..')
-
-export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
-export const lines = rel => read(rel).split('\n')
-
-// Every tracked markdown file. Taken from git rather than from a list, so a new file is covered the
-// moment it is added and a deleted one stops being checked without an edit here.
-export const markdownFiles = () =>
-  [...new Set(execFileSync('git', ['-C', ROOT, 'ls-files', '*.md'], { encoding: 'utf8' })
-    .split('\n').filter(Boolean))]
-    .filter(f => existsSync(join(ROOT, f)))
-    .sort()
-
-// Exceptions live in a file beside the check, one per line, `#` for a comment. An entry is
-// `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).
-export function exceptions (name) {
-  const path = join(HERE, `${name}.exceptions`)
-  if (!existsSync(path)) return { file: () => false, line: () => false, names: () => [] }
-  // WARD_EXCEPTIONS_IGNORE drops one entry for one run, which is how the suite asks whether that
-  // entry still exempts anything: an entry whose removal leaves the check green is a hole with a
-  // reason written beside it.
-  const ignore = process.env.WARD_EXCEPTIONS_IGNORE
-  const entries = readFileSync(path, 'utf8').split('\n')
-    .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
-    .filter(l => l !== ignore)
-    .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })
-  return {
-    file: rel => entries.some(e => e.f === rel && !e.m),
-    line: (rel, text) => entries.some(e => e.f === rel && e.m && text.includes(e.m)),
-    // Every plain entry, for a check whose subject is not a file - a commit, say.
-    names: () => entries.filter(e => !e.m).map(e => e.f),
-  }
-}
-
-// Fenced code is quoted, not written, so the prose conventions do not apply to it.
-export function classify (rel) {
-  const ls = lines(rel)
-  const kind = []
-  let fenced = false
-  for (const l of ls) {
-    if (/^```/.test(l)) { fenced = !fenced; kind.push('fence'); continue }
-    if (fenced) { kind.push('code'); continue }
-    kind.push(/^\|/.test(l) ? 'table' : 'prose')
-  }
-  return { ls, kind }
-}
-WARD
+put checks/lib.mjs <<< "$(lib_seed)"
 
 put_unless "$CHECKS_WHY" checks/references-resolve.mjs <<'WARD'
 // The first check, and the cheapest one that is true of any repository: a path named in the text
@@ -795,11 +933,7 @@ WARD
 carry "" checks/log.mjs
 for carried in $CARRIED; do
   carry "" "checks/$carried.mjs"
-  put "checks/$carried.exceptions" <<'WARD'
-# One entry per line, `#` for a comment, and for these checks an entry is a commit: the full sha of
-# one this product can no longer change, with the reason on a comment line above it. A commit that
-# already exists cannot be made to carry a convention, so it is named rather than allowed by shape.
-WARD
+  put "checks/$carried.exceptions" <<< "$(exceptions_seed)"
 done
 
 # WHERE THE LOG AUDITS START. Everything committed here before today was written under no
@@ -1320,28 +1454,7 @@ elif [ "$GATE_OURS" = 1 ]; then
 # this does not ask whether the keepers are wired - it looks. A carried check that no file but its
 # own so much as names is a file in the tree and nothing else; once the product's own list imports
 # it, the name is there and this run stops saying it.
-UNWIRED=""
-if [ -n "$CHECKS" ]; then
-  for carried in $CARRIED; do
-    if ! git -C "$TARGET" grep -qI --untracked -e "$carried" \
-         -- ":(exclude)checks/$carried.mjs" ":(exclude)checks/$carried.exceptions" >/dev/null 2>&1; then
-      UNWIRED="$UNWIRED $carried"
-    fi
-  done
-fi
-if [ -n "$UNWIRED" ]; then
-  warn act "these keepers are in checks/ and nothing in this project names them:$UNWIRED" \
-    "They were written because the rules travel with or without them, and a rule whose keeper" \
-    "stayed behind is a rule kept by nothing. Put them in the list $CHECKS reads:" \
-    "" \
-    "     import log from './checks/the-log-obeys-the-gates.mjs'" \
-    "     import threads from './checks/one-thread-at-a-time-per-area.mjs'" \
-    "     import suite from './checks/the-suite-is-never-weakened.mjs'" \
-    "     import refactoring from './checks/a-refactor-leaves-the-suite-alone.mjs'" \
-    "" \
-    "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
-    "This run looks for the names outside checks/, so it stops saying this once they are there."
-fi
+keepers_report
 
   echo "The gate runs: $CHECKS_CMD, then $SUITE_CMD."
   echo "Both exist now, so it refuses something from the first merge rather than from the first check"

@@ -49,6 +49,11 @@ refuses the next breach.
    commit they arrived after, and everything before it is out of their reach on purpose: a history
    written under no convention would otherwise be refused line by line on the first run.
 
+   In a product that already checks itself the run writes them and cannot add them to that
+   product's own list, so it names the four imports as an act and the status answers for it until
+   they are there. It also reads them: a check that throws on import is a file, not a keeper, and
+   the run says which ones did.
+
    The first check written *here* is the one that would have caught the last defect that reached
    the line. A repository with a history has the answer in it already, which a new product does
    not, and this is the single advantage of adopting late.

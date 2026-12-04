@@ -259,7 +259,7 @@ test('an update leaves the starters and the product own rules alone', () => {
   watched.forEach((rel, i) => {
     assert.equal(readFileSync(join(p, rel), 'utf8'), before[i], `${rel} was rewritten by an update`)
   })
-  assert.match(r.out, /Only the gates are brought forward/)
+  assert.match(r.out, /The gates and the keepers that read the log are brought forward/)
 })
 
 test('a second update says it is already there and moves nothing', () => {
@@ -399,4 +399,66 @@ test('an update names the gates no commit holds, because it writes files too', (
   // reaches zero. Without this case the status could be 1 always and every assertion above holds.
   assert.equal(again.status, 0, again.out)
   assert.match(again.out, /Nothing is outstanding/)
+})
+
+// A FILE BROUGHT FORWARD THAT CANNOT BE READ. The keepers that read the log travel with the gates,
+// and they are modules: each imports checks/lib.mjs for `exceptions` and checks/log.mjs for the
+// readers. The first version of this carried the four checks and not the lib they import, so an
+// update put five files into a product that all threw on import - and said nothing was
+// outstanding, because the only question it asked about them was whether they were in place.
+//
+// The case is a product with a runner of its own, which is the one adopting.md is written for: it
+// gets no seeded checks/ and so no lib.mjs unless the update brings it.
+
+const checksItself = () => {
+  const p = product()
+  writeFileSync(join(p, 'package.json'), `${JSON.stringify({ name: 'p', scripts: { check: 'node checks/run.mjs' } }, null, 2)}\n`)
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: it checks itself', '--no-verify'])
+  return p
+}
+
+test('an update leaves every check it brought forward loadable in the product', () => {
+  const p = checksItself()
+  const r = run(WARD, ['--update', p])
+  ran(r)
+
+  const added = [...r.out.matchAll(/^\s+(?:added|updated|seeded)\s+(checks\/\S+\.mjs)/gm)].map(m => m[1])
+  assert.ok(added.length >= 5, `nothing was brought forward into checks/: ${r.out}`)
+  for (const rel of added) {
+    // Imported, never run: a check exports { name, describe, breach, run() } and does nothing at
+    // import, so this asks the first question the product's runner asks and nothing beyond it.
+    execFileSync('node', ['--input-type=module', '-e', `await import('./${rel}')`], { cwd: p, stdio: 'pipe' })
+  }
+  assert.ok(added.includes('checks/lib.mjs'), `the lib every one of them imports was not brought: ${added.join(' ')}`)
+
+  // The list each one reads, which the install path seeds and this path has to as well - otherwise
+  // the file exists in a seeded product and not in an updated one, for no reason a reader finds.
+  for (const name of ['the-log-obeys-the-gates', 'one-thread-at-a-time-per-area', 'the-suite-is-never-weakened', 'a-refactor-leaves-the-suite-alone']) {
+    assert.equal(existsSync(join(p, 'checks', `${name}.exceptions`)), true, `${name}.exceptions was not seeded`)
+  }
+
+  // And what the run says about them afterwards: nothing in this product imports them yet, and
+  // that is an act rather than a silence, on this path as much as on the install path.
+  assert.match(r.out, /these keepers are in checks\/ and nothing in this project names them:/)
+  assert.doesNotMatch(r.out, /and do not load:/)
+  assert.equal(r.status, 1, 'keepers nothing runs read as a finished installation')
+})
+
+test('an update names the keepers that do not load, rather than counting them as brought forward', () => {
+  const p = product()
+  // A checks/lib.mjs of this product's own, exporting neither `ROOT` nor `exceptions`. It is kept,
+  // correctly - it is not this base's file - and the checks that import it are then in place and
+  // unreadable, which is everything the copy itself can see.
+  mkdirSync(join(p, 'checks'))
+  writeFileSync(join(p, 'checks', 'lib.mjs'), '// this product had its own\nexport const somethingElse = 1\n')
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: its own checks', '--no-verify'])
+
+  const r = run(WARD, ['--update', p])
+  ran(r)
+  assert.match(readFileSync(join(p, 'checks', 'lib.mjs'), 'utf8'), /this product had its own/, 'it overwrote a file this product owns')
+  assert.match(r.out, /these keepers are in checks\/ and do not load:/)
+  assert.match(r.out, /the-log-obeys-the-gates\.mjs/)
+  assert.equal(r.status, 1, 'a product whose keepers throw read as a finished installation')
 })
