@@ -12,7 +12,12 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     steps:
+      # THE WHOLE HISTORY, because one of these checks reads the log. the-log-obeys-the-gates
+      # audits what commit-msg and pre-commit refuse - gates that live in a clone and are absent
+      # from one where nothing installed them - and on a shallow checkout it refuses rather than
+      # passing, since a few commits are not the log.
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: node checks/run.mjs

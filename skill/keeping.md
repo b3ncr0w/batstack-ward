@@ -69,6 +69,23 @@ be. Three requirements:
    refuse, and `tests/every-check-refuses-its-own-breach.test.mjs` runs each one against it. A
    check with nowhere else to look can never be shown a breach - `R27`.
 
+**A gate lives in a clone; a check can read its effect.** A gate is committed files plus config,
+and no clone carries the config - so a commit can land with nothing having run, and the repository
+afterwards looks the same as one where the gate refused everything it should have. What the gate
+refuses is usually still visible in the log, and a check that reads the log runs from a place
+nobody had to install. In Ward that is `checks/the-log-obeys-the-gates.mjs`: it hands every subject
+back to the `commit-msg` hook itself instead of restating the convention, and walks the mainline's
+first parents for a commit that arrived there without a merge. A product that depends on this base
+runs the same file over its own log rather than a copy of it:
+
+```
+WARD_ROOT=. node node_modules/batstack-ward/checks/run.mjs the-log-obeys-the-gates
+```
+
+It reads that product's tree, that product's log and that product's own gate, so the convention it
+enforces is the one that product installed. Nothing adds the line: a product's CI is its own, and
+`docs/principles.md` there says what it enforces.
+
 ## A keeper that cannot fail
 
 A keeper is written from the same reading as the thing it guards, so a green run says only that

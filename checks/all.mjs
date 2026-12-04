@@ -13,7 +13,8 @@ import wrapped from './lines-are-wrapped.mjs'
 import page from './page-matches-skill.mjs'
 import sourced from './claims-are-sourced.mjs'
 import portable from './no-platform-only-shell.mjs'
+import log from './the-log-obeys-the-gates.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
 
 export default [keeper, plainly, stable, count, scoped, router, loop, refs, prose, wrapped, page,
-  sourced, portable, breaches]
+  sourced, portable, log, breaches]

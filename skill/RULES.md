@@ -29,7 +29,10 @@ reported defect is open.
 acceptance is recorded.
 *Status: in Ward, two gates - `.githooks/pre-merge-commit` at the merge, and `.githooks/pre-commit`,
 which refuses a plain commit onto the mainline and re-runs the gate when a refused merge is being
-completed by hand. Elsewhere: whatever that product installed, and nothing by default.*
+completed by hand. Both live in a clone, so `checks/the-log-obeys-the-gates.mjs` reads their effect
+out of the log in CI: a commit that reached the mainline without a merge is still there afterwards,
+whether the gate was absent, lifted or never installed. Elsewhere: whatever that product installed,
+and nothing by default.*
 
 **R2 - Work is judged by something that did not produce it.**
 *Plainly:* whoever did the work does not get to declare it done. A test, a check, the gate or a
@@ -51,7 +54,9 @@ No source attributions or process narrative in documents. A commit message descr
 the repository's point of view.
 *Keeper: a gate plus a check* - the `commit-msg` hook holds the subject, and
 `checks/no-conversation-in-text.mjs` holds the documents, with its exceptions beside it.
-*Status: both checks exist in Ward. Elsewhere: nothing.*
+*Status: both exist in Ward, and `checks/the-log-obeys-the-gates.mjs` hands every subject in the
+log back to the `commit-msg` hook itself, so a commit made where the hook was absent or lifted is
+caught by something nobody had to install. Elsewhere: nothing.*
 
 **R4 - A figure is generated from its source, or it carries the source.**
 *Plainly:* every number and date in the text is either computed from what it counts or names where
@@ -310,7 +315,10 @@ Every gate here can be lifted for one act, by name. Using one is a decision, and
 can see afterwards is indistinguishable from the gate not existing.
 *Keeper: nothing.*
 *What would hold it: a gate that records* - the bypass writes a line rather than relying on it
-being mentioned.
+being mentioned. Half of it is already visible without one: `WARD_SKIP_SUBJECT` leaves a subject
+the convention refuses, and `checks/the-log-obeys-the-gates.mjs` finds it in the log afterwards.
+`WARD_SKIP_GATE` is the half that leaves nothing - a merge made with the acceptance gate lifted is
+the same commit as one it passed.
 
 **R24 - Copy what already works here before inventing.**
 *Plainly:* a pattern already working in this tree is reused rather than redesigned, and a new
