@@ -133,6 +133,17 @@ first now, and a file with a numbered order of its own says that order is a phas
 Keeper: a check - `checks/nothing-routes-around-the-loop.mjs`, with day one exempted in the file
 beside it.
 
+**A rule is written twice: exactly, and plainly.** A headline is a title - short, precise and
+opaque until the paragraph under it has been read. `A one-way door carries its reversal condition
+before it is settled` is exact and tells a first reader nothing. Each rule now carries one plain
+restatement directly under the headline, in different words, where a reader skimming the file meets
+it before the keeper lines. It lives in `skill/RULES.md` rather than in a page of its own, because a
+second file holding the same rules in other words is the drift the gap list below already names for
+the two languages of `library/`.
+Keeper: a check - `checks/every-rule-is-stated-plainly.mjs`, which refuses a rule with no
+restatement, one whose restatement is the headline again, and one that is not closed by a blank line
+and so reads the rule's own wording as part of itself.
+
 ## What nothing keeps
 
 ### Where it could bite
