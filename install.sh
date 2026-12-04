@@ -44,7 +44,7 @@ fi
 case "$GITDIR" in /*) ;; *) GITDIR="$(cd "$(dirname "$0")" && cd "$GITDIR" && pwd)" ;; esac
 mkdir -p "$GITDIR/hooks"
 
-for hook in commit-msg pre-commit pre-merge-commit; do
+for hook in commit-msg pre-commit pre-merge-commit pre-push; do
   target="$GITDIR/hooks/$hook"
   if [ -e "$target" ] && [ ! -L "$target" ]; then
     echo "$target is a real file, not a link from here - left alone" >&2

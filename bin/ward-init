@@ -164,7 +164,7 @@ echo
 # The gates. Copied rather than linked: a product repository that stops working when this base is
 # moved has a dependency nobody declared.
 # ---------------------------------------------------------------------------
-HOOKS="commit-msg pre-commit pre-merge-commit"
+HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 dead=""
 
 GATE_WROTE=1

@@ -1,0 +1,97 @@
+#!/bin/sh
+# THE MAINLINE IS NOT PUSHED WITH CONTENT NOTHING JUDGED. pre-merge-commit runs the checks and the
+# suite on the machine the merge happens on, which is the machine the author is sitting at - so a
+# mistake that only the runner can see passes it. That happened: `sed -i ''` is correct on a Mac and
+# broken on Linux, the gate was green, and CI refused the push after the mainline already had it.
+#
+# CI is the only verification that runs from a place nobody had to install, and the workflow's
+# triggers put it after the mainline. This hook puts it before: the content has to have been green
+# in CI under some ref before it may land on the mainline under this one. The verification branch is
+# how it gets there - the same commit, pushed to a ref CI watches:
+#
+#   git push <remote> <mainline>:refs/heads/<verify>
+#
+# The sha is what is matched, not the branch, so a run on the verification branch answers for the
+# identical commit on the mainline.
+#
+# Lifted for one push with WARD_SKIP_GATE=1.
+
+[ -n "$WARD_SKIP_GATE" ] && exit 0
+
+remote="$1"
+
+# WHICH BRANCH IS THE LINE. Written down by bin/ward-init as ward.mainline, because a gate that
+# guesses the name of the mainline and guesses wrong exits 0 on every push and reports nothing.
+mainline=$(git config --get ward.mainline 2>/dev/null || true)
+if [ -z "$mainline" ]; then
+  mainline=$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+fi
+if [ -z "$mainline" ]; then
+  for candidate in main master trunk; do
+    if git show-ref -q --verify "refs/heads/$candidate" 2>/dev/null; then mainline=$candidate; break; fi
+  done
+fi
+[ -n "$mainline" ] || mainline=main
+
+# The ref CI watches besides the mainline. The workflow this base seeds names two, and this is the
+# one that is not the mainline, so the verdict can be had before the landing rather than after it.
+verify=$(git config --get ward.verify 2>/dev/null || true)
+[ -n "$verify" ] || verify=preview
+
+zero=0000000000000000000000000000000000000000
+
+refused=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/$mainline" ] || continue
+
+  if [ "$local_sha" = "$zero" ]; then
+    echo >&2
+    echo "pre-push: this deletes $mainline on $remote." >&2
+    echo "  The mainline is the line; nothing here deletes it." >&2
+    echo "  Lift this for one push with WARD_SKIP_GATE=1." >&2
+    refused=1
+    continue
+  fi
+
+  # WHY gh. The verdict lives where the run happened, and nothing in a clone knows it. A gate that
+  # cannot read the thing it is about refuses rather than passes: a push waved through because the
+  # verdict could not be read is the same push as one waved through because it was red.
+  if ! command -v gh >/dev/null 2>&1; then
+    echo >&2
+    echo "pre-push: the CI verdict for $local_sha cannot be read, because gh is not installed." >&2
+    echo "  This gate is about what CI said, and nothing else in a clone knows it." >&2
+    echo "  Install gh, or lift this for one push with WARD_SKIP_GATE=1." >&2
+    refused=1
+    continue
+  fi
+
+  seen=$(gh run list --limit 50 --json headSha,status,conclusion \
+           -q ".[] | select(.headSha == \"$local_sha\") | .status + \" \" + (.conclusion // \"none\")" \
+           2>/dev/null || true)
+
+  if [ -z "$seen" ]; then
+    echo >&2
+    echo "pre-push: CI has never run on $local_sha, so nothing has judged what this puts on $mainline." >&2
+    echo "  The checks and the suite passed here, on this machine. That is not the runner." >&2
+    echo >&2
+    echo "  git push $remote $mainline:refs/heads/$verify" >&2
+    echo "  gh run watch \$(gh run list --branch $verify --limit 1 --json databaseId -q '.[0].databaseId') --exit-status" >&2
+    echo >&2
+    echo "  Then push again: the sha is the same, so that run answers for this push." >&2
+    echo "  Lift this for one push with WARD_SKIP_GATE=1." >&2
+    refused=1
+    continue
+  fi
+
+  case "$seen" in
+    *"completed success"*) continue ;;
+  esac
+
+  echo >&2
+  echo "pre-push: CI has run on $local_sha and did not pass it." >&2
+  printf '  %s\n' "$seen" >&2
+  echo "  Fix what that run names, or lift this for one push with WARD_SKIP_GATE=1." >&2
+  refused=1
+done
+
+exit $refused
