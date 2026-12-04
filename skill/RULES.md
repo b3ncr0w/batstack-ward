@@ -322,12 +322,15 @@ the same as having no gate at all.
 
 Every gate here can be lifted for one act, by name. Using one is a decision, and a decision nobody
 can see afterwards is indistinguishable from the gate not existing.
-*Keeper: nothing.*
-*What would hold it: a gate that records* - the bypass writes a line rather than relying on it
-being mentioned. Half of it is already visible without one: `WARD_SKIP_SUBJECT` leaves a subject
-the convention refuses, and `checks/the-log-obeys-the-gates.mjs` finds it in the log afterwards.
-`WARD_SKIP_GATE` is the half that leaves nothing - a merge made with the acceptance gate lifted is
-the same commit as one it passed.
+*Keeper: a gate that records* - `.githooks/commit-msg` appends a `Bypass:` trailer naming the
+variable and its value, before any gate decides anything, because the one thing that cannot be
+relied on is whoever is lifting the gate.
+*Status: in Ward, a commit or a merge made with `WARD_SKIP_SUBJECT` or `WARD_SKIP_GATE` carries the
+lift in the message it produced, which travels with the push and cannot be changed without
+rewriting the commit. Two lifts are out of its reach: `--no-verify`, which stops git from running
+the hook at all, and the push gate, whose act makes no commit to annotate - both are left to
+`checks/the-log-obeys-the-gates.mjs`, which reads the effect instead of the lift. Elsewhere:
+nothing.*
 
 **R24 - Copy what already works here before inventing.**
 *Plainly:* a pattern already working in this tree is reused rather than redesigned, and a new

@@ -8,6 +8,25 @@
 # The claim is the same sentence that names the branch and the test, carried unchanged.
 # Lifted for one commit with WARD_SKIP_SUBJECT=1.
 
+# A BYPASS WRITES ITS OWN TRACE. Lifting a gate for one act used to leave nothing: the commit it
+# produced was indistinguishable from one the gate had passed, so `R23` was kept by nothing and the
+# only honest thing to say about a clean log was that nobody had looked. The record cannot be left
+# to whoever is lifting the gate, because the reason for lifting it is usually haste.
+#
+# So the lift itself appends a trailer, before any gate decides anything - including this gate's own
+# early exits. The commit message is the one artifact every bypassed act produces, it is pushed with
+# the commit, and it cannot be edited afterwards without rewriting the commit.
+#
+# What this cannot reach: `git commit --no-verify` and `git push --no-verify`, which stop git from
+# running the hook at all, and the push gate, whose act makes no commit to annotate. Those are left
+# to checks/the-log-obeys-the-gates.mjs, which reads the effect rather than the lift.
+for var in WARD_SKIP_GATE WARD_SKIP_SUBJECT; do
+  eval "value=\${$var:-}"
+  [ -z "$value" ] && continue
+  [ -n "$(tail -c1 "$1" 2>/dev/null)" ] && printf '\n' >> "$1"
+  printf '\nBypass: %s=%s\n' "$var" "$value" >> "$1"
+done
+
 [ -n "$WARD_SKIP_SUBJECT" ] && exit 0
 
 # A message git wrote itself - a cherry-pick, a revert, a fixup - is not authored prose.
