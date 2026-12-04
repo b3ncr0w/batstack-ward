@@ -58,7 +58,7 @@ Złożony system zaprojektowany od zera zwykle nie działa i nie da się go dopr
 *Źródło otwarte:* https://en.wikipedia.org/wiki/Gall%27s_law - John Gall, 1975.
 *Rodzaj:* obserwacja.
 *Przeinaczenie:* podawane jako twierdzenie. Nazwę nadali inni, a treść jest wzorcem, nie dowodem.
-*Do czego:* wypuść najmniejszą rzecz, która działa od końca do końca, a potem ją rozszerzaj. Zobacz
+*Do czego:* wypuść najmniejszą rzecz, która działa od początku do końca, a potem ją rozszerzaj. Zobacz
 „chodzący szkielet” w `discovery.md`.
 
 ## YAGNI i reguła trzech
