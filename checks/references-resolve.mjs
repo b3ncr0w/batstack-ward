@@ -4,11 +4,18 @@
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, lines, read, markdownFiles, exceptions } from './lib.mjs'
+import { ROOT, lines, read, markdownFiles, exceptions, write } from './lib.mjs'
 
 export default {
   name: 'references-resolve',
   describe: 'every file and rule referenced in the text exists',
+  breach: {
+    says: /references absent\.md, which does not exist/,
+    build: dir => write(dir, {
+      'skill/RULES.md': '**R1 - A rule names the thing that refuses a breach.**\n',
+      'README.md': 'The procedure is written in `absent.md`.\n',
+    }),
+  },
   run () {
     const ex = exceptions('references-resolve')
     const ids = new Set([...read('skill/RULES.md').matchAll(/^\*\*(R\d+) - /gm)].map(m => m[1]))

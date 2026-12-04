@@ -22,6 +22,18 @@ carries something that can fail, and the failure is shown as output.
 | a screenshot the agent read | the owner's verdict |
 | "this should be correct now" | the input that used to fail, now passing |
 
+## A green run covers what the run can see
+
+A keeper is written from the same reading as the thing it guards, so a pass says that nothing its
+writer thought of has happened, and nothing further. Three defects in one product sat under keepers
+that ran and passed [E19]: an allowlist admitting the breach by its shape, a suite whose document
+does no layout and so measures every control as zero, and a condition the server compared and the
+application ignored. Each was found by the owner, looking at the screen.
+
+So what proves a keeper is the input it refuses, which is the last row of the table above. Before a
+check or a test is named as a rule's keeper, the breach is constructed and watched being refused;
+where it cannot be constructed there at all, that keeper belongs to some other rule. This is `R27`.
+
 ## The agent does not judge its own work
 
 Agents rate their own output generously. So the review is done by something that did not write it:

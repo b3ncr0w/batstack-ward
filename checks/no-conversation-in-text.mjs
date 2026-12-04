@@ -1,7 +1,7 @@
 // The repository documents a system. A trace of the conversation that produced it makes a document
 // that only one reader can use, and it is the easiest thing to leave behind.
 
-import { markdownFiles, classify, exceptions } from './lib.mjs'
+import { markdownFiles, classify, exceptions, write } from './lib.mjs'
 
 const BANNED = [
   [/[—–]/, 'an em or en dash; only the plain hyphen is used here'],
@@ -19,6 +19,12 @@ const BANNED = [
 export default {
   name: 'no-conversation-in-text',
   describe: 'no conversation traces, durations, unnamed sources, second person or non-ASCII',
+  breach: {
+    says: /a reference to a conversation/,
+    build: dir => write(dir, {
+      'skill/notes.md': 'As discussed, the gate refuses a merge nothing judged.\n',
+    }),
+  },
   run () {
     const ex = exceptions('no-conversation-in-text')
     const problems = []

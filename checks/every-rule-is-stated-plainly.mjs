@@ -8,7 +8,7 @@
 // of `library/` are written side by side and nothing compares them. A line under the rule cannot
 // drift from the rule.
 
-import { lines } from './lib.mjs'
+import { lines, write } from './lib.mjs'
 
 const SOURCE = 'skill/RULES.md'
 const HEADLINE = /^\*\*R(\d+) - (.+?)\.?\*\*$/
@@ -21,6 +21,17 @@ const words = text => new Set(text.toLowerCase().match(/[a-z']+/g) ?? [])
 export default {
   name: 'every-rule-is-stated-plainly',
   describe: 'every rule carries a plain restatement under its headline, in different words',
+  breach: {
+    says: /R1 has no \*Plainly:\* line/,
+    build: dir => write(dir, {
+      'skill/RULES.md': [
+        '**R1 - A rule names the thing that refuses a breach.**',
+        '*Keeper: a check* - this one.',
+        '*Status: in Ward, running at every commit.*',
+        '',
+      ].join('\n'),
+    }),
+  },
   run () {
     const ls = lines(SOURCE)
     const problems = []

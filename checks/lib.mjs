@@ -1,11 +1,18 @@
 // Shared plumbing for the checks. A check returns every problem it found, never the first.
 
-import { readdirSync, readFileSync, existsSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { readdirSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = join(HERE, '..')
+
+// WHICH TREE IS READ. The repository holding this file, unless WARD_ROOT names another one. A
+// check written against one hard-coded tree can never be handed the breach it refuses: it reads
+// the tree that is correct, reports nothing, and rests on having been right when it was written.
+// That is the second shape in `keeping.md` - a harness that cannot measure the property the rule
+// is about - and R27 is the rule it would leave unkept. The gates and CI set nothing, so they
+// read this repository; only the suite points a check at a tree built to fail it.
+export const ROOT = process.env.WARD_ROOT ? resolve(process.env.WARD_ROOT) : join(HERE, '..')
 
 export const skillFiles = () =>
   readdirSync(join(ROOT, 'skill')).filter(f => f.endsWith('.md')).sort()
@@ -16,6 +23,16 @@ export const markdownFiles = () =>
 
 export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
 export const lines = rel => read(rel).split('\n')
+
+// Writes a tree under `dir`, for the breach fixture each check carries. Most of them are two or
+// three short files, which is the point: a fixture nobody can read is a fixture nobody updates.
+export function write (dir, files) {
+  for (const [rel, body] of Object.entries(files)) {
+    mkdirSync(join(dir, dirname(rel)), { recursive: true })
+    writeFileSync(join(dir, rel), body)
+  }
+  return dir
+}
 
 // Exceptions live in a file beside the check, one per line, `#` for a comment. An entry is
 // `path` (the whole file is exempt) or `path:marker` (a line of that file containing the marker).

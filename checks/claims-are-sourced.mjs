@@ -4,7 +4,7 @@
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, markdownFiles, classify, read, exceptions } from './lib.mjs'
+import { ROOT, markdownFiles, classify, read, exceptions, write } from './lib.mjs'
 
 // A number in prose that is not a rule id, a column count, a version or a year.
 const FIGURE = /(?<![\w.])(\d{1,3}(?:[.,]\d+)?%|\d{2,})(?![\w%])/
@@ -12,6 +12,13 @@ const FIGURE = /(?<![\w.])(\d{1,3}(?:[.,]\d+)?%|\d{2,})(?![\w%])/
 export default {
   name: 'claims-are-sourced',
   describe: 'every figure in the text carries an evidence marker, and every marker resolves',
+  breach: {
+    says: /carries no evidence marker/,
+    build: dir => write(dir, {
+      'skill/evidence.md': '### [E1] A source that was read\n',
+      'skill/notes.md': 'The suite holds 4821 cases.\n',
+    }),
+  },
   run () {
     const ex = exceptions('claims-are-sourced')
     const problems = []

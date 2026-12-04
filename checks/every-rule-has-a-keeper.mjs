@@ -1,11 +1,21 @@
 // The base's own axiom: a rule names the thing that refuses a breach, and whether it exists yet.
 // A rule written without those two lines reads as enforced.
 
-import { lines } from './lib.mjs'
+import { lines, write } from './lib.mjs'
 
 export default {
   name: 'every-rule-has-a-keeper',
   describe: 'each rule in RULES.md carries a Keeper line and a Status line',
+  breach: {
+    says: /R1 has no Keeper line/,
+    build: dir => write(dir, {
+      'skill/RULES.md': [
+        '**R1 - A rule names the thing that refuses a breach.**',
+        '*Plainly:* every rule says what stops it from being broken.',
+        '',
+      ].join('\n'),
+    }),
+  },
   run () {
     const ls = lines('skill/RULES.md')
     const starts = []

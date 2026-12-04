@@ -19,7 +19,9 @@ the rule, and "nothing" is an allowed answer that must be written down.
 
 **Prefer the code to a check.** A check compares two copies and reports when they disagree.
 One definition that both sides read has no second copy, so there is nothing to compare. Where a
-rule can be turned into a shared definition, that is the better fix.
+rule can be turned into a shared definition, that is the better fix. It keeps the rule only where
+every side that acts on the condition reads it: a number compared on one side and ignored on the
+other is one definition and two behaviours, and the side that reads it can be fully tested [E19].
 
 ## Writing a rule down
 
@@ -56,10 +58,35 @@ A check earns its place by refusing something that was actually breached, not so
 be. Three requirements:
 
 1. **It runs at every commit**, from a place nobody had to install - the CI, not only a local hook.
-2. **Its exceptions live in a file beside it**, one entry per line. An exception that is remembered
-   is not an exception, it is a hole.
+2. **Its exceptions live in a file beside it**, one entry per line, and each names a thing rather
+   than a shape. An exception that is remembered is not an exception, it is a hole; one written as
+   a pattern is a hole nobody can count, and the breach walks through it looking like a value the
+   check was told to allow.
 3. **It names every problem it found**, not the first. Chain the pieces and OR the exit codes, so
    one run is one complete answer.
+4. **It can be pointed at a tree**, so the breach it refuses can be built and put through it. In
+   Ward every check reads `WARD_ROOT` when it is set, carries the smallest tree that makes it
+   refuse, and `tests/every-check-refuses-its-own-breach.test.mjs` runs each one against it. A
+   check with nowhere else to look can never be shown a breach - `R27`.
+
+## A keeper that cannot fail
+
+A keeper is written from the same reading as the thing it guards, so a green run says only that
+nothing its writer thought of has happened. That is a presence standing where the list below wants
+an absence, and it is worse than `nothing`, because a reader counting kept rules counts it. Three
+shapes of it were found in one product, each under a keeper that ran [E19]:
+
+| The shape | What it looked like |
+| --- | --- |
+| **the exception admits the breach** | a check refused looks written in the product's own sheets and allowed `inherit` and `none` as resets; the reset that left every link in the application reading as plain text was written in exactly those two values |
+| **the harness cannot measure it** | the interface suite's document does no layout, so a rule about how large a control is cannot fail there - every box it measures is zero |
+| **one side reads the condition** | a number both sides act on was compared by the server, asserted by the server's own test, and never read by the application |
+
+So a keeper ships with the case it refuses, and that case is a breach rather than a passing input.
+Where the breach cannot be constructed at all - the second shape above - that keeper is not the
+rule's keeper, and the rule goes in the list below with the reason nothing holds it there.
+
+This is `R27`, and what keeps it is named there.
 
 ## What nothing keeps
 
