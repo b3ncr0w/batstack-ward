@@ -19,6 +19,7 @@
     ".githooks",
     "bin",
     "checks",
+    "tests",
     "skill",
     "docs",
     "library",

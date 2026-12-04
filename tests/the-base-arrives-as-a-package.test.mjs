@@ -42,8 +42,11 @@ function product () {
 function packaged (dir) {
   const base = join(dir, 'node_modules', 'batstack-ward')
   mkdirSync(join(dir, 'node_modules', '.bin'), { recursive: true })
-  cpSync(join(WARD, 'bin'), join(base, 'bin'), { recursive: true })
-  cpSync(join(WARD, '.githooks'), join(base, '.githooks'), { recursive: true })
+  // What package.json lists is what npm packs, and the installer copies checks and tests out of
+  // it: a fixture holding only the gates would say this works where the real package does not.
+  for (const dir of ['bin', '.githooks', 'checks', 'tests']) {
+    cpSync(join(WARD, dir), join(base, dir), { recursive: true })
+  }
   writeFileSync(join(base, 'package.json'),
     `{\n  "name": "batstack-ward",\n  "version": "${VERSION}"\n}\n`)
   for (const name of ['ward-init', 'ward-report']) {

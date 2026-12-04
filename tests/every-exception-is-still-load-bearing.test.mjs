@@ -41,11 +41,12 @@ const stillGreen = (name, entry) => {
   }
 }
 
-// Otherwise every case below would pass by having nothing to run.
-test('there are exception files, and they have entries', () => {
-  assert.ok(files.length > 0, 'no .exceptions file was found beside the checks')
-  const total = files.reduce((n, f) => n + entriesOf(f).length, 0)
-  assert.ok(total > 0, 'every exception file is empty, so nothing here was measured')
+// Otherwise every case below would pass by having nothing to read. What is required is that the
+// files were found - not that they have entries in them: a repository with no exception is a
+// repository with no hole, and that is the state this test wants rather than one it should
+// refuse. A product that installs these keepers starts there.
+test('the exception files beside the checks are the ones this reads', () => {
+  assert.ok(files.length > 0, 'no .exceptions file was found beside the checks, so nothing was read')
 })
 
 for (const file of files) {

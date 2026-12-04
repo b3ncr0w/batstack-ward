@@ -20,7 +20,9 @@ carries four [E17].
 | **`pre-commit` hook** - the mainline is reached by a merge | a plain commit on the mainline runs no gate, and a refused merge is otherwise completed by hand with `git commit` |
 | **`docs/decisions.md`**, empty | the format is cheap and the location is not: the first decision is taken under pressure, and a file that does not exist yet is a file nothing goes into |
 | **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
-| **one check** - any one, however small | the first check is the expensive one; the twentieth is a copy |
+| **the keepers that are about any repository** - the subject convention and the merge rule read out of the log, one thread at a time per area, the suite never weakened, a refactor that left the suite alone | a product that carries the rules and none of what keeps them is the state this base exists against, and these four needed to know nothing about the product |
+| **the tests that put every check through its own breach** | a check is written from the same reading as the thing it guards, so a green run says only that nothing its writer thought of has happened |
+| **one check of the product's own** - any one, however small | the first check is the expensive one; the twentieth is a copy |
 
 Everything in that table is installed by one command, run against the new checkout:
 
@@ -30,8 +32,9 @@ bin/ward-init <path to the checkout>
 
 It copies the three hooks, links them into `.git/hooks` unless `core.hooksPath` already points at
 `.githooks/` - where it does, the copies are already the files git runs and a link would be a
-second one nothing reads - writes the check runner with one check and
-one test so the gate has something to refuse with, seeds `docs/principles.md` with the rules it just
+second one nothing reads - writes the check runner, the keepers that read a log and a suite, one
+check of the product's own and the tests that make each of them fail, so the gate has something to
+refuse with, seeds `docs/principles.md` with the rules it just
 installed and an empty *What nothing keeps*, seeds an empty `docs/decisions.md`, writes the three CI
 jobs, and sets `merge.ff false`. In a repository with no commits it makes the first one itself,
 because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
@@ -43,9 +46,17 @@ command the checks run (`ward.checks`) and the branch the push gate reads its ve
 (`ward.verify`, `preview` unless the repository says otherwise). It records a fifth that it does
 not resolve: `ward.base`, the version of this base the copies came from. The suite and the check
 command are taken from the project's own test and check scripts where it has them, in which case
-no example test is seeded and no `checks/` is written at all - a second, red, unwired runner beside
-a working one is the shape that gets lifted rather than fixed. A gate that assumes any of the four
-and assumes wrong exits 0 on everything.
+no example test is seeded and no second runner is written - a red, unwired runner beside a working
+one is the shape that gets lifted rather than fixed. The keepers still arrive; what the run cannot
+do there is put them in the project's own list, so it says so and looks for their names on every
+later run. A gate that assumes any of the four and assumes wrong exits 0 on everything.
+
+One thing it records in the tree rather than in the config: `checks/audit-from`, the commit the
+keepers arrived after. The keepers that read the log exist to answer in a clone where nothing was
+installed, so the one number they need cannot live in a clone's config. Everything committed
+before that point is out of their reach deliberately - a history written under no convention would
+otherwise be refused line by line on the first run, and a gate that is red on day one gets lifted
+rather than fixed.
 
 A clone of the product arrives with none of that. The gates are committed files and what runs them
 is not, so the second clone of a fully gated product refuses nothing and says nothing. A product

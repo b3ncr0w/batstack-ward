@@ -29,8 +29,10 @@ refuses the next breach.
    does this by itself where the project declares a test script, recording the command as
    `ward.suite` and declining to seed an example test at all. The check runner is the same shape one
    layer earlier: a `check` script of the project's own is recorded as `ward.checks`, and then no
-   `checks/` is seeded - a red runner nothing calls, beside a green one that is wired up, is read as
-   a broken repository rather than as a spare part.
+   second runner is seeded - a red runner nothing calls, beside a green one that is wired up, is
+   read as a broken repository rather than as a spare part. The keepers themselves still arrive,
+   because the rules travel with or without them; what the run cannot do there is put them in the
+   project's own list, so it names that as an act and looks for the names on every later run.
 
    All three of `ward.checks`, `ward.suite` and `ward.mainline` live in the clone's own config,
    which is not committed, so a fresh clone has neither. Running `ward-init` again there is the
@@ -40,9 +42,16 @@ refuses the next breach.
    What is already there it keeps, and that includes a gate from an older version of this base. So
    the run names the gates that are not this base's current ones and points at
    `~/.claude/skills/product/update`, which is the only thing that moves them.
-4. **One check, and it is not a general one.** The first check is the one that would have caught the
-   last defect that reached the line. A repository with a history has the answer in it already,
-   which a new product does not, and this is the single advantage of adopting late.
+4. **The keepers that came with it read the log, and the first one written here does not.** Four
+   arrive installed - the subject convention and the merge rule read out of the log, one thread at
+   a time per area, the suite never weakened, a refactor that left the suite alone - and they are
+   about any repository, so none of them needed to know this product. `checks/audit-from` holds the
+   commit they arrived after, and everything before it is out of their reach on purpose: a history
+   written under no convention would otherwise be refused line by line on the first run.
+
+   The first check written *here* is the one that would have caught the last defect that reached
+   the line. A repository with a history has the answer in it already, which a new product does
+   not, and this is the single advantage of adopting late.
 5. **The convention, from here on.** `.githooks/commit-msg` applies to the next commit. Nothing is
    back-filled and the history is not rewritten: a convention applied retroactively is a false
    record, and the searchable half of the log is the half that comes after today.
@@ -57,8 +66,10 @@ refuses the next breach.
 
 ## What not to do on the first day
 
-- **Do not add twenty checks.** Each one is an assertion about a tree nobody wrote with it in mind,
-  and twenty at once produce a red gate that gets lifted rather than fixed. `R23` then applies to
+- **Do not add twenty checks of this product's own.** The four that arrive are about a log and a
+  suite, so they are green on the day they land. One written against this tree is an assertion
+  about something nobody wrote with it in mind, and twenty at once produce a red gate that gets
+  lifted rather than fixed. `R23` then applies to
   every merge, which is the state this practice exists to avoid.
 - **Do not rewrite history** to satisfy a convention that did not exist when it was written.
 - **Do not let the gate be green on nothing.** A check with no input and a suite with no matching
