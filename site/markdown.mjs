@@ -18,6 +18,11 @@ export function inline (raw) {
 
 export const cells = line => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
 
+const isUl = l => /^[-*]\s+/.test(l)
+const isOl = l => /^\d+\.\s+/.test(l)
+// An italic run that opens the line and holds a colon: `*Kind:* a practice`, `*Keeper: a check*`.
+const isLabel = l => /^\*[A-Z\u0104\u0106\u0118\u0141\u0143\u00d3\u015a\u0179\u017b][^*]*:/.test(l)
+
 export function render (md, fileId) {
   const lines = md.split('\n')
   const out = []
@@ -86,8 +91,6 @@ export function render (md, fileId) {
     }
 
     // lists: a run of items, each able to continue on indented lines
-    const isUl = l => /^[-*]\s+/.test(l)
-    const isOl = l => /^\d+\.\s+/.test(l)
     if (isUl(line) || isOl(line)) {
       flushPara(para)
       const ordered = isOl(line)
@@ -102,6 +105,28 @@ export function render (md, fileId) {
       }
       const tag = ordered ? 'ol' : 'ul'
       out.push(`<${tag}>` + items.map(p => `<li>${inline(p.join(' '))}</li>`).join('') + `</${tag}>`)
+      continue
+    }
+
+    // A LABELLED LINE IS ITS OWN BLOCK. These files end an entry with a run of labels - the
+    // attribution, the kind, the misreading, what it is for; a rule ends with its keeper and its
+    // status. Each is one line in the source and each is a different claim, and a paragraph is a
+    // run of lines - so all of them arrived glued to the description that preceded them, as one
+    // block of prose with the labels buried inside it. The source already separates them; the
+    // renderer threw that away.
+    //
+    // A label is an italic run that opens the line and carries a colon inside it, which covers
+    // both spellings in use: `*Kind:* the value` and `*Keeper: the value* - the reason`. A list
+    // item cannot be mistaken for one, because a bullet has a space after the asterisk.
+    if (isLabel(line)) {
+      flushPara(para)
+      const buf = [lines[i++].trim()]
+      // A label may wrap, so the block runs on until something else starts.
+      while (i < lines.length && lines[i].trim() !== '' && !isLabel(lines[i])
+             && !/^(#|\||```|>|-{3,})/.test(lines[i]) && !isUl(lines[i]) && !isOl(lines[i])) {
+        buf.push(lines[i++].trim())
+      }
+      out.push(`<p class="note">${inline(buf.join(' '))}</p>`)
       continue
     }
 
