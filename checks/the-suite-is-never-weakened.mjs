@@ -64,7 +64,12 @@ export default {
     if (repo.problem) return [{ file: '.', line: 0, problem: repo.problem }]
 
     const problems = []
-    const allowed = new Set(exceptions(NAME).names())
+    // Two kinds of entry in the exceptions file beside this check: a bare line is a commit sha
+    // this audit does not judge, and `path:marker` exempts the lines of one file that contain the
+    // marker. The second kind is for a file whose job is to contain a switched-off case - the test
+    // that proves this check refuses one has to write the thing being refused.
+    const exempt = exceptions(NAME)
+    const allowed = new Set(exempt.names())
 
     for (const { sha, parents } of mainlineCommits(repo.ref)) {
       if (parents.length === 0 || allowed.has(sha)) continue
@@ -90,10 +95,13 @@ export default {
         })
       }
 
-      for (const line of git('diff', '--unified=0', parent, sha, '--', ...touched.map(([, p]) => p)).split('\n')) {
-        if (!line.startsWith('+') || line.startsWith('+++')) continue
-        if (SWITCHED_OFF.test(line)) {
-          problems.push({ file: 'the log', line: 0, problem: `${said} switched a case off: ${line.slice(1).trim()}` })
+      for (const [, path] of touched) {
+        for (const line of git('diff', '--unified=0', parent, sha, '--', path).split('\n')) {
+          if (!line.startsWith('+') || line.startsWith('+++')) continue
+          const text = line.slice(1).trim()
+          if (SWITCHED_OFF.test(line) && !exempt.line(path, text)) {
+            problems.push({ file: 'the log', line: 0, problem: `${said} switched a case off in ${path}: ${text}` })
+          }
         }
       }
     }
