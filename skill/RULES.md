@@ -372,9 +372,14 @@ pair of them says anything.
 *Keeper: a check and a test* - `checks/every-check-carries-a-breach.mjs` refuses a check that
 declares no breach, and `tests/every-check-refuses-its-own-breach.test.mjs` builds each declared
 breach and watches the check refuse it. A check on its own would be this rule breaching itself.
-*Status: in Ward, holding for the checks and the gates. Every check carries the tree or the input
-that makes it refuse, and every gate carries a test named after the refusal it asserts. Nothing
-holds it in any other project, where the breach is written by whoever writes the keeper.*
+*Status: in Ward, holding for the checks, the gates and the exception lists. Every check carries
+the tree or the input that makes it refuse, every gate carries a test named after the refusal it
+asserts, and `tests/every-exception-is-still-load-bearing.test.mjs` drops each line of each
+`.exceptions` file in turn and requires the check to go red - the first shape in `[E19]` is an
+exception list admitting the breach, and a dead entry is that shape with a reason beside it. Five
+of this base's seventeen entries exempted nothing when it was first run. What none of it judges is
+whether a load-bearing exception is also right. Nothing holds any of this in another project, where
+the breach is written by whoever writes the keeper.*
 
 ## Not a rule
 

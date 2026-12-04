@@ -39,8 +39,16 @@ export function write (dir, files) {
 export function exceptions (name) {
   const path = join(HERE, `${name}.exceptions`)
   if (!existsSync(path)) return { file: () => false, line: () => false, names: () => [] }
+  // AN EXCEPTION NOBODY WOULD MISS. An entry is written because the check refuses something it
+  // should not, and the thing it was written for can go away - a file deleted, a line rewritten,
+  // a commit no longer the shape it was. The entry then sits there exempting nothing, and the next
+  // real breach of that shape walks through it. So the suite drops each entry in turn and requires
+  // the check to go red, which is the only thing that makes the entry worth its line. This is R27
+  // applied to the exception list rather than to the check.
+  const ignore = process.env.WARD_EXCEPTIONS_IGNORE
   const entries = readFileSync(path, 'utf8').split('\n')
     .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
+    .filter(l => l !== ignore)
     .map(l => { const i = l.indexOf(':'); return i < 0 ? { f: l } : { f: l.slice(0, i), m: l.slice(i + 1) } })
   return {
     file: rel => entries.some(e => e.f === rel && !e.m),
