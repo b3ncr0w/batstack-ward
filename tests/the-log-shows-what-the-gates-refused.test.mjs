@@ -77,6 +77,39 @@ test('a merge is not judged as a plain commit, so its own type is not refused', 
   assert.equal(r.refused, false, `a real merge was read as a plain commit:\n${r.out}`)
 })
 
+// THE HISTORY A REPOSITORY WROTE BEFORE IT ADOPTED ANY OF THIS. Every commit of it was written
+// under no convention, so an audit with no starting point refuses all of them - and a gate that is
+// red on day one gets lifted rather than fixed. The case holds both halves of the claim: the same
+// log, red with no starting point and green with one.
+test('a history written before the keepers is not audited, once a starting point is recorded', () => {
+  const dir = repo()
+  commit(dir, 'Fixed the thing.')
+  const start = git(dir, 'rev-parse', 'HEAD')
+  git(dir, 'checkout', '-q', '-b', 'fix/a-claim')
+  commit(dir, 'fix/repo: a claim')
+  git(dir, 'checkout', '-q', 'main')
+  git(dir, 'merge', '--no-ff', '-q', '-m', 'merge/repo: a claim', 'fix/a-claim')
+
+  assert.equal(audit(dir).refused, true, 'this case never managed to make the old history red')
+
+  mkdirSync(join(dir, 'checks'), { recursive: true })
+  writeFileSync(join(dir, 'checks', 'audit-from'), `# the commit these keepers arrived after\n${start}\n`)
+  const r = audit(dir)
+  assert.equal(r.refused, false, `the history before the starting point was audited anyway:\n${r.out}`)
+})
+
+// The one answer a keeper must never give is green over nothing read, and a starting point the
+// repository does not have bounds every walk here to nothing.
+test('a starting point this repository does not have is refused, not read as an empty log', () => {
+  const dir = repo()
+  commit(dir, 'Fixed the thing.')
+  mkdirSync(join(dir, 'checks'), { recursive: true })
+  writeFileSync(join(dir, 'checks', 'audit-from'), '0123456789012345678901234567890123456789\n')
+  const r = audit(dir)
+  assert.equal(r.refused, true, `a starting point that is not here read as a clean log:\n${r.out}`)
+  assert.match(r.out, /is not a commit in this repository/)
+})
+
 // A STASH IS NOT A COMMIT SOMEBODY WROTE. git keeps its own refs under `refs/`, and `refs/stash`
 // points at commits git writes itself, with subjects of its own shape. The walk asked for `--all`,
 // which is every ref under `refs/`, so a stash in the working tree made this audit refuse a merge
