@@ -13,8 +13,10 @@
 // cannot know about a commit that already exists. One definition, so the audit can neither enforce
 // a rule the gate never applied nor miss one it did.
 //
-// The cost is linear in the log. `WARD_AUDIT_FROM` bounds it to the commits after a given one, for
-// a product whose history is long enough that the whole walk is not worth repeating every run.
+// The cost is linear in the log, and `checks/audit-from` bounds it to the commits after a given
+// one. That file is also what makes this adoptable at all: a repository that installs these
+// keepers today wrote its history before them, and every commit of it would be refused here for a
+// convention nobody could have followed.
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs'
