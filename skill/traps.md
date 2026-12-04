@@ -32,6 +32,8 @@ In any of those, call the command unfiltered.
 | a notification deep link on an emulator | works there and is silently dropped on a current phone, which only fronts the existing task | verify on a real device |
 | the macOS menu bar | neither screen capture nor the scripting bridge can inspect it | a tray icon is the owner's to judge |
 | the suite at the acceptance gate | the merge is staged, so `HEAD` is still the commit before it; a test that reads committed state tests the version the change replaces, and passes | read the working tree, or the gate judges the wrong code |
+| `actions/checkout` in CI | it fetches one commit, so the checkout is a shallow repository; a suite that reads history passes locally and fails there, the whole provenance half of it red at once and no clue in any case | `fetch-depth: 0` on any job whose suite reads the history |
+| a product moved to another machine | the gates are committed files, and what runs them is not: `.git/hooks`, `core.hooksPath`, `merge.ff` and every `ward.*` value live in `.git/config`, which no clone carries | a fresh clone of a fully gated product refuses nothing, and says nothing |
 
 ## When a tool's answer contradicts a measurement
 
