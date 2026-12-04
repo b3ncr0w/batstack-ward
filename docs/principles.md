@@ -284,7 +284,7 @@ repository.
 
 | Nothing checks that... | Where it rests today |
 | --- | --- |
-| the base is read at the moment it applies | it is delivered as a skill, so it loads by description match; nothing records whether the right file was opened, and a delivery mechanism fails silently |
+| the base is read at the moment it applies | it is delivered as a skill, so it loads by description match, and nothing records whether a session opened the file. What `install.sh` can read is the delivery, and it now does: it refuses to overwrite a directory it did not write, and before writing it says which checkout the link pointed at and how many copied documents were behind this one - the two ways a machine serves an older base while reading as installed. A reading at install time is not a reading at the moment a rule applies, and the gap between them is the part that stays uncovered: a delivery that fails silently is now at least loud about what it replaced |
 | a rule specific to one product stays out of `skill/RULES.md` | a general rule and a product-specific one look identical in the file; only the writer knows which it is |
 | the library stays in step with the base | `library/` restates ideas the base applies, in two languages, and nothing compares them |
 | a translation says what the original says | `checks/the-library-says-the-same-in-every-language.mjs` holds the shape and the figures - the same files in the same order, the same sections and table rows per file, the same numbers - and the prose is the part nothing can compare, which is most of it |

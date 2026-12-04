@@ -29,9 +29,23 @@ act () {
   REMAINS="$REMAINS   $acts. $head
 "
 }
+# WHAT THIS RUN FOUND THAT NOBODY HAS TO ACT ON. A fact is a reading - what the machine was
+# serving before this run - and it changes no exit status, because there is nothing left to do
+# about it. It is printed because it is the only moment at which it is still knowable.
+facts=0
+fact () {
+  echo "-  $1"
+  shift
+  for l in "$@"; do echo "   $l"; done
+  echo
+  facts=$((facts + 1))
+}
 tally () {
   if [ "$acts" = 0 ]; then
     echo "Nothing is outstanding: this machine has both layers and the gates."
+    if [ "$facts" -gt 0 ]; then
+      echo "The $facts reading(s) above are what it was serving until this run; they need nothing."
+    fi
     return 0
   fi
   echo "What remains, and nothing keeps any of it until somebody does it:"
@@ -45,26 +59,93 @@ tally () {
 [ -d "$SRC" ] || { echo "no skill/ beside install.sh: $SRC" >&2; exit 1; }
 mkdir -p "$HOME/.claude/skills"
 
+# WHAT IS ALREADY AT $DEST, read before anything is written over it. Three answers matter, and
+# each one says something different about what an agent on this machine has been reading:
+#
+#   a link elsewhere  - the base was being loaded from another checkout of it
+#   a copy of ours    - documents that may have drifted from this checkout, silently
+#   anything else     - not this script's to touch
+#
+# SHIM="the real command is there" is this script's own signature. --copy leaves a real directory
+# behind, so without a way to recognise it the second --copy reads it as somebody else's and
+# refuses - which leaves a copied machine un-updatable by the thing that installed it. Nothing
+# else writes a `report` and an `update` that exec out of a checkout.
+SHIM="the real command is there"
+WAS=""
+OURS=0
+drifted=0
+if [ -L "$DEST" ]; then
+  WAS="$(cd -P "$(dirname "$DEST")" && cd -P "$(readlink "$DEST")" 2>/dev/null && pwd -P || readlink "$DEST")"
+elif [ -d "$DEST" ] && [ -f "$DEST/report" ] && grep -q "$SHIM" "$DEST/report" 2>/dev/null; then
+  OURS=1
+  # A COPY LOOKS EXACTLY LIKE A CURRENT ONE. The documents are the layer an agent reads, so a copy
+  # that drifted IS the base being followed - an older one, and nothing was going to say so. This
+  # run is the last moment at which that is knowable: after the copy, a machine that was current
+  # and one that was three versions behind are the same directory.
+  for doc in "$SRC"/*.md; do
+    if [ ! -f "$DEST/$(basename "$doc")" ] || ! cmp -s "$doc" "$DEST/$(basename "$doc")"; then
+      drifted=$((drifted + 1))
+    fi
+  done
+fi
+
 if [ -L "$DEST" ]; then rm "$DEST"
-elif [ -d "$DEST" ]; then
+elif [ "$OURS" = 1 ]; then
+  # Ours, so it can go - file by file, and the rmdir is the check rather than a -r. Anything in
+  # there this script did not write keeps the directory, and the refusal below then applies to it.
+  rm -f "$DEST"/*.md "$DEST/report" "$DEST/update"
+  rmdir "$DEST" 2>/dev/null || true
+fi
+
+if [ -e "$DEST" ] || [ -L "$DEST" ]; then
   echo "$DEST is a real directory, not a link from here." >&2
   echo "Move or delete it first; this script will not overwrite files it did not write." >&2
   exit 1
 fi
 
 case "$MODE" in
-  link)   ln -s "$SRC" "$DEST"; echo "linked $DEST -> $SRC" ;;
+  link)
+    ln -s "$SRC" "$DEST"
+    echo "linked $DEST -> $SRC"
+    if [ -n "$WAS" ] && [ "$WAS" != "$SRC" ]; then
+      echo
+      fact "it pointed at $WAS until now, so that is the checkout an agent" \
+        "on this machine was loading the base from. A link cannot go stale; two of them can" \
+        "disagree about which checkout is the base, and only one of them is ever read."
+    fi
+    if [ "$OURS" = 1 ]; then
+      echo
+      fact "it held copied documents until now, $drifted of them behind this checkout." \
+        "They are gone and the link is in their place, so from here the machine reads whatever" \
+        "this checkout holds and there is nothing left that can drift."
+    fi
+    ;;
   --copy)
     mkdir -p "$DEST"
     cp "$SRC"/*.md "$DEST/"
     echo "copied $(ls -1 "$SRC"/*.md | wc -l | tr -d ' ') documents to $DEST"
+    if [ "$drifted" -gt 0 ]; then
+      echo
+      fact "$drifted of them differed from this checkout, so that many documents were" \
+        "being read in an older version until this run. A copy cannot say when it drifted, and" \
+        "nothing was going to notice: the default mode links instead, and a link cannot drift."
+    fi
+    if [ "$OURS" = 0 ]; then
+      echo
+      fact "nothing was installed here before, so there is no reading of what this machine" \
+        "was serving - only of what it serves from now on. The next run of this command reports" \
+        "how far these copies had drifted by then."
+    fi
     # WHY THESE ARE SHIMS AND NOT COPIES. Both commands find the repository from their own path -
     # ward-report looks for inbox/ beside it, skill/update execs bin/ward-init beside it. A copy in
     # ~/.claude/skills has neither, so it reports that it cannot find the inbox and exits 0, which
     # reads as a report filed. Copying the documents is the point of --copy; the commands cannot be
     # anything but a pointer at this checkout.
     for cmd in report update; do
-      printf '#!/bin/sh\n# A pointer at the checkout this was installed from: the real command is there.\nexec "%s" "$@"\n' \
+      # $SHIM is written here and read at the top of the next run, so the signature this script
+      # knows its own directory by is the same string in both places.
+      printf '#!/bin/sh\n# A pointer at the checkout this was installed from: %s.\nexec "%s" "$@"\n' \
+        "$SHIM" \
         "$(if [ "$cmd" = report ]; then echo "$ROOT/bin/ward-report"; else echo "$ROOT/skill/update"; fi)" \
         > "$DEST/$cmd"
       chmod +x "$DEST/$cmd"

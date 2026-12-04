@@ -138,3 +138,83 @@ test('a hook path holding a real file is an act, and the file is left alone', ()
   assert.equal(lstatSync(theirs).isSymbolicLink(), false)
   rmSync(b.dir, { recursive: true, force: true })
 })
+
+// WHAT THE MACHINE WAS SERVING BEFORE THIS RUN. The delivery is a link or a copy in
+// ~/.claude/skills, and both can be wrong in a way that looks exactly like being right: a link to
+// another checkout of this base, and copies left behind by an older version of it. This run is the
+// last moment at which either is knowable - afterwards the directory is the same either way - so
+// the reading is taken before anything is written over it, and printed.
+
+test('a link that pointed at another checkout says which one was being read', () => {
+  const a = base()
+  const b = base()
+  pointer(a.home)
+  assert.equal(install(a).status, 0)
+
+  // The same machine, a different checkout of the base. Only one link can own the path.
+  const second = install({ clone: b.clone, home: a.home })
+  assert.equal(second.status, 0, second.out)
+  assert.match(second.out, new RegExp(`it pointed at ${realpathSync(a.clone)}/skill until now`))
+  assert.match(second.out, /was loading the base from/)
+  assert.equal(realpathSync(join(a.home, '.claude', 'skills', 'product')), realpathSync(join(b.clone, 'skill')))
+  rmSync(a.dir, { recursive: true, force: true })
+  rmSync(b.dir, { recursive: true, force: true })
+})
+
+test('a second --copy refreshes its own documents and counts the ones that had drifted', () => {
+  const b = base()
+  pointer(b.home)
+  const dest = join(b.home, '.claude', 'skills', 'product')
+  // Nothing was there to compare against, so there is no reading - only of what it serves now.
+  const first = install(b, ['--copy'])
+  assert.equal(first.status, 0, first.out)
+  assert.match(first.out, /nothing was installed here before/)
+  // And a second run over documents that are still current has nothing to report about them.
+  const unchanged = install(b, ['--copy'])
+  assert.doesNotMatch(unchanged.out, /differed from this checkout|nothing was installed here before/)
+
+  // Two documents as an older version of the base left them. This is what a machine that has not
+  // run the install for three months is actually holding.
+  const stale = ['SKILL.md', readdirSync(dest).filter(f => f.endsWith('.md') && f !== 'SKILL.md')[0]]
+  for (const doc of stale) writeFileSync(join(dest, doc), '# an older version of this document\n')
+
+  const again = install(b, ['--copy'])
+  assert.equal(again.status, 0, again.out)
+  assert.match(again.out, /2 of them differed from this checkout/)
+  assert.match(again.out, /being read in an older version until this run/)
+  // Refreshed, not refused: the script that wrote this directory can write it again.
+  for (const doc of stale) {
+    assert.equal(readFileSync(join(dest, doc), 'utf8'), readFileSync(join(b.clone, 'skill', doc), 'utf8'), `${doc} was not brought forward`)
+  }
+  rmSync(b.dir, { recursive: true, force: true })
+})
+
+test('a directory with anything else in it is still somebody else’s, and is refused', () => {
+  const b = base()
+  pointer(b.home)
+  const dest = join(b.home, '.claude', 'skills', 'product')
+  assert.equal(install(b, ['--copy']).status, 0)
+  // One file this script did not write. The signature says the directory is ours; the file says
+  // somebody has put their own work in it, and removing it file by file is what notices.
+  writeFileSync(join(dest, 'theirs.txt'), 'somebody else\n')
+
+  const again = install(b)
+  assert.equal(again.status, 1, again.out)
+  assert.match(again.out, /is a real directory, not a link from here/)
+  assert.equal(readFileSync(join(dest, 'theirs.txt'), 'utf8'), 'somebody else\n', 'it removed a file it did not write')
+  rmSync(b.dir, { recursive: true, force: true })
+})
+
+test('linking over copies says the machine had been reading them', () => {
+  const b = base()
+  pointer(b.home)
+  const dest = join(b.home, '.claude', 'skills', 'product')
+  assert.equal(install(b, ['--copy']).status, 0)
+  writeFileSync(join(dest, 'SKILL.md'), '# an older version of this document\n')
+
+  const linked = install(b)
+  assert.equal(linked.status, 0, linked.out)
+  assert.match(linked.out, /it held copied documents until now, 1 of them behind this checkout/)
+  assert.equal(lstatSync(dest).isSymbolicLink(), true, 'the copies kept the path')
+  rmSync(b.dir, { recursive: true, force: true })
+})
