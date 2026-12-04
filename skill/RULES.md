@@ -168,11 +168,13 @@ nobody obeys.
 
 A correction given twice leaves a rule behind. A rule written without its keeper is a cost with no
 return, so the keeper is part of the change that revealed the need for it, not a follow-up.
-*Keeper: nothing.*
-*What would hold it: a gate at the merge* that refuses a change whose description names a new rule
-without naming its keeper.
-*This is the base's own claim to compound rather than accumulate, and it is currently held by
-habit.*
+*Keeper: a check* - `checks/a-rule-arrives-with-its-keeper.mjs` reads the commit that added the
+rule and the file that rule names.
+*Status: in Ward, it refuses a commit that added a rule whose `Keeper` line names a file the same
+commit did not touch. A rule arriving as kept by nothing is not a breach of this - recording one is
+`R7`, and their number is held by `checks/the-keeper-count-is-current.mjs`. What it does not cover:
+a `Keeper` line that claims something and names no file, which `R25` legitimately does, because the
+assertion lives in each product. Elsewhere: nothing.*
 
 **R11 - Scope is the owner's.**
 *Plainly:* an improvement nobody asked for is proposed, not made. What the materials leave open is

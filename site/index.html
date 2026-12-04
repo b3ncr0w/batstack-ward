@@ -452,8 +452,8 @@ td:first-child { padding-right: 1.1rem }
 <p><strong>R10 - The keeper for the rule a change revealed is written as part of that change.</strong></p>
 <p class="note"><em>Plainly:</em> a new rule ships together with the thing that enforces it. A rule on its own is a note nobody obeys.</p>
 <p>A correction given twice leaves a rule behind. A rule written without its keeper is a cost with no return, so the keeper is part of the change that revealed the need for it, not a follow-up.</p>
-<p class="note"><em>Keeper: nothing.</em></p>
-<p class="note"><em>What would hold it: a gate at the merge</em> that refuses a change whose description names a new rule without naming its keeper. <em>This is the base's own claim to compound rather than accumulate, and it is currently held by habit.</em></p>
+<p class="note"><em>Keeper: a check</em> - <code>checks/a-rule-arrives-with-its-keeper.mjs</code> reads the commit that added the rule and the file that rule names.</p>
+<p class="note"><em>Status: in Ward, it refuses a commit that added a rule whose <code>Keeper</code> line names a file the same commit did not touch. A rule arriving as kept by nothing is not a breach of this - recording one is <code>R7</code>, and their number is held by <code>checks/the-keeper-count-is-current.mjs</code>. What it does not cover: a <code>Keeper</code> line that claims something and names no file, which <code>R25</code> legitimately does, because the assertion lives in each product. Elsewhere: nothing.</em></p>
 <p><strong>R11 - Scope is the owner's.</strong></p>
 <p class="note"><em>Plainly:</em> an improvement nobody asked for is proposed, not made. What the materials leave open is the owner's call.</p>
 <p>An unasked improvement is proposed, never made. A mock or preview changes only what the proposal states. A structural change is not a licence to rearrange. What the materials do not settle is the owner's decision, not a gap for the agent to fill.</p>
