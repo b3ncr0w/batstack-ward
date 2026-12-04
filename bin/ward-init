@@ -91,31 +91,39 @@ fi
 # not an update, it is a deletion of somebody's work. They are named at the end instead.
 HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 
+# WHERE A COPY CAME FROM, READ FROM THE BYTES. The first version of this asked the product: it
+# recorded ward.base at install and compared against that. A recorded version is a figure written by
+# hand, and it was wrong one act later - re-running the installer on a product seeded months ago
+# stamped today's sha while keeping yesterday's gates, after which --update called the stale gate
+# "changed in this product" and never moved it again. The sha said the copies were current; the
+# bytes said otherwise, and only the bytes are evidence.
+#
+# So the question per file is: has this base ever shipped exactly these bytes at this path? Every
+# blob in this base's history for that path answers it, with nothing written down and nothing to go
+# stale. A yes means the file is this base's copy, untouched, and may be replaced. A no means the
+# product wrote it, whatever any recorded version claims.
+from_this_base () {
+  blob="$(git -C "$WARD" hash-object -- "$2" 2>/dev/null || true)"
+  [ -n "$blob" ] || return 1
+  for commit in $(git -C "$WARD" rev-list --all -- "$1" 2>/dev/null || true); do
+    if [ "$(git -C "$WARD" rev-parse -q --verify "$commit:$1" 2>/dev/null || true)" = "$blob" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 if [ "$MODE" = update ]; then
   base="$(git -C "$TARGET" config --get ward.base 2>/dev/null || true)"
-  if [ -z "$base" ]; then
-    echo "$TARGET records no ward.base, so nothing says which version its copies came from." >&2
-    echo "Without it a file this base changed and a file the product changed look identical." >&2
-    echo "If the version is known:  git -C $TARGET config ward.base <that sha>" >&2
-    echo "Otherwise compare the gates by hand against $WARD/.githooks/." >&2
-    exit 1
-  fi
-  if ! git -C "$WARD" cat-file -e "$base^{commit}" 2>/dev/null; then
-    echo "$TARGET records ward.base $base, and this base has no such commit." >&2
-    echo "Fetch this base, or correct the value; a comparison against a version that is not here" >&2
-    echo "would report every file as changed by the product." >&2
-    exit 1
-  fi
 
   echo "ward-init --update $TARGET"
-  echo "  from    $base"
+  if [ -n "$base" ]; then
+    echo "  from    $base, as recorded - every file below is judged by its content, not by this"
+  else
+    echo "  from    unrecorded, which decides nothing: every file below is judged by its content"
+  fi
   echo "  to      $WARD_HEAD"
   echo
-
-  if [ "$base" = "$WARD_HEAD" ]; then
-    echo "  already at $WARD_HEAD - nothing to bring forward"
-    echo
-  fi
 
   moved=0
   held=0
@@ -123,7 +131,6 @@ if [ "$MODE" = update ]; then
     rel=".githooks/$hook"
     here="$TARGET/$rel"
     mine="$WARD/$rel"
-    was="$(git -C "$WARD" show "$base:$rel" 2>/dev/null || true)"
 
     if [ ! -e "$here" ]; then
       mkdir -p "$TARGET/.githooks"
@@ -137,21 +144,14 @@ if [ "$MODE" = update ]; then
       echo "  current $rel"
       continue
     fi
-    if [ -z "$was" ]; then
-      # The product has a file of this name and the recorded version of this base had none, so the
-      # file is the product's own and this base is not its author.
-      echo "  kept    $rel - a file of this name was already here, and $base shipped none"
-      held=$((held + 1))
-      continue
-    fi
-    if printf '%s\n' "$was" | cmp -s - "$here"; then
+    if from_this_base "$rel" "$here"; then
       cp "$mine" "$here"
       chmod +x "$here"
-      echo "  updated $rel"
+      echo "  updated $rel - it was this base's copy, untouched"
       moved=$((moved + 1))
       continue
     fi
-    echo "  kept    $rel - changed in this product since $base"
+    echo "  kept    $rel - these bytes are not a version this base shipped, so this product owns it"
     held=$((held + 1))
   done
 
@@ -177,23 +177,34 @@ if [ "$MODE" = update ]; then
     echo "  linked  .git/hooks -> .githooks for $HOOKS"
   fi
 
-  git -C "$TARGET" config ward.base "$WARD_HEAD"
-  echo "  set     ward.base $WARD_HEAD"
+  # Recorded only now, and only when it is true of every gate: the value is a record of what this
+  # run left behind, never the thing a later run reasons from.
+  all_current=1
+  for hook in $HOOKS; do
+    if ! cmp -s "$TARGET/.githooks/$hook" "$WARD/.githooks/$hook"; then all_current=0; fi
+  done
+  if [ "$all_current" = 1 ]; then
+    git -C "$TARGET" config ward.base "$WARD_HEAD"
+    echo "  set     ward.base $WARD_HEAD"
+  else
+    git -C "$TARGET" config --unset ward.base 2>/dev/null || true
+    echo "  unset   ward.base - a gate here is this product's own, so no single version describes these files"
+  fi
   echo
   echo "$moved brought forward, $held left as this product's own."
   echo
 
   if [ "$held" -gt 0 ]; then
     echo "!  A gate left alone above is this product's own file now. Nothing merges it:"
-    echo "   git -C $WARD diff $base..$WARD_HEAD -- .githooks/"
-    echo "   shows what this base changed, and the product decides what of it applies."
+    echo "   git -C $WARD log --oneline -- .githooks/"
+    echo "   shows what this base has changed in the gates, and the product decides what applies."
     echo
   fi
 
   echo "!  Only the gates are brought forward. The seeded checks, the seeded test and the workflow"
   echo "   are this product's from the day it took them, and docs/ holds its own rules. What this"
-  echo "   base changed in the starters it hands out:"
-  echo "   git -C $WARD log --oneline $base..$WARD_HEAD -- bin/ward-init"
+  echo "   base has changed in the starters it hands out:"
+  echo "   git -C $WARD log --oneline -- bin/ward-init"
   echo
   exit 0
 fi
@@ -686,12 +697,22 @@ git -C "$TARGET" config pull.ff only
 echo "  set     merge.ff false, pull.ff only - so the acceptance gate is reachable"
 git -C "$TARGET" config ward.mainline "$MAINLINE"
 echo "  set     ward.mainline $MAINLINE - the branch both gates guard"
-# WHICH VERSION OF THIS BASE THE COPIES CAME FROM. The gates are copied, so a product keeps the
-# version it was given and nothing in it can tell that a newer one exists. Written down here, a
-# later --update can compare each file against the version it actually came from, which is the only
-# way to tell a file the product changed from a file this base changed.
-git -C "$TARGET" config ward.base "$WARD_HEAD"
-echo "  set     ward.base ${WARD_HEAD} - the version of this base these copies came from"
+# WHICH VERSION OF THIS BASE THE COPIES CAME FROM, recorded only where it is true of all of them.
+# This run keeps every gate that was already there, so on a product seeded earlier the files are of
+# one vintage and this sha is of another - and a sha stamped over kept files says the product is
+# current when it is not. --update reads the bytes rather than this value, so the value is a record
+# and never an input; where it cannot be true it is left unwritten.
+STALE=""
+for hook in $HOOKS; do
+  if ! cmp -s "$TARGET/.githooks/$hook" "$WARD/.githooks/$hook"; then STALE="$STALE $hook"; fi
+done
+if [ -z "$STALE" ]; then
+  git -C "$TARGET" config ward.base "$WARD_HEAD"
+  echo "  set     ward.base ${WARD_HEAD} - the version of this base these copies came from"
+else
+  git -C "$TARGET" config --unset ward.base 2>/dev/null || true
+  echo "  unset   ward.base - the gates here are not all this base's current ones"
+fi
 if [ -n "$SUITE" ]; then
   git -C "$TARGET" config ward.suite "$SUITE"
   echo "  set     ward.suite $SUITE - the suite the acceptance gate runs"
@@ -711,6 +732,16 @@ echo
 
 warned=0
 warn () { echo "!  $1"; shift; for l in "$@"; do echo "   $l"; done; echo; warned=$((warned + 1)); }
+
+# A GATE THAT WAS ALREADY HERE IS NOT A GATE THIS RUN DELIVERED. This run never overwrites, so a
+# product that took this base earlier keeps the version it had, including every fix made since. It
+# reads as installed either way, which is the shape this whole script exists to refuse.
+if [ -n "$STALE" ]; then
+  warn "these gates are not this base's current ones:$STALE" \
+    "They were already here, and this run leaves what is already here alone." \
+    "To bring forward the ones this product has not changed itself:" \
+    "  $WARD/bin/ward-init --update $TARGET"
+fi
 
 # THE ACCEPTANCE GATE IS THE ONE LAYER NOTHING HERE CAN SEED AROUND, so a kept file at that path
 # is said first and said plainly. The earlier version of this script printed "The gate runs ..."

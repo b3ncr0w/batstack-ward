@@ -28,10 +28,13 @@ refuses the next breach.
    a broken repository rather than as a spare part.
 
    All three of `ward.checks`, `ward.suite` and `ward.mainline` live in the clone's own config,
-   which is not committed, so
-   a fresh clone has neither. Running `ward-init` again there is the answer, and it is safe: it
-   writes only what is missing. The workflow carries the command as well, because CI has no clone
-   config to read.
+   which is not committed, so a fresh clone has neither. Running `ward-init` again there is the
+   answer, and it is safe: it writes only what is missing. The workflow carries the command as
+   well, because CI has no clone config to read.
+
+   What is already there it keeps, and that includes a gate from an older version of this base. So
+   the run names the gates that are not this base's current ones and points at
+   `~/.claude/skills/product/update`, which is the only thing that moves them.
 4. **One check, and it is not a general one.** The first check is the one that would have caught the
    last defect that reached the line. A repository with a history has the answer in it already,
    which a new product does not, and this is the single advantage of adopting late.

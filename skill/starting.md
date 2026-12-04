@@ -47,14 +47,20 @@ shape that gets lifted rather than fixed. A gate that assumes any of the three a
 exits 0 on everything.
 
 The gates are copies, so a product keeps the version it was given and a later fix to a gate
-reaches it only when somebody moves it. `ward-init --update <path>` is that move. It brings
-forward the gates and nothing else, by comparing each one against the version named in
-`ward.base`: a file still identical to it is this base's to replace, and a file that differs is
-the product's own, so it is reported and left. The seeded checks, the seeded test and the workflow
-are the product's from the day it took them, and `docs/` holds its own rules - an update that
-rewrote those would be deleting work, not delivering it. Without `ward.base` there is no
-comparison to make and the update refuses: a file this base changed and a file the product changed
-are the same file to anything that cannot see where the copy came from.
+reaches it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from
+inside the product; it is `ward-init --update <path>` with the base and the repository found for
+it. Each gate is judged by its bytes: if this base has ever shipped exactly that content at that
+path, the file is this base's copy untouched and may be replaced, and otherwise the product wrote
+it, so it is reported and left. The seeded checks, the seeded test and the workflow are the
+product's from the day it took them, and `docs/` holds its own rules - an update that rewrote those
+would be deleting work, not delivering it.
+
+`ward.base` is a record of what the last run left behind, never the thing the next one reasons
+from. The first version of this had it the other way round and the value was wrong one act later:
+re-running the installer on a product seeded months earlier stamped that day's sha over gates it
+had kept, after which the update called the stale gate the product's own work and never moved it
+again. A recorded version is written once and decays; the bytes are evidence. So the value is
+written only where it is true of every gate, and unset where it is not.
 
 `ward.mainline` holds one branch. A repository with a second protected line - a beta, a staging
 branch - has that line guarded by nothing, and the run names the branches it found rather than

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Bring the gates in a product forward to this base, from inside that product.
+#
+#   ward-update            the repository the current directory is in
+#   ward-update <path>     that repository
+#
+# It exists because the installer does not: `bin/ward-init` is beside the repository and the only
+# thing a project has on its path is this directory, reached through two symlinks. An agent told to
+# update this base had to work out where the base was before it could run anything, which is a
+# discoverability problem and not a judgement one.
+#
+# Every decision is `ward-init --update`'s; this only finds it and passes the path along.
+
+set -u
+
+# Resolve this script's own real path: it is reachable through a link in the skill directory, and
+# through the skill directory, which is itself a symlink. Without this the installer is looked for
+# beside the link rather than beside the repository.
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *)  self=$(dirname "$self")/$target ;;
+  esac
+done
+# -P so the physical directory is used: ".." from inside a symlinked directory would otherwise land
+# beside the link.
+root=$(cd -P "$(dirname "$self")" 2>/dev/null && cd .. && pwd) || root=
+
+if [ -z "$root" ] || [ ! -x "$root/bin/ward-init" ]; then
+  echo "ward-update: cannot find bin/ward-init beside this skill." >&2
+  echo "  The skill is installed as a copy, or the base has moved." >&2
+  echo "  Run bin/ward-init --update <path> from the base itself." >&2
+  exit 1
+fi
+
+target=${1:-.}
+# The repository rather than the directory inside it, because the gates belong to the repository and
+# a path halfway down it is the easiest thing to be standing in.
+if [ -d "$target" ]; then
+  top=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null || true)
+  [ -n "$top" ] && target=$top
+fi
+
+exec "$root/bin/ward-init" --update "$target"
