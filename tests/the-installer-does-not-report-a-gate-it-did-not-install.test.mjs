@@ -30,17 +30,20 @@ const repo = () => {
   return dir
 }
 
+// The status is part of what the run reports: 0 means nothing is outstanding, 1 means it printed
+// a list of acts. An earlier version of this helper returned the output alone and swallowed the
+// status in its catch, so it could not have noticed either.
 const run = (dir) => {
   try {
-    return execFileSync(INIT, [dir], { encoding: 'utf8', stdio: 'pipe' })
+    return { status: 0, out: execFileSync(INIT, [dir], { encoding: 'utf8', stdio: 'pipe' }) }
   } catch (e) {
-    return `${e.stdout ?? ''}${e.stderr ?? ''}`
+    return { status: e.status ?? -1, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }
   }
 }
 
 test('a run that installed the gate says what the gate runs', () => {
   const dir = repo()
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /The gate runs: node checks\/run\.mjs/, out)
   assert.doesNotMatch(out, /NOT installed/, out)
   rmSync(dir, { recursive: true, force: true })
@@ -50,7 +53,7 @@ test('a kept pre-merge-commit means the run says the gate was NOT installed', ()
   const dir = repo()
   mkdirSync(join(dir, '.githooks'))
   writeFileSync(join(dir, '.githooks', 'pre-merge-commit'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /the acceptance gate was NOT installed/, out)
   assert.doesNotMatch(out, /The gate runs:/, out)
   rmSync(dir, { recursive: true, force: true })
@@ -60,7 +63,7 @@ test('the two commands the kept file needs are printed ready to paste', () => {
   const dir = repo()
   mkdirSync(join(dir, '.githooks'))
   writeFileSync(join(dir, '.githooks', 'pre-merge-commit'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /node checks\/run\.mjs \|\| exit 1/, out)
   assert.match(out, /node --test "tests\/\*\.test\.mjs" \|\| exit 1/, out)
   rmSync(dir, { recursive: true, force: true })
@@ -69,7 +72,7 @@ test('the two commands the kept file needs are printed ready to paste', () => {
 test('with core.hooksPath on .githooks nothing is linked into .git/hooks', () => {
   const dir = repo()
   git(dir, ['config', 'core.hooksPath', '.githooks'])
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /git runs hooks from \.githooks\/ already/, out)
   for (const h of ['commit-msg', 'pre-commit', 'pre-merge-commit']) {
     assert.ok(!existsSync(join(dir, '.git', 'hooks', h)), `.git/hooks/${h} was linked and git never reads it`)
@@ -83,7 +86,7 @@ test("a project with its own check runner keeps it, and the gate is pointed at i
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
   }, null, 2) + '\n')
-  const out = run(dir)
+  const { out } = run(dir)
   assert.ok(!existsSync(join(dir, 'checks')), 'checks/ was seeded beside a runner that already exists')
   assert.equal(git(dir, ['config', '--get', 'ward.checks']).trim(), 'npm run -s check')
   assert.match(out, /The gate runs: npm run -s check, then npm test/, out)
@@ -95,7 +98,7 @@ test('a suite that matches nothing is reported here, not at the first merge', ()
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     name: 'a-product', scripts: { check: 'node its/own/checks.mjs' },
   }, null, 2) + '\n')
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /no suite command is recorded and no file matches/, out)
   rmSync(dir, { recursive: true, force: true })
 })
@@ -105,7 +108,7 @@ test('a second protected branch is named, because one ward.mainline cannot hold 
   git(dir, ['add', '-A'])
   git(dir, ['commit', '-q', '-m', 'chore/repo: a first commit, so a branch can exist'])
   git(dir, ['branch', 'beta'])
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /ward\.mainline holds one branch, main, and this repository also has: beta/, out)
   rmSync(dir, { recursive: true, force: true })
 })
@@ -115,7 +118,7 @@ test('a workflow this run wrote itself is not reported as one that was already t
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
   }, null, 2) + '\n')
-  const out = run(dir)
+  const { out } = run(dir)
   // The run rewrites the rules job of the workflow it writes to the project's own command, which
   // is the string the warning used to look for: it then warned about its own file.
   assert.doesNotMatch(out, /the workflow that was already there/, out)
@@ -127,7 +130,7 @@ test('a project with no seeded check is not told the seeded check reads an empty
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     name: 'a-product', scripts: { check: 'node its/own/checks.mjs', test: 'node --test its/own/*.mjs' },
   }, null, 2) + '\n')
-  const out = run(dir)
+  const { out } = run(dir)
   assert.doesNotMatch(out, /reading an empty tree/, out)
   rmSync(dir, { recursive: true, force: true })
 })
@@ -150,10 +153,15 @@ test('a push gate that could never pass is not installed, and R26 is named as un
   git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
   workflow(dir, 'name: check\non:\n  push:\n    branches: [main, beta]\n  pull_request:\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node checks/run.mjs\n')
 
-  const out = run(dir)
+  const { out } = run(dir)
   assert.match(out, /skip\s+\.githooks\/pre-push/)
   assert.match(out, /R26 is unkept here/)
-  assert.match(out, /branches: \[main, preview\]/, 'the warning does not say what to add')
+  // The branch to add, and the file to add it to. A full replacement line printed as the fix drops
+  // whatever that list already names - here the product's second protected branch.
+  assert.match(out, /Add preview to the push triggers/, 'the warning does not say what to add')
+  assert.match(out, /\.github\/workflows\/check\.yml/, 'the warning does not say where to add it')
+  assert.match(out, /Beside whatever that list already names, not instead of it/)
+  assert.doesNotMatch(out, /branches: \[main, preview\]/, 'the fix as printed drops the beta trigger')
   assert.equal(existsSync(join(dir, '.githooks', 'pre-push')), false, 'a gate that cannot pass was installed')
   assert.equal(existsSync(join(dir, '.git', 'hooks', 'pre-push')), false, 'a link was made to a gate that was not written')
 })
@@ -163,7 +171,7 @@ test('the workflow this run writes triggers on the branch the push gate reads', 
   git(dir, ['add', '-A'])
   git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
 
-  const out = run(dir)
+  const { out } = run(dir)
   assert.equal(existsSync(join(dir, '.githooks', 'pre-push')), true, 'the push gate was held back where its verdict is reachable')
   const wf = readFileSync(join(dir, '.github', 'workflows', 'check.yml'), 'utf8')
   const verify = git(dir, ['config', '--get', 'ward.verify']).trim()
@@ -183,6 +191,150 @@ test('a workflow running the checks under another spelling is not called empty',
   git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
   workflow(dir, 'name: check\non:\n  push:\n    branches: [main, preview]\n  pull_request:\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run check\n')
 
-  const out = run(dir)
+  const { out } = run(dir)
   assert.doesNotMatch(out, /mentions .* which is what this run took the checks to be/)
+})
+
+// A GATE IN THE WORKING TREE IS NOT A GATE THE PRODUCT HAS. git runs it in this clone from the
+// moment the file exists, so every local act is refused correctly and nothing else about it is
+// true: a second clone has none of it, and a branch switch deletes what no commit holds. That is
+// how a push gate came to be kept in one working copy of a product and in no other, with R26
+// reported as kept. These cases are about the run saying so.
+
+// A product that already has a history, which is the case the warning is for: a repository with no
+// commits gets its first one from the run itself, and the gates go into it.
+const repoWithHistory = () => {
+  const dir = repo()
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
+  return dir
+}
+
+test('gates no commit holds are named, because git runs them in this clone only', () => {
+  const dir = repoWithHistory()
+  const { out } = run(dir)
+  assert.match(out, /these gates are not in this repository yet:/, out)
+  for (const hook of ['commit-msg', 'pre-commit', 'pre-merge-commit', 'pre-push']) {
+    assert.match(out, new RegExp(`\\.githooks/${hook}`), `${hook} is in the tree and not in the warning`)
+  }
+  assert.equal(git(dir, ['ls-files', '.githooks/']).trim(), '', 'the run committed into a product with a history')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a run that committed the gates itself says nothing about them', () => {
+  // No commits of its own, so this run makes the first one - and the gates are in it.
+  const dir = repo()
+  const { out } = run(dir)
+  assert.doesNotMatch(out, /not in this repository yet/, out)
+  assert.equal(git(dir, ['ls-files', '.githooks/']).trim().split('\n').length, 4, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('gates the product has committed are not reported again', () => {
+  const dir = repoWithHistory()
+  run(dir)
+  git(dir, ['add', '.githooks'])
+  git(dir, ['commit', '-q', '-m', 'chore/gates: the keepers are in the repository', '--no-verify'])
+  const { out } = run(dir)
+  assert.doesNotMatch(out, /not in this repository yet/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+// WHAT REMAINS IS COUNTED, AND THE STATUS CARRIES IT. The run names conditions it cannot meet
+// itself, and whoever is driving the installation used to decide when that list was dealt with -
+// which is the agent judging its own work, the one thing this base's axiom refuses. So the run
+// ends in a number: 1 while an act is outstanding, 0 when none is.
+//
+// The two kinds are what make that number reachable. An act is done and stops being named; a fact
+// is what this product is, and a status counting facts would be 1 forever in a correct install -
+// a gate that cannot pass, which this base refuses on its own account.
+
+test('a run with an act outstanding exits non-zero and lists what remains', () => {
+  const dir = repoWithHistory()
+  const { status, out } = run(dir)
+  assert.equal(status, 1, out)
+  assert.match(out, /What remains, and nothing keeps any of it until somebody does it:/)
+  assert.match(out, /^ {3}1\. these gates are not in this repository yet:/m)
+  assert.match(out, /exits 0 only when that list is empty/)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a run with nothing outstanding exits zero', () => {
+  // No history, so this run commits the gates itself and there is no act left to name.
+  const dir = repo()
+  const { status, out } = run(dir)
+  assert.equal(status, 0, out)
+  assert.match(out, /Nothing is outstanding/)
+  assert.doesNotMatch(out, /What remains/)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a fact does not hold the status open', () => {
+  const dir = repo()
+  // git reads its hooks from somewhere else, which is true of this machine and of this product
+  // forever: no act in the product changes it, so it cannot be a step towards a finish.
+  git(dir, ['config', 'core.hooksPath', '.myhooks'])
+  const { status, out } = run(dir)
+  assert.match(out, /^- {2}git runs hooks from/m, out)
+  assert.equal(status, 0, 'a condition nothing can meet held the status open')
+  assert.match(out, /what this product is, not steps/)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a second run over an installed product reports nothing outstanding', () => {
+  const dir = repoWithHistory()
+  run(dir)
+  git(dir, ['add', '.githooks'])
+  git(dir, ['commit', '-q', '-m', 'chore/gates: the keepers are in the repository', '--no-verify'])
+
+  // Both of these read this run's own writes rather than the repository, so a second run called
+  // its own gate "this project's own file" and its own seeded test "no file matches the pattern".
+  // Printed, they were two lines nobody acted on; counted, they are a finish that never arrives.
+  const { status, out } = run(dir)
+  assert.doesNotMatch(out, /the acceptance gate was NOT installed/, out)
+  assert.doesNotMatch(out, /no suite command is recorded/, out)
+  assert.match(out, /The gate runs:/)
+  assert.equal(status, 0, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a product shaped like a live one reaches a zero status by doing what it was told', () => {
+  // A repository that already exists: its own workflow, triggered on its own two branches, and a
+  // check script of its own. This is the shape the field report came from.
+  const dir = repo()
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
+  const wf = join(dir, '.github', 'workflows', 'check.yml')
+  writeFileSync(wf, 'name: check\non:\n  push:\n    branches: [main, beta]\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run check\n')
+  writeFileSync(join(dir, 'package.json'), '{ "name": "p", "scripts": { "check": "node checks/run.mjs", "test": "node --test" } }\n')
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product that already exists', '--no-verify'])
+
+  const first = run(dir)
+  assert.equal(first.status, 1, first.out)
+  assert.match(first.out, /R26 is unkept here/)
+  assert.match(first.out, /these gates are not in this repository yet/)
+  // The push gate was held back, so it is not in the tree - and a file that is not there is not an
+  // older copy of itself. Told to bring it forward, the reader would run an update that holds it
+  // back for the same reason, which is an act that can never be done and a status that never falls.
+  assert.doesNotMatch(first.out, /not this base's current ones.*pre-push/)
+
+  // Act one: the verification branch joins the triggers, beside what the product already names.
+  writeFileSync(wf, readFileSync(wf, 'utf8').replace('[main, beta]', '[main, beta, preview]'))
+  // Act two: the gates go into the repository.
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/gates: the keepers are in the repository', '--no-verify'])
+
+  const second = run(dir)
+  assert.match(second.out, /wrote\s+\.githooks\/pre-push/, second.out)
+  assert.equal(second.status, 1, 'the gate this run wrote was already committed')
+  assert.match(second.out, /not in this repository yet: \.githooks\/pre-push/)
+
+  git(dir, ['add', '.githooks'])
+  git(dir, ['commit', '-q', '-m', 'chore/gates: the push gate is in the repository', '--no-verify'])
+
+  const third = run(dir)
+  assert.equal(third.status, 0, third.out)
+  assert.match(third.out, /Nothing is outstanding/)
+  assert.equal(git(dir, ['config', '--get', 'ward.verify']).trim(), 'preview')
+  rmSync(dir, { recursive: true, force: true })
 })

@@ -37,14 +37,15 @@ jobs, and sets `merge.ff false`. In a repository with no commits it makes the fi
 because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
 that is green before it has anything to read is worse than no check, since it is read as an answer.
 
-It resolves three things rather than assuming them, and records all three in the clone's config:
-the branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`) and the
-command the checks run (`ward.checks`). It records a fourth that it does not resolve: `ward.base`,
-the version of this base the copies came from. The suite and the check command are taken from the
-project's own test and check scripts where it has them, in which case no example test is seeded
-and no `checks/` is written at all - a second, red, unwired runner beside a working one is the
-shape that gets lifted rather than fixed. A gate that assumes any of the three and assumes wrong
-exits 0 on everything.
+It resolves four things rather than assuming them, and records all four in the clone's config:
+the branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`), the
+command the checks run (`ward.checks`) and the branch the push gate reads its verdict from
+(`ward.verify`, `preview` unless the repository says otherwise). It records a fifth that it does
+not resolve: `ward.base`, the version of this base the copies came from. The suite and the check
+command are taken from the project's own test and check scripts where it has them, in which case
+no example test is seeded and no `checks/` is written at all - a second, red, unwired runner beside
+a working one is the shape that gets lifted rather than fixed. A gate that assumes any of the four
+and assumes wrong exits 0 on everything.
 
 The gates are copies, so a product keeps the version it was given and a later fix to a gate
 reaches it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from
@@ -61,6 +62,26 @@ re-running the installer on a product seeded months earlier stamped that day's s
 had kept, after which the update called the stale gate the product's own work and never moved it
 again. A recorded version is written once and decays; the bytes are evidence. So the value is
 written only where it is true of every gate, and unset where it is not.
+
+The push gate is the one gate with a condition outside the repository: its verdict is a CI run on
+`ward.verify`, so in a product whose workflow never triggers on that branch no such run can exist,
+and a gate that cannot pass refuses every mainline push forever. Both the install and the update
+read the workflows before writing it, hold it back where that trigger is absent, name `R26` as
+unkept there, and print the file and the line that would fix it. Adding the trigger is the
+product's act, in the product's own workflow, through the product's own gates; the run is then
+made again, and the gate arrives.
+
+That is the shape of the whole installation, and the run ends by saying where it stands in two
+kinds. An act is something somebody does in the product, after which the next run no longer names
+it; the acts are numbered at the close, and the run exits 1 while any is outstanding. A fact is
+what this product is - the machine's `core.hooksPath`, a second protected line - and no run will
+stop naming it, so it never holds the status open. A status counting both could not reach zero in
+a correctly installed product, which is the gate that cannot pass again.
+
+So the finish is a number and not a judgement: run it, do the acts, run it again, until it exits
+0. Nothing in that loop asks whoever is driving it to decide when the list was dealt with. Where a
+warning names what cannot be fixed from the base at all, it is a report:
+`~/.claude/skills/product/report` writes it into this base's inbox.
 
 `ward.mainline` holds one branch. A repository with a second protected line - a beta, a staging
 branch - has that line guarded by nothing, and the run names the branches it found rather than

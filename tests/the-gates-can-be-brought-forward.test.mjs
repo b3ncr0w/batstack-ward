@@ -23,13 +23,18 @@ const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 const cfg = (cwd, key) => { try { return git(cwd, ['config', '--get', key]) } catch { return '' } }
 const unset = (cwd, key) => { try { git(cwd, ['config', '--unset', key]) } catch { /* not set */ } }
 
+// The status is the run's verdict on the installation, not on itself: 0 means nothing is
+// outstanding, 1 means it printed a list of acts, and anything else is the script failing. So the
+// cases below assert that it RAN, and the two that are about the finish assert the number.
 const run = (ward, args) => {
   try {
-    return { ok: true, out: execFileSync('bash', [join(ward, 'bin', 'ward-init'), ...args], { encoding: 'utf8', stdio: 'pipe' }) }
+    return { status: 0, out: execFileSync('bash', [join(ward, 'bin', 'ward-init'), ...args], { encoding: 'utf8', stdio: 'pipe' }) }
   } catch (e) {
-    return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }
+    return { status: e.status ?? -1, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }
   }
 }
+
+const ran = r => assert.ok(r.status === 0 || r.status === 1, `the run itself failed: ${r.out}`)
 
 // A clone of this base carrying one earlier version of itself: pre-merge-commit with a line this
 // base does not have, and no pre-push at all - the shape of a product seeded before either landed.
@@ -97,7 +102,7 @@ const product = () => {
 test('an install records the version only when every gate is this base current one', () => {
   const p = product()
   const r = run(WARD, [p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   const head = git(WARD, ['rev-parse', '--short', 'HEAD'])
   assert.equal(cfg(p, 'ward.base'), head)
 })
@@ -112,7 +117,7 @@ test('an install over older gates records no version, and names the gates that a
   // The run that keeps a file is not the run that delivered it. A sha stamped over kept files says
   // the product is current while it holds the version every fix since was made to.
   const r = run(clone, [p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   assert.match(r.out, /unset\s+ward\.base/)
   assert.match(r.out, /these gates are not this base's current ones:.*pre-merge-commit/)
   assert.match(r.out, /ward-init --update/)
@@ -130,7 +135,7 @@ test('an update needs no recorded version, because the bytes say where a file ca
   unset(p, 'ward.base')
 
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   assert.match(r.out, /unrecorded, which decides nothing/)
   assert.match(r.out, /updated\s+\.githooks\/pre-merge-commit/)
   assert.equal(
@@ -150,7 +155,7 @@ test('a recorded version claiming the product is current does not stop the updat
   git(p, ['config', 'ward.base', tip])
 
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   assert.match(r.out, /updated\s+\.githooks\/pre-merge-commit/)
   assert.equal(
     readFileSync(join(p, '.githooks', 'pre-merge-commit'), 'utf8'),
@@ -169,7 +174,7 @@ test('a gate the product wrote is kept however the recorded version reads', () =
   git(clone, ['checkout', '-q', tip])
 
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   assert.match(r.out, /kept\s+\.githooks\/commit-msg - these bytes are not a version this base shipped/)
   assert.equal(readFileSync(join(p, '.githooks', 'commit-msg'), 'utf8'), ours, "the product's own gate was overwritten")
   assert.match(r.out, /unset\s+ward\.base/)
@@ -187,7 +192,15 @@ test('the skill reaches the installer from inside a product, with no argument', 
   // skill directory carries rather than through a path to the base nobody is told.
   const deep = join(p, 'deep', 'inside')
   mkdirSync(deep, { recursive: true })
-  const out = execFileSync('sh', [join(clone, 'skill', 'update')], { cwd: deep, encoding: 'utf8', stdio: 'pipe' })
+  // It exits 1 while anything is outstanding, and in this fixture the gates are not committed, so
+  // the output is read from the failure rather than from a return value.
+  let out
+  try {
+    out = execFileSync('sh', [join(clone, 'skill', 'update')], { cwd: deep, encoding: 'utf8', stdio: 'pipe' })
+  } catch (e) {
+    assert.equal(e.status, 1, `${e.stdout ?? ''}${e.stderr ?? ''}`)
+    out = `${e.stdout ?? ''}`
+  }
   assert.match(out, /updated\s+\.githooks\/pre-merge-commit/)
   // realpath, because the temporary directory is reached through a symlink on this platform and
   // git reports the repository it resolved to.
@@ -200,14 +213,14 @@ test('a product seeded from an older version gets what it never had, and keeps w
 
   // Seeded from the older version, then one gate made the product's own.
   git(clone, ['checkout', '-q', older])
-  assert.equal(run(clone, [p]).ok, true)
+  ran(run(clone, [p]))
   assert.equal(existsSync(join(p, '.githooks', 'pre-push')), false, 'the older version shipped a pre-push')
   appendFileSync(join(p, '.githooks', 'commit-msg'), '\n# this product edited this\n')
   const edited = readFileSync(join(p, '.githooks', 'commit-msg'), 'utf8')
 
   git(clone, ['checkout', '-q', tip])
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
 
   assert.match(r.out, /added\s+\.githooks\/pre-push/)
   assert.match(r.out, /updated\s+\.githooks\/pre-merge-commit/)
@@ -242,7 +255,7 @@ test('an update leaves the starters and the product own rules alone', () => {
 
   git(clone, ['checkout', '-q', tip])
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   watched.forEach((rel, i) => {
     assert.equal(readFileSync(join(p, rel), 'utf8'), before[i], `${rel} was rewritten by an update`)
   })
@@ -258,7 +271,132 @@ test('a second update says it is already there and moves nothing', () => {
   run(clone, ['--update', p])
 
   const r = run(clone, ['--update', p])
-  assert.equal(r.ok, true, r.out)
+  ran(r)
   assert.match(r.out, /0 brought forward, 0 left as this product's own\./)
   assert.doesNotMatch(r.out, /updated\s+\.githooks|added\s+\.githooks/)
+})
+
+// THE PUSH GATE HAS A CONDITION THE OTHER THREE DO NOT: its verdict comes from a CI run on the
+// verification branch, so in a repository where no run can ever happen on that branch it refuses
+// every mainline push and refuses them forever. The install path holds it back for that reason.
+// These cases are about the other door: an update that brings it forward anyway installs exactly
+// the gate the install path declined to install, and the product's mainline is unpushable again.
+
+const dropVerifyTrigger = p => {
+  const wf = join(p, '.github', 'workflows', 'check.yml')
+  const was = readFileSync(wf, 'utf8')
+  assert.match(was, /branches: \[main, preview\]/, 'the seeded workflow is not the one this case assumes')
+  writeFileSync(wf, was.replace('branches: [main, preview]', 'branches: [main]'))
+}
+
+test('an update does not bring forward a push gate that could never pass', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  dropVerifyTrigger(p)
+  git(clone, ['checkout', '-q', tip])
+
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.equal(existsSync(join(p, '.githooks', 'pre-push')), false, 'the mainline of this product is now unpushable')
+  assert.match(r.out, /held\s+\.githooks\/pre-push/)
+  assert.match(r.out, /R26 is unkept here/)
+  // The act, with the file to do it in: a warning that says "the workflow that runs the checks"
+  // and names no file is a warning the reader has to go looking for.
+  assert.match(r.out, /\.github\/workflows\/check\.yml/)
+  assert.match(r.out, /Add preview to the push triggers/)
+  // Beside the list, not instead of it: a full line printed as the fix drops what is already there.
+  assert.doesNotMatch(r.out, /branches: \[main, preview\]/)
+})
+
+test('a product that kept no workflow gets no push gate from an update', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  // The install path counts a repository with no workflow as verified, because it is about to
+  // write one. An update writes none, so the same repository has nothing that could ever judge a
+  // commit - and reading the install's answer here is what put the unpassable gate in.
+  rmSync(join(p, '.github', 'workflows', 'check.yml'))
+  git(clone, ['checkout', '-q', tip])
+
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.equal(existsSync(join(p, '.githooks', 'pre-push')), false)
+  assert.match(r.out, /held\s+\.githooks\/pre-push/)
+  assert.match(r.out, /no workflow here at all/)
+})
+
+test('a push gate already installed where it cannot pass is named as stuck', () => {
+  const { clone, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', tip])
+  run(clone, [p])
+  assert.equal(existsSync(join(p, '.githooks', 'pre-push')), true, 'the install declined the gate this case is about')
+  // The field shape: the gate arrived while the trigger was there, and the trigger went away.
+  dropVerifyTrigger(p)
+
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.match(r.out, /stuck\s+\.githooks\/pre-push/)
+  assert.match(r.out, /main cannot be pushed/)
+})
+
+test('an update records the branch the push gate reads its verdict from', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  // A product seeded before the value existed. The gate's own default is `preview`, which is a
+  // guess made in the hook rather than a name this repository agreed to.
+  unset(p, 'ward.verify')
+  git(clone, ['checkout', '-q', tip])
+
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.match(r.out, /set\s+ward\.verify preview/)
+  assert.equal(cfg(p, 'ward.verify'), 'preview')
+})
+
+test('an update leaves a verification branch the product recorded itself alone', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  git(p, ['config', 'ward.verify', 'staging'])
+  const wf = join(p, '.github', 'workflows', 'check.yml')
+  writeFileSync(wf, readFileSync(wf, 'utf8').replace('branches: [main, preview]', 'branches: [main, staging]'))
+  git(clone, ['checkout', '-q', tip])
+
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.equal(cfg(p, 'ward.verify'), 'staging', "the product's own verification branch was overwritten")
+  assert.match(r.out, /added\s+\.githooks\/pre-push/)
+})
+
+test('an update names the gates no commit holds, because it writes files too', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  git(clone, ['checkout', '-q', tip])
+
+  // The install wrote them into the tree and committed nothing, so this run brings a file forward
+  // into a product that still does not hold any of them.
+  const r = run(clone, ['--update', p])
+  ran(r)
+  assert.match(r.out, /these gates are not in this repository yet:/)
+  assert.match(r.out, /\.githooks\/pre-merge-commit/)
+
+  assert.equal(r.status, 1, 'a run with an act outstanding said the installation was finished')
+
+  git(p, ['add', '.githooks'])
+  git(p, ['commit', '-q', '-m', 'chore/gates: the keepers are in the repository', '--no-verify'])
+  const again = run(clone, ['--update', p])
+  assert.doesNotMatch(again.out, /not in this repository yet/, again.out)
+  // The other end of it: the status is what says the loop is over, so there has to be a run that
+  // reaches zero. Without this case the status could be 1 always and every assertion above holds.
+  assert.equal(again.status, 0, again.out)
+  assert.match(again.out, /Nothing is outstanding/)
 })
