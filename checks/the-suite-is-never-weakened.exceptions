@@ -1,0 +1,7 @@
+# A bare line is a commit sha this audit does not judge. `path:marker` exempts the lines of one
+# file that contain the marker.
+#
+# The test that proves this check refuses a switched-off case has to write one, so its fixture
+# lines carry the markers as text. Only the lines that write a fixture are exempt: a case in that
+# file genuinely marked `skip` or `.only` is still refused.
+tests/the-suite-cannot-be-made-green-by-deletion.test.mjs:write(dir, 'tests/a.test.mjs'
