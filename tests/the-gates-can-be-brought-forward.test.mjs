@@ -462,3 +462,114 @@ test('an update names the keepers that do not load, rather than counting them as
   assert.match(r.out, /the-log-obeys-the-gates\.mjs/)
   assert.equal(r.status, 1, 'a product whose keepers throw read as a finished installation')
 })
+
+// WHERE THE AUDITS START READING. checks/audit-from is the one file the carried keepers cannot do
+// without and the one nobody can check by eye: with it absent they are entitled to the whole log,
+// and with the wrong sha in it they read a range that is not the mainline. Both read as installed.
+
+// A product standing somewhere other than its mainline, which is the ordinary state of a checkout:
+// main holds a commit this branch does not, so a boundary taken from HEAD leaves that commit
+// inside the audits' range and a boundary taken from the mainline leaves the range empty.
+const productOffMainline = () => {
+  const p = product()
+  git(p, ['checkout', '-q', '-b', 'beta'])
+  writeFileSync(join(p, 'b.md'), 'on the branch\n')
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: a commit on the branch', '--no-verify'])
+  git(p, ['checkout', '-q', 'main'])
+  writeFileSync(join(p, 'c.md'), 'on the line\n')
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: a commit on the line', '--no-verify'])
+  git(p, ['checkout', '-q', 'beta'])
+  return p
+}
+
+test('an update seeds the starting point the audits read forward from', () => {
+  const p = checksItself()
+  const r = run(WARD, ['--update', p])
+  ran(r)
+
+  // Absent, the keepers audit a history written before they existed - which is the red-on-day-one
+  // run this base says gets a gate lifted rather than fixed.
+  assert.equal(existsSync(join(p, 'checks', 'audit-from')), true, 'the audits were left with no starting point')
+  const recorded = execFileSync('node', ['--input-type=module', '-e',
+    "const { auditFrom } = await import('./checks/log.mjs'); process.stdout.write(auditFrom())",
+  ], { cwd: p, encoding: 'utf8', stdio: 'pipe' })
+  assert.equal(recorded, git(p, ['rev-parse', 'main']), 'the file is there and log.mjs reads nothing from it')
+})
+
+test('the starting point is the tip of the mainline, not of whatever branch the run was made from', () => {
+  const p = productOffMainline()
+  const r = run(WARD, ['--update', p])
+  ran(r)
+
+  // mainlineCommits reads `<from>..<mainline>`, so a boundary on a branch admits every mainline
+  // commit that branch never saw. It is the one number a reader has no way to check: the file
+  // holds a sha either way, and the only visible difference is how long the audits take.
+  const from = readFileSync(join(p, 'checks', 'audit-from'), 'utf8')
+    .split('\n').map(l => l.replace(/#.*$/, '').trim()).find(Boolean)
+  assert.equal(from, git(p, ['rev-parse', 'main']))
+  assert.equal(git(p, ['rev-list', '--count', `${from}..main`]), '0', 'the audits start behind the mainline')
+})
+
+// A PRODUCT THAT CANNOT RUN ONE OF THE FOUR. Two of them read the log through this base's own
+// conventions, so a product with merge subjects of its own cannot adopt those two as they stand.
+// Until there was somewhere to say so, the wiring act named them on every run and the status was 1
+// forever - and a verdict that never changes is read as noise, which is the opposite of what
+// "this exits 0 only when that list is empty" is for.
+
+// A product that checks itself, with the gates committed and a workflow, so the keepers are the
+// only thing a run can have left to say. Anything else outstanding would make the status say yes
+// or no to a different question.
+const settled = () => {
+  const p = checksItself()
+  mkdirSync(join(p, '.github', 'workflows'), { recursive: true })
+  writeFileSync(join(p, '.github', 'workflows', 'ci.yml'),
+    'on:\n  push:\n    branches: [main, preview]\njobs:\n  c:\n    runs-on: ubuntu-latest\n    steps: [{run: npm run check}]\n')
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: a workflow', '--no-verify'])
+  run(WARD, ['--update', p])
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: the gates and the keepers', '--no-verify'])
+  return p
+}
+
+const DECLINED = [
+  'the-log-obeys-the-gates - our commit-msg runs the suite on a merge, so a replay runs it per subject',
+  'one-thread-at-a-time-per-area - merges here read `Merge <branch> into <line>` and name no area',
+]
+
+test('a product that runs two of the four and declines two with reasons is finished', () => {
+  const p = settled()
+  writeFileSync(join(p, 'checks', 'all.mjs'),
+    "import suite from './the-suite-is-never-weakened.mjs'\n" +
+    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
+    'export default [suite, refactoring]\n')
+  writeFileSync(join(p, 'checks', 'declined'), `${DECLINED.join('\n')}\n`)
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: two run here, two do not', '--no-verify'])
+
+  const r = run(WARD, ['--update', p])
+  ran(r)
+  assert.doesNotMatch(r.out, /nothing in this project names them/, 'a declined keeper was still asked for')
+  assert.match(r.out, /the-log-obeys-the-gates is declined here: our commit-msg runs the suite/)
+  assert.match(r.out, /one-thread-at-a-time-per-area is declined here: merges here read/)
+  // The whole point: the status answers again. A reason recorded is not an act outstanding.
+  assert.equal(r.status, 0, `a product that answered for all four did not read as finished:\n${r.out}`)
+  assert.match(r.out, /Nothing is outstanding/)
+})
+
+test('a keeper named with no reason is not declined, and is still asked for', () => {
+  const p = settled()
+  // The silencer: the name alone, which would turn the status green over a decision nobody wrote
+  // down. This base's argument is that a rule kept by nothing is recorded, not quietly dropped.
+  writeFileSync(join(p, 'checks', 'declined'), 'one-thread-at-a-time-per-area\n')
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: a name with no reason', '--no-verify'])
+
+  const r = run(WARD, ['--update', p])
+  ran(r)
+  assert.match(r.out, /nothing in this project names them:.*one-thread-at-a-time-per-area/)
+  assert.doesNotMatch(r.out, /is declined here/)
+  assert.equal(r.status, 1, 'a name with no reason read as a decision')
+})

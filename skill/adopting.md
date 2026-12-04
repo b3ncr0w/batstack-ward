@@ -52,7 +52,23 @@ refuses the next breach.
    In a product that already checks itself the run writes them and cannot add them to that
    product's own list, so it names the four imports as an act and the status answers for it until
    they are there. It also reads them: a check that throws on import is a file, not a keeper, and
-   the run says which ones did.
+   the run says which ones did. It writes `checks/audit-from` as well - the mainline's tip at that
+   moment, which is where the audits start reading. Absent, they are entitled to the whole history
+   and the first run is the red one this file opens by warning about.
+
+   **Two of the four may not be adoptable here, and that is an answer rather than a failure.**
+   `the-suite-is-never-weakened` and `a-refactor-leaves-the-suite-alone` read what a commit did to
+   the tests, so they hold in any repository. The other two read the log through conventions that
+   arrive with this base: `one-thread-at-a-time-per-area` places a merge by the area in its
+   subject, and `the-log-obeys-the-gates` replays `.githooks/commit-msg` once per subject, which
+   assumes that gate judges the message and does nothing else. A product that writes merges its own
+   way, or whose gate also runs a suite, cannot run those two as they stand.
+
+   The reason goes in `checks/declined`, one line per keeper as `<name> - <why not here>`, and the
+   run then names it as a reading rather than as an act. The reason is the whole of it: a name with
+   no reason after it is not a decline and is still asked for, because a rule kept by nothing is
+   written down here rather than quietly dropped. Without that file the act stayed open on every
+   run and the status read 1 forever - and a verdict that never changes is read as noise.
 
    The first check written *here* is the one that would have caught the last defect that reached
    the line. A repository with a history has the answer in it already, which a new product does
@@ -72,7 +88,8 @@ refuses the next breach.
 ## What not to do on the first day
 
 - **Do not add twenty checks of this product's own.** The four that arrive are about a log and a
-  suite, so they are green on the day they land. One written against this tree is an assertion
+  suite, so the ones this product can run are green on the day they land, and the ones it cannot
+  are declined with a reason rather than left red. One written against this tree is an assertion
   about something nobody wrote with it in mind, and twenty at once produce a red gate that gets
   lifted rather than fixed. `R23` then applies to
   every merge, which is the state this practice exists to avoid.

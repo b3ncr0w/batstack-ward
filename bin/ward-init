@@ -222,6 +222,50 @@ exceptions_seed () {
 WARD
 }
 
+# WHERE THE MAINLINE IS, AS A COMMIT. The audits read `<from>..<mainline>`, so the boundary they
+# are bounded by has to be a commit on that line. The refs are tried in the order checks/log.mjs
+# tries them, because a boundary resolved differently from the range it bounds is a boundary for
+# some other walk. Empty when no ref here holds the mainline - which is the state log.mjs refuses
+# the audit in, so there is nothing to bound yet.
+mainline_tip () {
+  for prefix in refs/heads refs/remotes/origin; do
+    sha="$(git -C "$TARGET" rev-parse -q --verify "$prefix/$MAINLINE^{commit}" 2>/dev/null || true)"
+    if [ -n "$sha" ]; then printf '%s' "$sha"; return 0; fi
+  done
+  printf ''
+}
+
+# WHERE THE LOG AUDITS START. Everything committed before these keepers arrived was written under
+# no convention, and an audit with no starting point refuses every line of it - a gate that is red
+# on day one gets lifted rather than fixed. The file is versioned, not a git config, because these
+# audits exist to answer in a clone that installed nothing.
+#
+# The boundary is the mainline's tip and not HEAD. The first version read HEAD, which is whichever
+# branch somebody happened to be standing on: `<branch tip>..main` is then every mainline commit
+# that branch never saw, audited in full on every run. Measured in one product: six commits and 19
+# seconds, against an empty range and 0.07s from the right sha. It is also the one number a reader
+# has no way to check, because the file holds a sha either way.
+#
+# One text, because both paths write it: the install seeds it, and an update that has just
+# introduced the keepers is the only other moment at which it is missing.
+audit_from_seed () {
+  from="$(mainline_tip)"
+  if [ -n "$from" ]; then
+    cat <<WARD
+# The commit these keepers arrived after. The log audits read forward from here, because
+# everything before it was written before there was anything to obey. It is $MAINLINE's tip as of
+# that moment: the audits read this..$MAINLINE, so a sha off that line would admit the difference.
+$from
+WARD
+  else
+    cat <<WARD
+# The commit these keepers arrived after. No ref here held $MAINLINE when they were installed, so
+# there is no boundary to record and the whole log is theirs to audit. checks/log.mjs refuses the
+# audit until a ref holds it, so run the installer again once one does.
+WARD
+  fi
+}
+
 # WHICH CARRIED KEEPERS NOTHING IN THIS PRODUCT RUNS. A check in checks/ that no list imports is a
 # file, not a keeper, and it reads as installed either way. Asked of the product rather than of
 # this script's own branches: the seeded runner imports all four, a product's own runner has to be
@@ -238,12 +282,41 @@ unwired_keepers () {
   out=""
   for carried in $CARRIED; do
     [ -e "$TARGET/checks/$carried.mjs" ] || continue
+    [ -z "$(declined_reason "$carried")" ] || continue
     if ! git -C "$TARGET" grep -qIE --untracked "import .*$carried\.mjs" \
          -- ":(exclude)checks/$carried.mjs" >/dev/null 2>&1; then
       out="$out $carried"
     fi
   done
   printf '%s' "$out"
+}
+
+# WHAT A PRODUCT HAS DECIDED NOT TO RUN, AND WHY. Two of the four read the log through this base's
+# own conventions, so a product that writes merge subjects of its own, or whose commit-msg does
+# more than judge a message, cannot run them as they stand. The act above had no answer for that:
+# it named them on every run and the status stayed 1 forever, which is the state "this exits 0 only
+# when that list is empty" exists to make readable. A permanently red verdict is read as noise, and
+# then nothing is read.
+#
+# The reason is the whole of it. A name on its own is a silencer, and the argument this base makes
+# is that a rule kept by nothing is written down rather than quietly dropped - so a line with no
+# reason after it is not a decline, and the act stays open. The separator is ` - `, which the names
+# cannot contain around whitespace.
+#
+# It answers only "nothing here names it". Whether the file loads is asked of a declined keeper
+# too: a module in checks/ that throws on import is a broken file whoever was going to run it.
+# No answer is an answer here, and under `pipefail` a grep that matches nothing fails the pipeline
+# it is in. `why="$(declined_reason ...)"` then carries that status, and `set -e` ends the script on
+# the assignment - after the facts and before the tally, which is a run that printed most of its
+# report and exited 1 having said nothing about why. So the no-match is caught where it happens.
+DECLINED_FILE="checks/declined"
+declined_reason () {
+  [ -f "$TARGET/$DECLINED_FILE" ] || { printf ''; return 0; }
+  line="$(sed -e 's/#.*$//' "$TARGET/$DECLINED_FILE" |
+    grep -E "^[[:space:]]*$1[[:space:]]+-[[:space:]]+[^[:space:]]" || true)"
+  [ -n "$line" ] || { printf ''; return 0; }
+  printf '%s\n' "$line" | head -1 |
+    sed -E "s|^[[:space:]]*$1[[:space:]]+-[[:space:]]+||; s|[[:space:]]+\$||" | tr -d '\n'
 }
 
 # WHETHER WHAT WAS JUST WRITTEN CAN BE READ. Every carried check imports checks/lib.mjs for
@@ -299,8 +372,25 @@ keepers_report () {
       "" \
       "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
       "This looks for an import of the file, anywhere here but the file itself, so it stops saying" \
-      "this once the line above is in whatever list the runner reads."
+      "this once the line above is in whatever list the runner reads." \
+      "" \
+      "Or one of them is not adoptable here, and then the answer is the reason rather than the" \
+      "import. One line per keeper in $DECLINED_FILE, and this stops naming it:" \
+      "" \
+      "     one-thread-at-a-time-per-area - merges here are not subjects this base can place" \
+      "" \
+      "A name with no reason after it is not a decline and is still named above."
   fi
+
+  for carried in $CARRIED; do
+    [ -e "$TARGET/checks/$carried.mjs" ] || continue
+    why="$(declined_reason "$carried")"
+    [ -n "$why" ] || continue
+    warn fact "$carried is declined here: $why" \
+      "Recorded in $DECLINED_FILE, so the rule it would have kept is kept by nothing in this" \
+      "product and says so where a reader of the tree finds it. Nothing about this run is" \
+      "outstanding because of it."
+  done
 }
 
 # Every path this base owns in a product, gates first. OWNED is added where it is missing; a file
@@ -576,6 +666,19 @@ if [ "$MODE" = update ]; then
       exceptions_seed > "$TARGET/checks/$carried.exceptions"
       echo "  seeded  checks/$carried.exceptions - empty, carrying the convention for an entry"
       moved=$((moved + 1))
+    fi
+  done
+
+  # The boundary the log audits read forward from, on the same terms and for the same reason. With
+  # it absent they are entitled to the whole log - every commit written before this base existed,
+  # refused line by line - so the run that follows the instruction above is the red-on-day-one run.
+  for carried in $CARRIED; do
+    if [ -e "$TARGET/checks/$carried.mjs" ] && [ ! -e "$TARGET/checks/audit-from" ]; then
+      mkdir -p "$TARGET/checks"
+      audit_from_seed > "$TARGET/checks/audit-from"
+      echo "  seeded  checks/audit-from - $MAINLINE's tip, which is where the log audits start"
+      moved=$((moved + 1))
+      break
     fi
   done
 
@@ -917,10 +1020,18 @@ process.exit(failed ? 1 : 0)
 WARD
 
 # ---------------------------------------------------------------------------
-# THE KEEPERS THAT ARE ABOUT ANY REPOSITORY, rather than about this base. Ward runs twenty checks
+# THE KEEPERS THAT ARE ABOUT A REPOSITORY, rather than about this base. Ward runs twenty checks
 # and most of them read its own documents - a rule file, a router, a built page - which a product
-# does not have. These four read a log and a suite, so they hold here exactly as they hold there,
-# and they are the ones that give the gates an answer in a clone where nothing was installed.
+# does not have. These four read a log and a suite, and they are the ones that give the gates an
+# answer in a clone where nothing was installed.
+#
+# Two of them hold anywhere: the-suite-is-never-weakened and a-refactor-leaves-the-suite-alone
+# read what a commit did to the tests, and a tree is a tree. The other two read the log through
+# conventions that arrive with this base rather than with git - one places a merge by the area in
+# its subject, the other replays the product's own commit-msg once per subject - so a product that
+# writes merges its own way, or whose gate does more than judge a message, cannot run them as they
+# stand. Each file says which assumption it rests on, and a product that cannot meet one records
+# the reason in checks/declined instead of carrying a keeper nothing runs.
 #
 # They are copied rather than written out again: a second copy of a check is a second place for
 # the same answer to be wrong in, and this script already had one of those.
@@ -936,23 +1047,7 @@ for carried in $CARRIED; do
   put "checks/$carried.exceptions" <<< "$(exceptions_seed)"
 done
 
-# WHERE THE LOG AUDITS START. Everything committed here before today was written under no
-# convention, and an audit with no starting point refuses every line of it - a gate that is red on
-# day one gets lifted rather than fixed. The file is versioned, not a git config, because these
-# audits exist to answer in a clone that installed nothing.
-CARRIED_FROM="$(git -C "$TARGET" rev-parse HEAD 2>/dev/null || true)"
-if [ -n "$CARRIED_FROM" ]; then
-  put checks/audit-from <<WARD
-# The commit these keepers arrived after. The log audits read forward from here, because
-# everything before it was written before there was anything to obey.
-$CARRIED_FROM
-WARD
-else
-  put checks/audit-from <<'WARD'
-# The commit these keepers arrived after. This repository had no commit when they were installed,
-# so there is nothing to read past and the whole log is theirs to audit.
-WARD
-fi
+put checks/audit-from <<< "$(audit_from_seed)"
 
 put_unless "$CHECKS_WHY" checks/references-resolve.exceptions <<'WARD'
 # One entry per line. `path` exempts the whole file; `path:marker` exempts the lines of that file

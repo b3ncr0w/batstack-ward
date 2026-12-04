@@ -17,6 +17,15 @@
 // one. That file is also what makes this adoptable at all: a repository that installs these
 // keepers today wrote its history before them, and every commit of it would be refused here for a
 // convention nobody could have followed.
+//
+// WHAT A REPLAYED GATE HAS TO BE, which this base's own commit-msg is and a product's may not be:
+// a judge of the message it is handed, and nothing else. Run once per subject in range, a gate
+// that also does work - runs the suite on a merge subject, reaches the network, writes a file -
+// does that work once per subject, from inside the run that the gate itself calls at the next
+// merge. Measured in one product: a minute per merge subject, for a gate whose verdict on the
+// message took milliseconds. A product whose gate is more than a judge records that in
+// checks/declined rather than running this, because the replay is the whole design here and a
+// version of it that skipped the gate would be asserting the convention from a second copy.
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs'
