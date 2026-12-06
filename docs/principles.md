@@ -172,6 +172,17 @@ keeper is absent. `ward-init --update` brings them forward, and it reads where e
 out of the file: if this base has ever shipped exactly those bytes at that path, the copy is this
 base's and untouched; otherwise the product wrote it and it is reported instead.
 
+Moving them was also the only way to find out whether they needed moving, so the answer could not
+be put in front of a decision - and nobody runs an act to learn whether the act was due.
+`--stale` makes the same judgement per file and writes none of them, which is what lets something
+that is not a person ask: a `SessionStart` hook on one machine asks it of whatever repository a
+session opens in, and says nothing unless a gate is behind.
+Keeper: a test - the six `--stale` cases in `tests/the-gates-can-be-brought-forward.test.mjs`, one
+of which asserts every tracked file's bytes before and after the run, because a mode that quietly
+brought a gate forward would still print the right answer about a product that no longer existed by
+the time anybody read it. The hook is machine configuration and this repository holds nothing that
+can tell whether it is installed, which is the half of this that stays unkept.
+
 It asked a recorded `ward.base` first, and that was wrong within the day. An agent told to update
 this base in its own project hit it: re-running the installer on a product seeded earlier stamped
 the current sha over gates the run had kept, and the update then called the stale gate `changed in
@@ -269,7 +280,7 @@ repository.
 | a word means one thing | the glossary part of `docs/decisions.md` is written by hand, and a term entered twice with two meanings reads as two decisions; a check over the `word:` lines would hold it, and is not worth writing until the list is long enough to hide one |
 | the inbox is read | `bin/ward-report` makes reporting one command and nothing makes anyone open the directory; a queue nobody empties is the thing this base argues against |
 | the gates are installed in this clone | `install.sh` links them and nothing notices a clone where it was never run - CI is the only thing that cannot be skipped |
-| a product's copy of this base is current | `prepare` writes the gates from whatever version the product's lockfile pins, and nothing asks a product to raise it; a product can sit on an old base indefinitely, with every gate reading as installed because it is |
+| a product's copy of this base is current | `ward-init --stale` answers it per file and writes nothing, so the question can be asked of a product rather than acted on, and a `SessionStart` hook on one machine asks it at the moment somebody could do something about the answer. The hook is machine configuration and this repository holds neither it nor a copy of it, so nothing here can tell that it is installed, let alone on a second machine or in CI; a product can still sit on an old base indefinitely, with every gate reading as installed because it is |
 | the breach a check does not refuse | each check carries one breach and the suite puts it through, so `R27` holds for the case somebody thought of. The fixture is written by the hand that wrote the check, and a second breach nobody imagined is as absent as it was |
 | a gate was skipped without git running the hook | `--no-verify` stops `commit-msg` from running, so the `Bypass:` trailer `R23` now relies on is never written; what is left is the effect, which `checks/the-log-obeys-the-gates.mjs` reads out of the log afterwards. The push gate is the other one: its act makes no commit to annotate |
 | the rules with no keeper are shrinking | 12 of the 29 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |

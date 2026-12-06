@@ -3,6 +3,7 @@
 #
 #   ward-init <path to a git checkout>         the first run, which writes what is not there
 #   ward-init --update <path>                  bring this base's own gates forward
+#   ward-init --stale <path>                   say which of them are behind, and write nothing
 #   ward-init --arm <path>                     the same first run, from a product's npm prepare
 #
 # install.sh links the skill, which reminds. This puts in the part that refuses, and it is a
@@ -61,13 +62,14 @@ MODE=install
 ARM=0
 case "${1:-}" in
   --update) MODE=update; shift ;;
+  --stale) MODE=stale; shift ;;
   --arm) ARM=1; shift ;;
 esac
 
 TARGET="${1:-}"
 
 if [ -z "$TARGET" ]; then
-  echo "usage: $(basename "$0") [--update|--arm] <path to a git checkout>" >&2
+  echo "usage: $(basename "$0") [--update|--stale|--arm] <path to a git checkout>" >&2
   exit 2
 fi
 if [ ! -d "$TARGET" ]; then
@@ -600,6 +602,89 @@ from_this_base () {
   done
   return 1
 }
+
+# ---------------------------------------------------------------------------
+# WHETHER THIS PRODUCT'S GATES ARE THIS BASE'S CURRENT ONES, answered and not acted on. The gates
+# are copies with no link back, so a product keeps whatever it was given and nothing in it can tell
+# that a newer gate exists - which is the half of that design nobody had a way to ask about. Asking
+# was `--update`, and `--update` moves files: the only way to find out whether a product was behind
+# was to stop being behind, which is not an answer anybody can put in front of a decision.
+#
+# It reads the same files by the same rule as the update does, and writes none of them. A reader
+# who knows one output knows this one: the words are the update's, minus the ones that only make
+# sense after a write.
+#
+# The last line is the verdict, on its own, because something that is not a person reads this -
+# a session hook, a status line - and the cheapest thing such a caller can take is one line.
+# ---------------------------------------------------------------------------
+if [ "$MODE" = stale ]; then
+  # THE SAME REFUSAL AS THE UPDATE'S, for the same reason and more sharply. Where the history is
+  # absent every file reads as the product's own work, and a run that reported that would say
+  # "nothing is behind" over a product that is - and this mode exists to be believed by a caller
+  # that will not read the detail.
+  if [ "$SHALLOW" = 1 ]; then
+    echo "ward-init --stale: this base is $WHY_BLIND, so it cannot say where a copy came from." >&2
+    echo "  Every gate would read as this product's own work, which is what a product already" >&2
+    echo "  current reads as - so this would answer no over a product that is behind." >&2
+    echo >&2
+    if [ "$WARD_IS_PACKAGE" = 1 ]; then
+      echo "    git clone git@github.com:b3ncr0w/batstack-ward.git" >&2
+      echo "    batstack-ward/bin/ward-init --stale $TARGET" >&2
+    else
+      echo "    git -C $WARD fetch --unshallow" >&2
+    fi
+    exit 2
+  fi
+
+  echo "ward-init --stale $TARGET"
+  echo "  to      $WARD_HEAD"
+  echo
+
+  behind=0
+  owned=0
+  for rel in $OWNED $OWNED_IF_PRESENT; do
+    here="$TARGET/$rel"
+    mine="$WARD/$rel"
+    hook=""
+    case "$rel" in .githooks/*) hook="${rel#.githooks/}" ;; esac
+
+    # A GATE THE UPDATE WOULD NOT MOVE IS NOT BEHIND. The push gate is held back where no run can
+    # exist on $VERIFY, on both other paths. Counting it here would have this mode name an act
+    # that every update declines, which is a caller told forever about something nobody can do.
+    if [ "$hook" = pre-push ] && [ "$VERIFY_IN_WORKFLOW" = 0 ]; then
+      echo "  held    $rel - no run can exist on $VERIFY, so no path brings it forward"
+      continue
+    fi
+
+    if [ ! -e "$here" ]; then
+      # Absent and only meaningful beside the seeded runner: the update skips these rather than
+      # introduce a check that imports a list this product does not have.
+      case " $OWNED_IF_PRESENT " in *" $rel "*) continue ;; esac
+      echo "  absent  $rel - this base carries it and this product does not"
+      behind=$((behind + 1))
+      continue
+    fi
+    if cmp -s "$here" "$mine"; then
+      echo "  current $rel"
+      continue
+    fi
+    if from_this_base "$rel" "$here"; then
+      echo "  behind  $rel - this base's copy, untouched, and this base has moved since"
+      behind=$((behind + 1))
+      continue
+    fi
+    echo "  own     $rel - these bytes are not a version this base shipped, so this product owns it"
+    owned=$((owned + 1))
+  done
+
+  echo
+  if [ "$behind" = 0 ]; then
+    echo "current: nothing this base carries is behind here, and $owned file(s) are this product's own."
+    exit 0
+  fi
+  echo "behind: $behind file(s) this base has moved since, and $owned this product's own. Run ~/.claude/skills/product/update"
+  exit 1
+fi
 
 if [ "$MODE" = update ]; then
   if [ "$SHALLOW" = 1 ]; then

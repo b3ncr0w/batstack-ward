@@ -594,3 +594,116 @@ test('a keeper named with no reason is not declined, and is still asked for', ()
   assert.doesNotMatch(r.out, /is declined here/)
   assert.equal(r.status, 1, 'a name with no reason read as a decision')
 })
+
+// ---------------------------------------------------------------------------
+// ASKING WITHOUT MOVING. The judgement above is per file and the same one either way; what --stale
+// adds is an answer a caller can act on. Every case here is a way the answer could be wrong while
+// the run still looked like it worked: a mode that writes, a product's own gate counted as behind,
+// a held gate named as an act nobody can do, and a base that cannot see its own history answering
+// "nothing is behind" - which is what a product already current answers.
+// ---------------------------------------------------------------------------
+
+// Every tracked path and its bytes, so a run can be shown to have changed none of them.
+const snapshot = dir => {
+  const out = new Map()
+  for (const rel of git(dir, ['ls-files']).split('\n').filter(Boolean)) {
+    out.set(rel, readFileSync(join(dir, rel), 'utf8'))
+  }
+  return out
+}
+
+test('a product behind this base is told which file, and nothing is written', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  git(clone, ['checkout', '-q', tip])
+  git(p, ['add', '-A'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: the gates it was given', '--no-verify'])
+
+  const before = snapshot(p)
+  const r = run(clone, ['--stale', p])
+
+  assert.match(r.out, /behind\s+\.githooks\/pre-merge-commit - this base's copy, untouched/)
+  assert.equal(r.status, 1, `a product behind this base read as finished:\n${r.out}`)
+  // The whole of what makes this a question rather than an act. Nothing else in the suite would
+  // notice this mode quietly bringing a gate forward: the output would still be right, the product
+  // would still end up correct, and the answer a caller was given would be about a product that
+  // no longer existed by the time it read it.
+  assert.deepEqual(snapshot(p), before, 'asking whether a product is behind changed the product')
+})
+
+test('a gate the product wrote is not counted as behind', () => {
+  const { clone, tip } = baseWithAnOlderVersion()
+  const p = product()
+  run(clone, [p])
+  git(clone, ['checkout', '-q', tip])
+  // Bytes this base never shipped: the product owns the file, so no run will move it and nothing
+  // is outstanding. Counted as behind, this mode would name an act every update declines.
+  appendFileSync(join(p, '.githooks', 'commit-msg'), '\n# this product reads its own trailer\n')
+
+  const r = run(clone, ['--stale', p])
+  assert.match(r.out, /own\s+\.githooks\/commit-msg - these bytes are not a version this base shipped/)
+  assert.doesNotMatch(r.out, /behind\s+\.githooks\/commit-msg/)
+  assert.equal(r.status, 0, `a gate the product owns read as an act outstanding:\n${r.out}`)
+  assert.match(r.out, /current: nothing this base carries is behind here, and 1 file\(s\)/)
+})
+
+test('a product carrying this base current gates is told so and reads as finished', () => {
+  const p = product()
+  run(WARD, [p])
+  const r = run(WARD, ['--stale', p])
+  assert.match(r.out, /current: nothing this base carries is behind here/)
+  assert.equal(r.status, 0, `a current product read as behind:\n${r.out}`)
+})
+
+test('a keeper this base carries and the product does not is behind, not missing quietly', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  git(clone, ['checkout', '-q', tip])
+  // The older version shipped no pre-push, so the product has none. A file that is not there is
+  // the one difference `cmp` cannot see, and reading it as nothing to do is how a product that
+  // holds none of a keeper reads as current.
+  assert.equal(existsSync(join(p, '.githooks', 'pre-push')), false, 'the fixture already has it')
+
+  const r = run(clone, ['--stale', p])
+  assert.match(r.out, /absent\s+\.githooks\/pre-push - this base carries it and this product does not/)
+  assert.equal(r.status, 1, `a keeper the product does not hold read as finished:\n${r.out}`)
+})
+
+test('a gate no path would bring forward is held, and is not named as an act', () => {
+  const { clone, older, tip } = baseWithAnOlderVersion()
+  const p = product()
+  git(clone, ['checkout', '-q', older])
+  run(clone, [p])
+  git(clone, ['checkout', '-q', tip])
+  // A workflow that triggers on neither branch: the push gate reads its verdict from a run that
+  // can never exist there, so both other paths hold it back. Named as behind, this mode would
+  // report an act forever over a product where doing it installs a gate that cannot pass.
+  const wf = join(p, '.github', 'workflows', 'check.yml')
+  mkdirSync(join(p, '.github', 'workflows'), { recursive: true })
+  writeFileSync(wf, 'name: check\non:\n  push:\n    branches: [release]\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node checks/run.mjs\n')
+
+  const r = run(clone, ['--stale', p])
+  assert.match(r.out, /held\s+\.githooks\/pre-push - no run can exist on/)
+  assert.doesNotMatch(r.out, /(behind|absent)\s+\.githooks\/pre-push/)
+})
+
+test('a base that cannot see its own history refuses rather than answering current', () => {
+  const { clone } = baseWithAnOlderVersion()
+  const p = product()
+  run(clone, [p])
+  // One commit of history: every file reads as bytes this base never shipped, which is the same
+  // answer a product's own gate gives - so the verdict would be "nothing is behind" over a product
+  // nobody has looked at. A caller that will not read the detail has to be refused instead.
+  const shallow = mkdtempSync(join(tmpdir(), 'ward-shallow-'))
+  rmSync(shallow, { recursive: true, force: true })
+  execFileSync('git', ['clone', '-q', '--depth', '1', `file://${realpathSync(clone)}`, shallow], { stdio: 'pipe' })
+
+  const r = run(shallow, ['--stale', p])
+  assert.equal(r.status, 2, `a blind base answered instead of refusing:\n${r.out}`)
+  assert.match(r.out, /cannot say where a copy came from/)
+  assert.doesNotMatch(r.out, /current:/)
+})

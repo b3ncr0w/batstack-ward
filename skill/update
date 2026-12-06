@@ -1,8 +1,14 @@
 #!/bin/sh
-# Bring the gates in a product forward to this base, from inside that product.
+# Bring the gates in a product forward to this base, from inside that product - or ask whether any
+# of them are behind, and move nothing.
 #
-#   ward-update            the repository the current directory is in
-#   ward-update <path>     that repository
+#   update                 the repository the current directory is in
+#   update <path>          that repository
+#   update --stale         which gates are behind here; writes nothing, exits 1 if any are
+#
+# One command with a flag rather than two commands, for the same reason bin/ward-init is one script:
+# the mode is the only thing that differs, and a second file here is a second thing install.sh has
+# to point at - which is a second place for the pointer to this checkout to go stale.
 #
 # It exists because the installer does not: `bin/ward-init` is beside the repository and the only
 # thing a project has on its path is this directory, reached through two symlinks. An agent told to
@@ -35,6 +41,14 @@ if [ -z "$root" ] || [ ! -x "$root/bin/ward-init" ]; then
   exit 1
 fi
 
+# THE MODE, BEFORE THE PATH. Taken from the argument rather than from the name this was invoked as:
+# install.sh --copy writes a shim that execs this file by its own path, so the name a caller typed
+# is not the name $0 carries by the time it gets here.
+MODE=--update
+case "${1:-}" in
+  --stale) MODE=--stale; shift ;;
+esac
+
 target=${1:-.}
 # The repository rather than the directory inside it, because the gates belong to the repository and
 # a path halfway down it is the easiest thing to be standing in.
@@ -43,4 +57,4 @@ if [ -d "$target" ]; then
   [ -n "$top" ] && target=$top
 fi
 
-exec "$root/bin/ward-init" --update "$target"
+exec "$root/bin/ward-init" "$MODE" "$target"

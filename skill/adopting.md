@@ -41,6 +41,8 @@ refuses the next breach.
    What is already there it keeps, and that includes a gate from an older version of this base. So
    the run names the gates that are not this base's current ones and points at
    `~/.claude/skills/product/update`, which is the only thing that moves them.
+   `update --stale` asks the same question of a product and moves nothing, which is what a machine
+   can run unprompted - the answer has to be available before anybody has decided to act on it.
 4. **The keepers that came with it read the log, the suite and the prose, and the first one written
    here does not.** Five arrive installed - the subject convention and the merge rule read out of
    the log, one thread at a time per area, the suite never weakened, a refactor that left the suite

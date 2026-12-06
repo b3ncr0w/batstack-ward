@@ -48,10 +48,13 @@ one command too, from inside the product:
 
 ```
 ~/.claude/skills/product/update
+~/.claude/skills/product/update --stale
 ```
 
-It brings forward every gate the product has not changed itself, judged by the bytes and never by a
-recorded version, and names the ones it left alone. Nothing else is touched: the seeded checks, the
+The first brings forward every gate the product has not changed itself, judged by the bytes and
+never by a recorded version, and names the ones it left alone. The second asks the same question
+and writes nothing: it says which gates are behind and exits 1 while any are, so a machine can ask
+it without having decided anything. Nothing else is touched: the seeded checks, the
 seeded test and the workflow belong to the product from the day it took them.
 
 ## Where this base applies
