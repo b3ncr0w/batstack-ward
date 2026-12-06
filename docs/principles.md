@@ -109,6 +109,24 @@ not one. A kept file at that path now ends in a refusal to claim otherwise, with
 printed for the file that was kept.
 Keeper: a test - `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`.
 
+**The workflow this base runs and the one it seeds pin the same versions.** They are different
+texts - different comments, different jobs in places - and the versions they name are not a
+difference between them but one decision written twice. Nothing compared them, and both sat on
+`actions/checkout@v4` and `actions/setup-node@v4`, which declare `runs.using: node20`: a runtime
+the runner no longer has, so it forced them onto node24 and annotated every job of every run.
+Raising the copy in `.github/` fixes the runs somebody looks at; the copy inside the installer is
+what every product seeded from here would be handed, and it was only changed in the same pass
+because it turned up in a grep. For an action both copies use, the ref now has to match, and so
+does the node version. An action only one of them uses is left alone, since the installer is
+allowed to seed a step this repository has no need of.
+Keeper: a check - `checks/the-seeded-workflow-pins-what-this-one-does.mjs`, with the breach it
+carries and four cases in `tests/the-two-copies-of-the-workflow-pins-agree.test.mjs` for the
+answers that breach does not reach: a divergence that is not drift, a node version instead of a
+ref, and a copy that is not there at all.
+*Status:* it says nothing about a product already seeded. That workflow is the product's from the
+day it took it, so no update moves it and `--stale` does not read it, which leaves every product
+seeded before today holding the pins this entry is about.
+
 **The acceptance gate runs this project's own checks and suite, or it refuses the merge.** The gate
 reads `ward.checks` and `ward.suite`, recorded by `bin/ward-init` from the project's own scripts.
 Where neither is recorded and the default is not in the tree, the merge is refused: a gate cannot
