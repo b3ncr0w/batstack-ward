@@ -1379,9 +1379,9 @@ jobs:
       # THE WHOLE LOG, not the last commit of it. The keepers that read what the per-clone gates
       # refused need the history those gates were absent for, and on a shallow checkout they
       # refuse rather than passing - a few commits are not the log.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       - run: node checks/run.mjs
 
@@ -1390,9 +1390,9 @@ jobs:
     steps:
       # The cases that put a check through its own breach build a repository and read it, and
       # some of them clone this checkout - a shallow one makes the clone shallow too.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       # The same command the acceptance gate runs, which is this repository's ward.suite - a gate
       # and a job that run different suites are two answers to one question.
@@ -1401,8 +1401,8 @@ jobs:
   builds:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       # A change that passes every rule and every suite and then fails to build is otherwise found
       # at the release, by whoever is releasing it. The guard keeps this job green before there is
