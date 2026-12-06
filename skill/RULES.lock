@@ -6,6 +6,7 @@ R5	A claim about code names where it was read.
 R6	Work-cost and duration are not arguments.
 R7	A rule in this base carries its keeper and whether that keeper exists.
 R26	The mainline is not pushed with content CI has not judged.
+R29	Prose carries no more machine constructions than prose written by hand.
 R8	A defect report is a fact.
 R9	The fix goes to the rule, and to every sibling.
 R10	The keeper for the rule a change revealed is written as part of that change.

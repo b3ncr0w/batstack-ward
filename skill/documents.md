@@ -4,8 +4,8 @@ Read this when: a document, a README, a doc comment or a code comment is being w
 
 ## What a repository's documents are
 
-They describe **the current code**. They are not working notes, not a research narrative, not a
-changelog of where an idea came from, and not a record of the conversation.
+They describe **the current code**. Working notes, a research narrative, a changelog of where an
+idea came from and a record of the conversation are all something else.
 
 So: no references to how it used to be, no "inferred from", no "mirrors X", no "live backend
 confirmed", no source attributions, no process meta-narrative. Concise, factual, plain.
@@ -21,19 +21,44 @@ disagreed, **14 of them able to mislead a change**. The code was right in every 
 
 The worst class was a derived number restated by hand: one count appeared in several places with
 several different values, none of them the true one, so every figure derived from it was wrong too.
-That is why a figure here is generated from its source rather than written beside its derivation.
+That is why a figure here is generated from its source wherever anything can generate it.
 
 Two conclusions, both load-bearing:
 
 1. **A number in prose needs a check that recomputes it, or it needs its derivation beside it** -
-   at the moment the first one is written, not at the fourth month.
+   at the moment the first one is written. The fourth month is too late.
 2. **A stale document is worse than no document**, because an agent will follow the file over the
    code. A described architecture drifts; a tree does not.
 3. **A document can also disagree with itself**, which is the case drift does not cover. A page that
    states when it last changed, or which version it describes, is wrong the moment the content
    around that field is edited and the field is not. The disagreement is not with the code and not
    with a source that can be re-read: it is with the commit that just landed. That is `R4`, and the
-   keeper is a check at the commit rather than a pass over the tree later.
+   keeper is a check at the commit; a pass over the tree later has already missed it.
+
+## The prose itself, counted
+
+A model reaches for a few constructions about four times as hard as a person does, and the count
+per thousand words is what says which ones. A reread for tone is the weakest possible reading of a
+draft: it is done by whoever wrote it, against the taste that produced it. So the first act on
+finished prose is `checks/prose-is-no-denser-than-the-corpus.mjs`, and the second is reading what it
+named - each construction with its count and how far above the hand-written rate it sits. The
+multiple is the part worth reading: a rate says the file is dense, the multiple says which habit
+made it so. That is `R29`.
+
+Three limits, because a green run is worth what it measured and no more:
+
+- **The rate is satisfiable by substitution.** `rather than` traded for `and not` moves the number
+  and improves nothing, and a pass made to get a file under the bar will reach for the cheapest
+  construction to cut, which is a different one from what the count is about. The number is a
+  reason to look at a sentence, never a verdict on it.
+- **It counts the mechanical half.** The other half needs a reader - an ending that restates the
+  paragraph as an aphorism, a sentence whose nouns are all abstractions, a passage carrying no
+  concrete number, name or date. The last of those was the one worth trying to count, and it
+  separated nothing: 46% of the paragraphs in a draft carried no number and no name, against 50% in
+  documentation written by hand [E21].
+- **Nominating a file in the `.corpus` list raises the bar with it.** That makes a nomination a
+  decision and never housekeeping: a file drafted with an agent, named there, makes the check agree
+  with whatever the agent already does. This repository nominates nothing, for exactly that reason.
 
 ## A comment
 

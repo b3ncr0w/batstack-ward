@@ -1,20 +1,20 @@
 # How this repository is kept
 
-Ward's own rules, in the form `skill/keeping.md` prescribes: one line for the rule, one line for
-the keeper, and *nothing* written down where that is the answer.
+Ward's own rules, in the form `skill/keeping.md` prescribes: one line for the rule, one line for the
+keeper, and *nothing* written down where that is the answer.
 
-`skill/RULES.md` is a different document and the two are not duplicates. **It says how work is
-done, and travels to every product. This file says how this one repository is, and stays here.**
-Every product carries a file like this one; only Ward carries the other. **A file like this one is
-the only list of what its repository enforces** - read anywhere else, `RULES.md` describes a
-practice and not an installation.
+`skill/RULES.md` is a different document and the two are not duplicates. **It says how work is done,
+and travels to every product. This file says how this one repository is, and stays here.** Every
+product carries a file like this one; only Ward carries the other. **A file like this one is the
+only list of what its repository enforces** - read anywhere else, `RULES.md` describes a practice
+and not an installation.
 
 Run them all with `node checks/run.mjs`. One run is one complete answer.
 
 ## The rules
 
-**A topic file is wired into three places or it is wired into none.** The file in `skill/`, a row
-in the router table, and an entry in the build order.
+**A topic file is wired into three places or it is wired into none.** The file in `skill/`, a row in
+the router table, and an entry in the build order.
 Keeper: a check - `checks/router-covers-every-file.mjs`, which reads all three.
 
 **The page equals what `skill/` builds.** `site/index.html` is generated and committed, so it is a
@@ -36,15 +36,15 @@ Ward or to say that the answer holds in any project.
 
 **A figure about the world outside this machine carries a marker naming its entry in
 `skill/evidence.md`.** Figures are what a reader cannot check while reading.
-Keeper: a check - `checks/claims-are-sourced.mjs`, per paragraph rather than per line.
+Keeper: a check - `checks/claims-are-sourced.mjs`, reading a paragraph at a time.
 
-**The text carries no trace of the conversation that produced it.** No prompt echo, no durations,
-no appeal to an unnamed source, no second person, no character outside printable ASCII, and the
-plain hyphen only.
+**The text carries no trace of the conversation that produced it.** No prompt echo, no durations, no
+appeal to an unnamed source, no second person, no character outside printable ASCII, and the plain
+hyphen only.
 Keeper: a check - `checks/no-conversation-in-text.mjs`, with its exceptions in a file beside it.
 
-**Prose wraps at 100 columns.** A diff of a paragraph then shows the sentence that changed rather
-than the paragraph.
+**Prose wraps at 100 columns.** A diff of a paragraph then shows the sentence that changed and
+leaves the rest alone.
 Keeper: a check - `checks/lines-are-wrapped.mjs`. Table rows and single unbreakable tokens are
 exempt, because neither can be wrapped.
 
@@ -54,24 +54,24 @@ commit with `WARD_SKIP_SUBJECT=1`.
 
 **Nothing enters the mainline that the checks or the suite refuse.**
 Keeper: a gate - `.githooks/pre-merge-commit`. It is reachable only because `install.sh` sets
-`merge.ff false`: git runs the hook only when a merge produces a commit. Liftable for one merge
-with `WARD_SKIP_GATE=1`.
+`merge.ff false`: git runs the hook only when a merge produces a commit. Liftable for one merge with
+`WARD_SKIP_GATE=1`.
 
 **Neither gate guesses the branch it guards or the suite it runs.** `ward.mainline` and `ward.suite`
 are resolved once by `bin/ward-init` and recorded in the clone's config. A gate pointed at a branch
-that does not exist refuses nothing; a gate running a seeded example instead of the project's suite
+that does not exist refuses nothing; a gate running a seeded example in place of the project's suite
 passes having tested nothing. Both failures are silent and look identical to having no rule.
-Keeper: a gate - the hooks read the config, and the default suite command refuses when it matches
-no file rather than exiting 0 on an empty pattern.
+Keeper: a gate - the hooks read the config, and the default suite command refuses when it matches no
+file, where exiting 0 on an empty pattern is the silent case.
 
-**`main` is reached by a merge.** A plain commit made while standing on it runs no gate at all,
-and a merge the acceptance gate refused is not completed by hand - git offers `git commit` for
-exactly that, and a plain commit is how the gate was skipped once already.
+**`main` is reached by a merge.** A plain commit made while standing on it runs no gate at all, and
+a merge the acceptance gate refused is not completed by hand - git offers `git commit` for exactly
+that, and a plain commit is how the gate was skipped once already.
 Keeper: a gate - `.githooks/pre-commit`, which refuses the commit and re-runs the acceptance gate
-when a merge is in progress, and refuses rather than passes when it cannot find that gate. Liftable
-with `WARD_SKIP_GATE=1`, and the first commit of a repository is allowed because it has no branch to
-come from. Asserted by `tests/a-plain-commit-onto-the-mainline-is-refused.test.mjs`, which runs git
-for real: a gate that exits 0 by accident is indistinguishable from no rule at all.
+when a merge is in progress, and refuses when it cannot find that gate. Liftable with
+`WARD_SKIP_GATE=1`, and the first commit of a repository is allowed because it has no branch to come
+from. Asserted by `tests/a-plain-commit-onto-the-mainline-is-refused.test.mjs`, which runs git for
+real: a gate that exits 0 by accident is indistinguishable from no rule at all.
 
 **A commit may not claim an acceptance that did not happen.** Type `merge` names a commit with two
 parents; on a single-parent commit it makes the log read as though the gate had run.
@@ -82,32 +82,31 @@ Keeper: a gate - `.githooks/commit-msg` refuses that type when no merge is in pr
 the repository is kept; that one is how the product is.
 Keeper: nothing. Nothing can see a decision that was never written down.
 
-**The markdown converter is asserted, not assumed.** A converter that silently mis-renders produces
-a page that looks finished and says something else than the source.
-Keeper: a test - `tests/`, named after the claims they assert rather than the unit they touch.
+**The markdown converter is asserted.** A converter that silently mis-renders produces a page that
+looks finished and says something else than the source.
+Keeper: a test - `tests/`, each named after the claim it asserts.
 
-**A report in `inbox/` is a queue entry, not a record.** It is deleted when it becomes a change, a
-rule, or a declined decision with its reason written in.
+**A report in `inbox/` is a queue entry.** It is deleted when it becomes a change, a rule, or a
+declined decision with its reason written in, so nothing accumulates there as a record.
 Keeper: nothing.
 
-**This base is for BatStack's own products.** A client repository - an origin in
-`patchkit-net`, `upsoft-pl` or `betahub-io` - follows its own conventions, and the gates are not
-installed there.
+**This base is for BatStack's own products.** A client repository - an origin in `patchkit-net`,
+`upsoft-pl` or `betahub-io` - follows its own conventions, and the gates are not installed there.
 Keeper: a gate - `bin/ward-init` refuses such an origin. What an agent does with `skill/SKILL.md`
 after reading it there is kept by nothing.
 
-**A rule id is a name, not a position.** The topic files refer to a rule by its id, so the mapping
-from id to claim is written down and a change to it is refused until every reference has been read.
-Reordering the file is what broke this once: each reference still resolved, because each id still
-existed, and all five pointed at a different rule.
+**A rule id is a name, and no index into the file.** The topic files refer to a rule by its id, so
+the mapping from id to claim is written down and a change to it is refused until every reference has
+been read. Reordering the file is what broke this once: each reference still resolved, because each
+id still existed, and all five pointed at a different rule.
 Keeper: a check - `checks/rule-ids-are-stable.mjs` against `skill/RULES.lock`.
 
 **An installer does not report a keeper it did not install.** `bin/ward-init` ended every run by
 naming the two commands the acceptance gate runs - including the run where that gate was the one
 thing it could not install, because `.githooks/pre-merge-commit` is the only path git lets a merge
-gate sit at and the project already had a file there. The run then read as a kept repository and
-was not one. A kept file at that path now ends in a refusal to claim otherwise, with the two
-commands printed for the file that was kept.
+gate sit at and the project already had a file there. The run then read as a kept repository and was
+not one. A kept file at that path now ends in a refusal to claim otherwise, with the two commands
+printed for the file that was kept.
 Keeper: a test - `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`.
 
 **The acceptance gate runs this project's own checks and suite, or it refuses the merge.** The gate
@@ -133,21 +132,21 @@ first now, and a file with a numbered order of its own says that order is a phas
 Keeper: a check - `checks/nothing-routes-around-the-loop.mjs`, with day one exempted in the file
 beside it.
 
-**A command written on one machine runs on both.** The installer rewrote the workflow with
-`sed -i ''`, which is right on a Mac and, on the Linux runner, reads the substitution as a
-filename. Every check and the whole suite were green here, the acceptance gate passed, and CI
-refused the push - because the gate runs on the machine the mistake is invisible on. A gate cannot
-see a difference its own platform does not have, so the construct itself has to be refused.
+**A command written on one machine runs on both.** The installer rewrote the workflow with `sed -i
+''`, which is right on a Mac and, on the Linux runner, reads the substitution as a filename. Every
+check and the whole suite were green here, the acceptance gate passed, and CI refused the push -
+because the gate runs on the machine the mistake is invisible on. A gate cannot see a difference its
+own platform does not have, so the construct itself has to be refused.
 Keeper: a check - `checks/no-platform-only-shell.mjs`, over every file with a shell shebang, each
-flag in its list probed on this Mac rather than recalled.
+flag in its list probed on this Mac, with nothing recalled.
 
-**A rule is written twice: exactly, and plainly.** A headline is a title - short, precise and
-opaque until the paragraph under it has been read. `A one-way door carries its reversal condition
-before it is settled` is exact and tells a first reader nothing. Each rule now carries one plain
-restatement directly under the headline, in different words, where a reader skimming the file meets
-it before the keeper lines. It lives in `skill/RULES.md` rather than in a page of its own, because a
-second file holding the same rules in other words is the drift the gap list below already names for
-the two languages of `library/`.
+**A rule is written twice: exactly, and plainly.** A headline is a title - short, precise and opaque
+until the paragraph under it has been read. `A one-way door carries its reversal condition before it
+is settled` is exact and tells a first reader nothing. Each rule now carries one plain restatement
+directly under the headline, in different words, where a reader skimming the file meets it before
+the keeper lines. It lives in `skill/RULES.md`, where a page of its own would hold the same rules in
+other words, which is the drift the gap list below already names for the two languages of
+`library/`.
 Keeper: a check - `checks/every-rule-is-stated-plainly.mjs`, which refuses a rule with no
 restatement, one whose restatement is the headline again, and one that is not closed by a blank line
 and so reads the rule's own wording as part of itself.
@@ -156,72 +155,71 @@ and so reads the rule's own wording as part of itself.
 merge happens, which is where the author is sitting, so a fault only the runner can see passes it -
 and the workflow's triggers put CI after the landing. `sed -i ''` went in that way: gate green here,
 CI red once the mainline already had it. The verdict is now obtained first, under another ref, and
-matched by sha rather than by branch name, so a run on the verification branch answers for the
-identical commit on the mainline. This is `R26`.
+matched by its sha, so a run on the verification branch answers for the identical commit on the
+mainline. This is `R26`.
 Keeper: a gate - `.githooks/pre-push`, which refuses until a completed run on that sha has
 succeeded, and refuses equally when the verdict cannot be read, because a push waved through for
 want of a verdict is the same push as one waved through while red. Ten cases in
 `tests/the-mainline-is-not-pushed-unjudged.test.mjs` hold the hook itself, the PATH in them replaced
-rather than prepended so that the absent-gh case is actually absent.
+outright, since prepending to it leaves the absent-gh case present.
 
-**A copy carries the version it came from.** The gates are copied into a product rather than
-linked, so that a product does not stop working when this base moves - and the cost of that is that
-a product keeps whatever it was given, with nothing in it able to tell that a newer gate exists. The
+**A copy carries the version it came from.** The gates are copied into a product, with no link back,
+so that a product does not stop working when this base moves - and the cost of that is that a
+product keeps whatever it was given, with nothing in it able to tell that a newer gate exists. The
 three fixes made today reached no existing product: only the rule text did, through the linked
 skill, which is the worst half to deliver alone, because the text says a keeper exists where the
-keeper is absent. `ward-init --update` brings them forward, and it reads where each file came
-from out of the file: if this base has ever shipped exactly those bytes at that path, the copy is
-this base's and untouched; otherwise the product wrote it and it is reported instead.
+keeper is absent. `ward-init --update` brings them forward, and it reads where each file came from
+out of the file: if this base has ever shipped exactly those bytes at that path, the copy is this
+base's and untouched; otherwise the product wrote it and it is reported instead.
 
 It asked a recorded `ward.base` first, and that was wrong within the day. An agent told to update
 this base in its own project hit it: re-running the installer on a product seeded earlier stamped
-the current sha over gates the run had kept, and the update then called the stale gate
-`changed in this product` and refused to move it ever again. The marker said current, the bytes
-said otherwise, and a figure written by hand at a moment when it is not true is `R4`. The value is
-now a record of what a run left behind - written only where it is true of every gate, unset where
-it is not - and never an input.
-Reading it from the bytes puts the history in the load path, and a clone can be made without one.
-In a shallow clone the question "has this base ever shipped these bytes here" is answered no for
-every file, and no is the answer that means "the product wrote it, leave it alone" - so the gates
-quietly stop moving and the run says nothing was due. The update refuses to run from such a clone
-rather than answering from one commit, the install names the one file whose verdict it needed, and
-`install.sh` names the clone itself.
-Keeper: a test - the cases in `tests/the-gates-can-be-brought-forward.test.mjs`, including the
-field case itself: a recorded version claiming the product is current does not stop the update, and
-a gate the product wrote is kept however that version reads. Each asserts the file's content after
-the run and not only what the run said about it, and the older version they compare against is
-built inside a clone from this working tree, so no case rests on a commit that exists only today.
-The shallow cases are in `tests/the-machine-layer-is-installed-or-named.test.mjs`.
+the current sha over gates the run had kept, and the update then called the stale gate `changed in
+this product` and refused to move it ever again. The marker said current, the bytes said otherwise,
+and a figure written by hand at a moment when it is not true is `R4`. The value is now a record of
+what a run left behind - written only where it is true of every gate, unset where it is not - and
+never an input. Reading it from the bytes puts the history in the load path, and a clone can be made
+without one. In a shallow clone the question "has this base ever shipped these bytes here" is
+answered no for every file, and no is the answer that means "the product wrote it, leave it alone" -
+so the gates quietly stop moving and the run says nothing was due. The update refuses to run from
+such a clone, where answering from one commit is what it would otherwise do, the install names the
+one file whose verdict it needed, and `install.sh` names the clone itself.
+Keeper: a test - the cases in `tests/the-gates-can-be-brought-forward.test.mjs`, including the field
+case itself: a recorded version claiming the product is current does not stop the update, and a gate
+the product wrote is kept however that version reads. Each asserts the file's content after the run
+and not only what the run said about it, and the older version they compare against is built inside
+a clone from this working tree, so no case rests on a commit that exists only today. The shallow
+cases are in `tests/the-machine-layer-is-installed-or-named.test.mjs`.
 
 **A gate that cannot pass is not installed.** The push gate refuses a mainline push until CI has
 passed that sha, and refuses equally when no verdict can be read. Both are right on their own, and
-together they make the mainline unpushable wherever nothing will ever run on the verification
-branch - which was every product, the fresh ones included, because the workflow this base seeds
-triggered on the mainline alone. A field report named it: installing a keeper took away the ability
-to push. The seeded workflow now triggers on the verification branch as well, and where a product
-has a workflow of its own that does not, the gate is held back and `R26` is reported as unkept
-there rather than delivered as kept.
+together they make the mainline unpushable wherever nothing will ever run on the verification branch
+- which was every product, the fresh ones included, because the workflow this base seeds triggered
+on the mainline alone. A field report named it: installing a keeper took away the ability to push.
+The seeded workflow now triggers on the verification branch as well, and where a product has a
+workflow of its own that does not, the gate is held back and `R26` is reported as unkept there, with
+nothing delivered as kept.
 
 The fix first landed on the install path alone, and `--update` went on bringing the gate forward -
 the same unpassable gate, through the other door. What made that possible is worth naming, because
 it is not specific to this gate: the condition was computed once and read by both modes, and the
-clause that let it pass - no workflow at all, because this run is about to write one - is true of
-an install and false of an update, which writes none. A condition shared by two modes answers for
-the mode it was written in.
+clause that let it pass - no workflow at all, because this run is about to write one - is true of an
+install and false of an update, which writes none. A condition shared by two modes answers for the
+mode it was written in.
 Keeper: a test - the push-gate cases in
 `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs` and in
 `tests/the-gates-can-be-brought-forward.test.mjs`, which assert on both paths that nothing is
-written and nothing is linked, that the warning names the workflow file and the triggers to add,
-and that the workflow this base writes does trigger on that branch.
+written and nothing is linked, that the warning names the workflow file and the triggers to add, and
+that the workflow this base writes does trigger on that branch.
 
 **A gate the repository does not hold is not installed.** The installer writes the hooks into the
 working tree, and git runs them from there at once, so every act in that clone is refused correctly
 and nothing else about the gate is true: a second clone has none of it, and a branch switch deletes
-whatever no commit holds. Both read exactly like a product where the rule is kept. It happened in
-a product of this account: the push gate sat in the tree untracked, `R26` read as kept, and a
-branch switch removed it. A repository with no commits of its own gets its first one from the run,
-and the gates go into it; everywhere else the run names each gate the repository does not hold yet,
-after any commit it made itself.
+whatever no commit holds. Both read exactly like a product where the rule is kept. It happened in a
+product of this account: the push gate sat in the tree untracked, `R26` read as kept, and a branch
+switch removed it. A repository with no commits of its own gets its first one from the run, and the
+gates go into it; everywhere else the run names each gate the repository does not hold yet, after
+any commit it made itself.
 Keeper: a test - the untracked-gate cases in
 `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs` and in
 `tests/the-gates-can-be-brought-forward.test.mjs`, which assert that a product with a history is
@@ -229,19 +227,20 @@ told, that a product the run committed for is not, and that the warning goes qui
 are committed.
 
 **What a run leaves undone is counted, and the status carries it.** The installer named every
-condition it could not meet and then exited 0, so whoever was driving the installation decided
-when that list had been dealt with - the generator judging its own work, which the axiom of this
-base refuses everywhere else. The close now separates an act, which somebody does and the next run
-stops naming, from a fact, which is what the product is and no run stops naming; the acts are
-numbered and the status is 1 while any is outstanding. A status counting facts as well could never
-reach zero in a correctly installed product, which is the unpassable gate above in another costume,
-so the kind is written at each call rather than inferred.
+condition it could not meet and then exited 0, so whoever was driving the installation decided when
+that list had been dealt with - the generator judging its own work, which the axiom of this base
+refuses everywhere else. The close now separates an act, which somebody does and the next run stops
+naming, from a fact, which is what the product is and no run stops naming; the acts are numbered and
+the status is 1 while any is outstanding. A status counting facts as well could never reach zero in
+a correctly installed product, which is the unpassable gate above in another costume, so the kind is
+written at each call, with nothing inferred.
 
 Making the number the verdict found two warnings that had been false all along, both reading this
-run's own writes instead of the repository: a second run called its own acceptance gate "this
+run's own writes in place of the repository's: a second run called its own acceptance gate "this
 project's own file", and its own seeded test "no file matches the gate's default pattern". Printed,
 they were lines nobody acted on. Counted, they were a finish that could never arrive.
-Keeper: a test - the outstanding-and-finished cases in
+Keeper: a test
+- the outstanding-and-finished cases in
 `tests/the-installer-does-not-report-a-gate-it-did-not-install.test.mjs`, which assert a non-zero
 status with an act outstanding, a zero status with none, a zero status where only a fact is named,
 and that a second run over an installed product reports nothing outstanding.
@@ -249,11 +248,11 @@ and that a second run over an installed product reports nothing outstanding.
 **The layer that cannot be installed is named by the one that can.** This base has three layers and
 `install.sh` writes two of them: the skill directory and the gates. The third is one line in the
 agent's own instruction file, and that file belongs to whoever owns the machine, so nothing here
-writes it. A skill loads by description match, and nothing matches a file nobody is pointed at -
-so the two installed layers sit there, correct and unopened, which is a delivery that fails
-silently. The run now reads that file, and where no line mentions the skill it prints the line to
-add and holds the status open. The same close covers a hook path holding somebody else's file and a
-clone with no history, each of which reads as an installed machine.
+writes it. A skill loads by description match, and nothing matches a file nobody is pointed at - so
+the two installed layers sit there, correct and unopened, which is a delivery that fails silently.
+The run now reads that file, and where no line mentions the skill it prints the line to add and
+holds the status open. The same close covers a hook path holding somebody else's file and a clone
+with no history, each of which reads as an installed machine.
 Keeper: a test - `tests/the-machine-layer-is-installed-or-named.test.mjs`, which runs `install.sh`
 against a clone with HOME in a temporary directory and asserts the status at both ends, that the
 line is printed and not written, and that `--copy` delivers two commands that still find the
@@ -273,7 +272,11 @@ repository.
 | a product's copy of this base is current | `prepare` writes the gates from whatever version the product's lockfile pins, and nothing asks a product to raise it; a product can sit on an old base indefinitely, with every gate reading as installed because it is |
 | the breach a check does not refuse | each check carries one breach and the suite puts it through, so `R27` holds for the case somebody thought of. The fixture is written by the hand that wrote the check, and a second breach nobody imagined is as absent as it was |
 | a gate was skipped without git running the hook | `--no-verify` stops `commit-msg` from running, so the `Bypass:` trailer `R23` now relies on is never written; what is left is the effect, which `checks/the-log-obeys-the-gates.mjs` reads out of the log afterwards. The push gate is the other one: its act makes no commit to annotate |
-| the rules with no keeper are shrinking | 12 of the 28 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
+| the rules with no keeper are shrinking | 12 of the 29 rules in `skill/RULES.md` are kept by nothing; the count is checked but the trend is not, and a queue that never shortens is the same as no queue |
+| the half of the catalogue nothing counts | `checks/prose-is-no-denser-than-the-corpus.mjs` counts seven constructions that were measured separating a draft from prose by hand, and `R29` says so; an ending that restates the paragraph as an aphorism, a sentence whose nouns are all abstractions and a passage with no concrete number, name or date in it are read by nobody. The last of those was tried and dropped - it was within four points of the hand-written rate [E21] - so a green run is in range rather than well written |
+| the rate was brought down by writing better | the bar is satisfiable by substitution, and the first rewrite done against the earlier bar proved it: the tree came from 8.5 to 7.6 per 1000 words while the seven constructions that discriminate moved from 6.60 to 6.24 [E21]. The check names each construction with its multiple so that a reader can see which habit the number is about, and nothing can tell a recast sentence from a traded phrase |
+| the Polish half of the catalogue counts the right thing | the reference corpus is English, in two registers, so each pattern's Polish alternative rests on the English finding [E21]; a Polish file is judged against a bar nothing Polish was measured for, and a pattern that fires too often there reads as dense prose rather than as a bad pattern |
+| the prose a product nominates as its own was written by hand | the `.corpus` file beside that check moves the bar to the files it names, and nothing can tell a page somebody wrote from a page an agent drafted; a nomination made wrongly raises the bar to whatever the generator already does, which is the one reading the check cannot refuse |
 | both protected lines of a repository are guarded | `ward.mainline` holds one branch name and both gates read it; `bin/ward-init` names the other long-lived branches it finds and refuses nothing, so a commit or a merge onto those runs neither gate |
 
 | a date a document carries about itself is true | nothing here carries one, so there is nothing to hold; the rule is `R4` and the keeper belongs in a product with published pages, as a check refusing a commit that edits a page whose `changed` field did not move |

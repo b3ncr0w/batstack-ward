@@ -34,11 +34,20 @@ export default {
 
       // A paragraph is a run of prose lines: a figure and the marker that sources it are one
       // sentence, and a wrapped sentence puts them on different lines.
+      //
+      // A table row is its own block, because a row is its own claim. Read as one block with the
+      // rest of its table, a single row carrying a marker sourced every other row beside it, and
+      // every figure in that table stopped being checked without anything saying so.
       const blocks = []
       let current = null
       ls.forEach((text, i) => {
         const prose = kind[i] !== 'code' && kind[i] !== 'fence' && text.trim() !== ''
         if (!prose) { current = null; return }
+        if (kind[i] === 'table') {
+          blocks.push({ lines: [{ text, n: i + 1 }] })
+          current = null
+          return
+        }
         if (!current) { current = { lines: [] }; blocks.push(current) }
         current.lines.push({ text, n: i + 1 })
       })

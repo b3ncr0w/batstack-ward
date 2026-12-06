@@ -20,7 +20,7 @@ carries four [E17].
 | **`pre-commit` hook** - the mainline is reached by a merge | a plain commit on the mainline runs no gate, and a refused merge is otherwise completed by hand with `git commit` |
 | **`docs/decisions.md`**, empty | the format is cheap and the location is not: the first decision is taken under pressure, and a file that does not exist yet is a file nothing goes into |
 | **`docs/principles.md`** with the `Keeper:` convention and an empty *What nothing keeps* | the file has to exist before there is a rule to put in it, or the first rules go in a comment |
-| **the keepers that are about any repository** - the subject convention and the merge rule read out of the log, one thread at a time per area, the suite never weakened, a refactor that left the suite alone | a product that carries the rules and none of what keeps them is the state this base exists against, and these four needed to know nothing about the product |
+| **the keepers that are about any repository** - the subject convention and the merge rule read out of the log, one thread at a time per area, the suite never weakened, a refactor that left the suite alone, prose no denser in machine constructions than the corpus | a product that carries the rules and none of what keeps them is the state this base exists against, and these five needed to know nothing about the product |
 | **the tests that put every check through its own breach** | a check is written from the same reading as the thing it guards, so a green run says only that nothing its writer thought of has happened |
 | **one check of the product's own** - any one, however small | the first check is the expensive one; the twentieth is a copy |
 
@@ -40,23 +40,22 @@ jobs, and sets `merge.ff false`. In a repository with no commits it makes the fi
 because the seeded check reads what git tracks and would otherwise pass on an empty input - a check
 that is green before it has anything to read is worse than no check, since it is read as an answer.
 
-It resolves four things rather than assuming them, and records all four in the clone's config:
-the branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`), the
-command the checks run (`ward.checks`) and the branch the push gate reads its verdict from
-(`ward.verify`, `preview` unless the repository says otherwise). It records a fifth that it does
-not resolve: `ward.base`, the version of this base the copies came from. The suite and the check
-command are taken from the project's own test and check scripts where it has them, in which case
-no example test is seeded and no second runner is written - a red, unwired runner beside a working
-one is the shape that gets lifted rather than fixed. The keepers still arrive; what the run cannot
-do there is put them in the project's own list, so it says so and looks for their names on every
-later run. A gate that assumes any of the four and assumes wrong exits 0 on everything.
+It resolves four things, assuming none of them, and records all four in the clone's config: the
+branch the gates guard (`ward.mainline`), the command the suite runs (`ward.suite`), the command the
+checks run (`ward.checks`) and the branch the push gate reads its verdict from (`ward.verify`,
+`preview` unless the repository says otherwise). It records a fifth that it does not resolve:
+`ward.base`, the version of this base the copies came from. The suite and the check command are
+taken from the project's own test and check scripts where it has them, in which case no example test
+is seeded and no second runner is written - a red, unwired runner beside a working one is the shape
+that gets lifted. The keepers still arrive; what the run cannot do there is put them in the
+project's own list, so it says so and looks for their names on every later run. A gate that assumes
+any of the four and assumes wrong exits 0 on everything.
 
-One thing it records in the tree rather than in the config: `checks/audit-from`, the commit the
-keepers arrived after. The keepers that read the log exist to answer in a clone where nothing was
-installed, so the one number they need cannot live in a clone's config. Everything committed
+One thing it records in the tree, where the config holds the rest: `checks/audit-from`, the commit
+the keepers arrived after. The keepers that read the log exist to answer in a clone where nothing
+was installed, so the one number they need cannot live in a clone's config. Everything committed
 before that point is out of their reach deliberately - a history written under no convention would
-otherwise be refused line by line on the first run, and a gate that is red on day one gets lifted
-rather than fixed.
+otherwise be refused line by line on the first run, and a gate that is red on day one gets lifted.
 
 A clone of the product arrives with none of that. The gates are committed files and what runs them
 is not, so the second clone of a fully gated product refuses nothing and says nothing. A product
@@ -73,17 +72,17 @@ whose package manifest asks for this base closes that by itself:
 prints what is outstanding and exits 0 whatever it finds: the status is the finish condition for
 whoever installs the base, and failing a product's dependency install with it would make this base
 something a product removes. What refuses an unfinished install is the rules job in CI, which runs
-where nobody had to install it. The installed copy is packed rather than cloned and so has no
+where nobody had to install it. The installed copy is packed, with no clone behind it, and so has no
 history - `ward.base` records the package version, and `--update` refuses there and names a clone.
 
-The gates are copies, so a product keeps the version it was given and a later fix to a gate
-reaches it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from
-inside the product; it is `ward-init --update <path>` with the base and the repository found for
-it. Each gate is judged by its bytes: if this base has ever shipped exactly that content at that
-path, the file is this base's copy untouched and may be replaced, and otherwise the product wrote
-it, so it is reported and left. The seeded checks, the seeded test and the workflow are the
-product's from the day it took them, and `docs/` holds its own rules - an update that rewrote those
-would be deleting work, not delivering it.
+The gates are copies, so a product keeps the version it was given and a later fix to a gate reaches
+it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from inside the
+product; it is `ward-init --update <path>` with the base and the repository found for it. Each gate
+is judged by its bytes: if this base has ever shipped exactly that content at that path, the file is
+this base's copy untouched and may be replaced, and otherwise the product wrote it, so it is
+reported and left. The seeded checks, the seeded test and the workflow are the product's from the
+day it took them, and `docs/` holds its own rules - an update that rewrote those would be deleting
+work.
 
 `ward.base` is a record of what the last run left behind, never the thing the next one reasons
 from. The first version of this had it the other way round and the value was wrong one act later:
@@ -113,15 +112,15 @@ warning names what cannot be fixed from the base at all, it is a report:
 `~/.claude/skills/product/report` writes it into this base's inbox.
 
 `ward.mainline` holds one branch. A repository with a second protected line - a beta, a staging
-branch - has that line guarded by nothing, and the run names the branches it found rather than
-picking one and going quiet.
+branch - has that line guarded by nothing, and the run names the branches it found. Picking one and
+going quiet is what it will not do.
 
 It never touches a file it did not write, so a repository that already carries some of this keeps
-what it has - and it says out loud what that leaves unkept, because those are the cases that read
-as installed and are not: a hook of the repository's own that git runs instead of this one, a
-workflow that does not run the checks, a `core.hooksPath` that may not delegate to `.git/hooks`,
-and a project that is not node, where everything seeded is. What it cannot guess, and so does not
-write, is the suite covering this product's own data model.
+what it has - and it says out loud what that leaves unkept, because those are the cases that read as
+installed and are not: a hook of the repository's own that git runs ahead of this one, a workflow
+that does not run the checks, a `core.hooksPath` that may not delegate to `.git/hooks`, and a
+project that is not node, where everything seeded is. What it cannot guess, and so does not write,
+is the suite covering this product's own data model.
 
 The one case it reports first, and the only one where the installation is missing its point:
 `.githooks/pre-merge-commit` already existed. That path is the only place git lets a gate sit at a
@@ -138,7 +137,7 @@ gate of ours to run it.
   open [E6]. What is not open is that the layout is readable from the tree and a described layout
   drifts [E7], and that an agent follows the file over the code when the two disagree [E5].
 - **A test for everything.** The first suite covers the thing that would be most expensive to get
-  wrong silently, which is usually the data model, not the screens.
+  wrong silently, which is usually the data model and almost never the screens.
 - **An abstraction for the second case.** No primitive without a named caller.
 
 ## What the instruction file holds
@@ -168,7 +167,7 @@ the test     the same sentence again, as the file name
 
 Three of those four are one real chain from one repository. The fourth is the convention applied:
 a test file is named as the claim it asserts - `a-day-is-read-against-the-plan-that-stood.test.mjs`
-- rather than after the unit it touches. A test named after the unit says what it covers; a test
-named after the claim says what breaks.
+- and never after the unit it touches. A test named after the unit says what it covers; a test named
+after the claim says what breaks.
 
 This is the single reason a history stays readable months later, and it costs nothing at the time.

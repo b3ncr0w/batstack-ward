@@ -4,10 +4,10 @@ Read this when: the work is done and has to be shown to be done.
 
 The one thing the whole practice turns on: **generation got cheap and verification did not.** The
 measurements that exist point that way - more lines added, more complexity, more static-analysis
-warnings [E1], output rising far more than shipping [E9], and review skipped rather than slowed
-[E4]. None of them measures verification cost directly, and whether the work is faster at all is
-unresolved [E9]. The practice does not rest on the speed question. It refuses to let unverified
-work count as finished, which is worth doing whichever way that question lands.
+warnings [E1], output rising far more than shipping [E9], and review skipped where it was expected
+only to slow [E4]. None of them measures verification cost directly, and whether the work is faster
+at all is unresolved [E9]. The practice does not rest on the speed question. It refuses to let
+unverified work count as finished, which is worth doing whichever way that question lands.
 
 ## Without a check, "looks done" is all there is
 
@@ -47,8 +47,8 @@ Agents rate their own output generously. So the review is done by something that
 
 ## The test that guards a fix
 
-A test written from the same mental model as the fix tests the model, not the code. So the input it
-asserts is **the one the model says cannot happen.**
+A test written from the same mental model as the fix tests the model and leaves the code untested.
+So the input it asserts is **the one the model says cannot happen.**
 
 And a test is never made to pass by being changed, disabled or deleted. If a test is in the way, the
 test's claim is now a decision for the owner.
@@ -64,8 +64,8 @@ something:
 3. Never explain a reported defect as perception, taste or an optical effect. That is an answer with
    no fix in it.
 4. A second report of the same thing means the cause is still unfound. Go one level deeper -
-   cascade, inheritance, name collisions, load order, one identifier meaning two things - rather
-   than adjusting a value again.
+   cascade, inheritance, name collisions, load order, one identifier meaning two things. Adjusting a
+   value again is the move this rules out.
 
 ## A change whose point is that nothing changes
 
@@ -95,18 +95,18 @@ the tests alone passes both halves, and nothing here will catch it.
 
 ## A change that rewrites a store
 
-The checks read files and the suite reads code. Neither reads the data, so a migration that
-destroys most of it passes a green gate - the merge shows one changed line in a JSON file, which is
-what a rewritten store looks like in a diff. This is the one change where every keeper in the
-repository is blind at once, and the only proof is made by hand:
+The checks read files and the suite reads code. Neither reads the data, so a migration that destroys
+most of it passes a green gate - the merge shows one changed line in a JSON file, and a rewritten
+store looks like nothing else in a diff. This is the one change where every keeper in the repository
+is blind at once, and the only proof is made by hand:
 
-1. **A copy before anything is written**, taken by the migration itself rather than by whoever
-   remembers. A copy made by hand is a copy that exists on one machine on one day.
+1. **A copy before anything is written**, taken by the migration itself; remembering to take it is
+   the part that fails. A copy made by hand is a copy that exists on one machine on one day.
 2. **One quantity that may not change**, named before the migration runs: the number of records, a
    total that must still sum to what it summed to, a balance that must still be zero. Not "the data
    looks right" - a figure, read before and read after.
-3. **The assertion in the migration**, not beside it. It runs against the real store on the real
-   run, refuses to finish when the quantity moved, and leaves the copy in place when it refuses.
+3. **The assertion inside the migration.** It runs against the real store on the real run, refuses
+   to finish when the quantity moved, and leaves the copy in place when it refuses.
 4. **A second run that changes nothing.** A migration that is not idempotent is a migration that
    cannot be re-run after a partial failure, which is the state it will be found in.
 

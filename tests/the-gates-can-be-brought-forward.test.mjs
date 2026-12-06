@@ -50,6 +50,10 @@ const OWNED = [
   '.githooks/pre-push',
   'bin/ward-init',
   'skill/update',
+  // A carried keeper this base added after the clone's HEAD: `lay()` writes the working tree's
+  // version of every path here, and a carried file the clone does not hold makes the newer
+  // installer copy from nothing - which is a broken fixture rather than a case.
+  'checks/prose-is-no-denser-than-the-corpus.mjs',
 ]
 
 function baseWithAnOlderVersion () {
@@ -259,7 +263,7 @@ test('an update leaves the starters and the product own rules alone', () => {
   watched.forEach((rel, i) => {
     assert.equal(readFileSync(join(p, rel), 'utf8'), before[i], `${rel} was rewritten by an update`)
   })
-  assert.match(r.out, /The gates and the keepers that read the log are brought forward/)
+  assert.match(r.out, /The gates and the carried keepers are brought forward/)
 })
 
 test('a second update says it is already there and moves nothing', () => {
@@ -512,7 +516,23 @@ test('the starting point is the tip of the mainline, not of whatever branch the 
   assert.equal(git(p, ['rev-list', '--count', `${from}..main`]), '0', 'the audits start behind the mainline')
 })
 
-// A PRODUCT THAT CANNOT RUN ONE OF THE FOUR. Two of them read the log through this base's own
+test('an update seeds the corpus the prose keeper measures its bar against', () => {
+  const p = checksItself()
+  const r = run(WARD, ['--update', p])
+  ran(r)
+
+  // The check falls back to its floor where the file is absent, so nothing about the run would
+  // have gone wrong - and the place a product nominates its own writing would exist in a seeded
+  // product and not in an updated one, for no reason a reader could find.
+  const rel = join(p, 'checks', 'prose-is-no-denser-than-the-corpus.corpus')
+  assert.equal(existsSync(rel), true, 'the keeper arrived with nowhere to nominate prose from')
+  const nominated = readFileSync(rel, 'utf8').split('\n')
+    .map(l => l.replace(/#.*$/, '').trim()).filter(Boolean)
+  assert.deepEqual(nominated, [], 'the seed nominated a file on the product\'s behalf')
+  assert.match(r.out, /seeded\s+checks\/prose-is-no-denser-than-the-corpus\.corpus/)
+})
+
+// A PRODUCT THAT CANNOT RUN ONE OF THE FIVE. Two of them read the log through this base's own
 // conventions, so a product with merge subjects of its own cannot adopt those two as they stand.
 // Until there was somewhere to say so, the wiring act named them on every run and the status was 1
 // forever - and a verdict that never changes is read as noise, which is the opposite of what
@@ -539,15 +559,16 @@ const DECLINED = [
   'one-thread-at-a-time-per-area - merges here read `Merge <branch> into <line>` and name no area',
 ]
 
-test('a product that runs two of the four and declines two with reasons is finished', () => {
+test('a product that runs three of the five and declines two with reasons is finished', () => {
   const p = settled()
   writeFileSync(join(p, 'checks', 'all.mjs'),
     "import suite from './the-suite-is-never-weakened.mjs'\n" +
     "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
-    'export default [suite, refactoring]\n')
+    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n" +
+    'export default [suite, refactoring, density]\n')
   writeFileSync(join(p, 'checks', 'declined'), `${DECLINED.join('\n')}\n`)
   git(p, ['add', '-A'])
-  git(p, ['commit', '-q', '-m', 'chore/repo: two run here, two do not', '--no-verify'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: three run here, two do not', '--no-verify'])
 
   const r = run(WARD, ['--update', p])
   ran(r)
@@ -555,7 +576,7 @@ test('a product that runs two of the four and declines two with reasons is finis
   assert.match(r.out, /the-log-obeys-the-gates is declined here: our commit-msg runs the suite/)
   assert.match(r.out, /one-thread-at-a-time-per-area is declined here: merges here read/)
   // The whole point: the status answers again. A reason recorded is not an act outstanding.
-  assert.equal(r.status, 0, `a product that answered for all four did not read as finished:\n${r.out}`)
+  assert.equal(r.status, 0, `a product that answered for all five did not read as finished:\n${r.out}`)
   assert.match(r.out, /Nothing is outstanding/)
 })
 

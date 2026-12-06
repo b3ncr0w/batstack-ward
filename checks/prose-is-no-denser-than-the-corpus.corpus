@@ -1,0 +1,7 @@
+# The prose this product wrote by hand, one path per line, `#` for a comment. The densest file named
+# here becomes the bar for everything else, where that is looser than the measured one; empty, the
+# measured bar holds.
+#
+# Nominating a file is a decision rather than housekeeping, and it runs one way: a file drafted
+# with an agent, named here, makes the check agree with whatever the agent already does. This
+# repository nominates nothing for that reason - every line of it was drafted that way.

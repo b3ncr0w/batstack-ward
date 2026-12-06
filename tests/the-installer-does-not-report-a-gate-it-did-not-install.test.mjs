@@ -101,6 +101,57 @@ test("a project with its own check runner keeps it, and the gate is pointed at i
   rmSync(dir, { recursive: true, force: true })
 })
 
+// WHAT THE GATE IS POINTED AT. The command is derived from the project's own scripts, and two
+// ways of getting it wrong both end with a gate that reads nothing and a run that says so about
+// the wrong file: a spelling the package manager answers itself, and a derivation that overrules
+// the value somebody recorded by hand.
+
+test('a yarn project is pointed at its script through run, which is the only spelling that reaches it', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), '{\n  "scripts": { "check": "node checks/run.mjs" }\n}\n')
+  writeFileSync(join(dir, 'yarn.lock'), '')
+  const { out } = run(dir)
+  // `yarn check` is yarn 1's own integrity command and never reaches a script of that name: it
+  // prints "success Folder in sync" and exits 0, so the gate passed a merge having read nothing.
+  assert.equal(git(dir, ['config', '--get', 'ward.checks']).trim(), 'yarn run -s check')
+  assert.match(out, /The gate runs: yarn run -s check,/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a command recorded here is what the run reads, and not the one it would have derived', () => {
+  const dir = repo()
+  writeFileSync(join(dir, 'package.json'), '{\n  "scripts": { "checks": "node checks/run.mjs" }\n}\n')
+  writeFileSync(join(dir, 'yarn.lock'), '')
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'chore/repo: a product', '--no-verify'])
+  workflow(dir, 'name: check\non:\n  push:\n    branches: [main, preview]\njobs:\n  rules:\n    runs-on: ubuntu-latest\n    steps:\n      - run: yarn run -s checks\n')
+  // The product's answer to the collision above: the script renamed, and the command recorded by
+  // hand because no script named `check` exists any more for this run to derive one from.
+  git(dir, ['config', 'ward.checks', 'yarn run -s checks'])
+
+  const { out } = run(dir)
+  assert.match(out, /kept\s+ward\.checks yarn run -s checks/, out)
+  assert.equal(git(dir, ['config', '--get', 'ward.checks']).trim(), 'yarn run -s checks')
+  // The run used to derive `node checks/run.mjs` here and then report that no workflow mentioned
+  // it, so a repository that was right read as unfinished on every run.
+  assert.doesNotMatch(out, /no workflow here mentions/, out)
+  assert.match(out, /The gate runs: yarn run -s checks,/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('the keeper over the prose arrives in the list the seeded runner reads', () => {
+  const dir = repo()
+  const { out } = run(dir)
+  // A carried keeper the seeded runner does not import is a file this run wrote and nothing runs,
+  // reported as an act against the product on the first run and on every run after it.
+  for (const rel of ['.mjs', '.corpus', '.exceptions']) {
+    assert.ok(existsSync(join(dir, 'checks', `prose-is-no-denser-than-the-corpus${rel}`)), `prose-is-no-denser-than-the-corpus${rel} did not arrive`)
+  }
+  assert.match(readFileSync(join(dir, 'checks', 'all.mjs'), 'utf8'), /prose-is-no-denser-than-the-corpus\.mjs/)
+  assert.doesNotMatch(out, /nothing in this project names them/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('a suite that matches nothing is reported here, not at the first merge', () => {
   const dir = repo()
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
@@ -350,8 +401,9 @@ test('a product shaped like a live one reaches a zero status by doing what it wa
     "import log from './the-log-obeys-the-gates.mjs'\n" +
     "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
     "import suite from './the-suite-is-never-weakened.mjs'\n" +
-    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n\n" +
-    'export default [log, threads, suite, refactoring]\n')
+    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
+    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n\n" +
+    'export default [log, threads, suite, refactoring, density]\n')
 
   const third = run(dir)
   assert.equal(third.status, 0, third.out)

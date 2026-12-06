@@ -20,6 +20,7 @@ import arrives from './a-rule-arrives-with-its-keeper.mjs'
 import refactor from './a-refactor-leaves-the-suite-alone.mjs'
 import languages from './the-library-says-the-same-in-every-language.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
+import density from './prose-is-no-denser-than-the-corpus.mjs'
 
 export default [keeper, plainly, stable, count, scoped, router, loop, refs, prose, wrapped, page,
-  sourced, portable, log, suite, threads, arrives, refactor, languages, breaches]
+  sourced, portable, density, log, suite, threads, arrives, refactor, languages, breaches]
