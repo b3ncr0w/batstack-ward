@@ -77,12 +77,12 @@ history - `ward.base` records the package version, and `--update` refuses there 
 
 The gates are copies, so a product keeps the version it was given and a later fix to a gate reaches
 it only when somebody moves it. `~/.claude/skills/product/update` is that move, run from inside the
-product; it is `ward-init --update <path>` with the base and the repository found for it. Each gate
-is judged by its bytes: if this base has ever shipped exactly that content at that path, the file is
-this base's copy untouched and may be replaced, and otherwise the product wrote it, so it is
-reported and left. The seeded checks, the seeded test and the workflow are the product's from the
-day it took them, and `docs/` holds its own rules - an update that rewrote those would be deleting
-work.
+product, and `update --stale` is the same question asked without moving anything. Both are
+`bin/ward-init` with the base and the repository found for them. Each gate is judged by its bytes:
+if this base has ever shipped exactly that content at that path, the file is this base's copy
+untouched and may be replaced, and otherwise the product wrote it, so it is reported and left. The
+seeded checks, the seeded test and the workflow are the product's from the day it took them, and
+`docs/` holds its own rules - an update that rewrote those would be deleting work.
 
 `ward.base` is a record of what the last run left behind, never the thing the next one reasons
 from. The first version of this had it the other way round and the value was wrong one act later:
