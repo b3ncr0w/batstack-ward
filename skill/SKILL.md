@@ -18,7 +18,7 @@ reason nobody merges their own review. The thing that declines to reject is call
 and every rule in this knowledge base names one.
 
 A rule with no keeper is not a weaker rule. It is a rule that depends on whoever is typing, and it
-must be written down as such rather than believed.
+must be written down as such, where believing it is the failure.
 
 ## Where this base and the code disagree, the code wins
 
@@ -50,9 +50,9 @@ one command too, from inside the product:
 ~/.claude/skills/product/update
 ```
 
-It brings forward every gate the product has not changed itself, judged by the bytes rather than by
-a recorded version, and names the ones it left alone. Nothing else is touched: the seeded checks,
-the seeded test and the workflow belong to the product from the day it took them.
+It brings forward every gate the product has not changed itself, judged by the bytes and never by a
+recorded version, and names the ones it left alone. Nothing else is touched: the seeded checks, the
+seeded test and the workflow belong to the product from the day it took them.
 
 ## Where this base applies
 
@@ -68,8 +68,8 @@ section is kept by nothing.
 
 ## The division of labour
 
-Three parties, and the middle one is the point: a mechanism is a party to the work, not a tool
-either of the other two uses.
+Three parties, and the middle one is the point: a mechanism is a party to the work. Neither of the
+other two uses it as a tool.
 
 **The owner's, irreducibly** - nothing here can be delegated, checked or inferred:
 
@@ -84,7 +84,7 @@ either of the other two uses.
 
 - refusing a breach of a rule that has a check
 - refusing a commit, a merge or a deploy that has not met its condition
-- recomputing a derived number rather than trusting a written one
+- recomputing a derived number, where a written one would be trusted
 - refusing the call a tool gets wrong
 
 **The agent's** - everything else, which is most of the work:
@@ -93,12 +93,12 @@ either of the other two uses.
 - writing the change
 - **writing the keeper for the rule the change revealed**
 - writing the test that asserts the claim
-- producing the evidence that the checks passed, as output rather than as a report
+- producing the evidence that the checks passed, as output and never as a report
 - writing the reversal when a decision changes, and the divergence when the documents stop
   matching the code
 
-The third bullet is what makes the practice compound instead of accumulate. A fix is not finished
-at the fix. It is finished when the thing that would have caught it exists.
+The third bullet is what makes the practice compound where it would otherwise accumulate. A fix is
+not finished at the fix. It is finished when the thing that would have caught it exists.
 
 ## Three standing constraints
 
@@ -107,7 +107,7 @@ at the fix. It is finished when the thing that would have caught it exists.
 2. **The always-loaded layer stays small, and some of it expires.** Every rule and hook is a bet on
    a current weakness. Deleting one because it is no longer needed is a normal event.
 3. **The owner's review capacity is the only input that cannot be increased.** Nothing a check could
-   refuse is allowed to reach it, and work in flight is capped rather than grown.
+   refuse is allowed to reach it, and work in flight is capped.
 
 ## Where to read next
 
@@ -133,12 +133,11 @@ at the fix. It is finished when the thing that would have caught it exists.
 
 ## What this practice does not record
 
-**No per-task record.** Nothing is written about why *this* piece of work went the way it did -
-no intent file, no session log, no decision diary. A record earns its cost only where it is read
-back, and the cost of a per-task record is paid on every task while the reading is occasional at
-best; worse, it falls on the acts that need to stay cheap - starting something, and changing
-direction. It is a settled decision here, not an open question. `direction.md` says what is done
-instead when the direction moves.
+**No per-task record.** Nothing is written about why *this* piece of work went the way it did - no
+intent file, no session log, no decision diary. A record earns its cost only where it is read back,
+and the cost of a per-task record is paid on every task while the reading is occasional at best;
+worse, it falls on the acts that need to stay cheap - starting something, and changing direction. It
+is a settled decision here. `direction.md` says what is done instead when the direction moves.
 
 What is given up by that, stated once so it is not rediscovered as a surprise: the reasoning behind
 an individual change is recoverable only from its diff and its commit message, and nothing records

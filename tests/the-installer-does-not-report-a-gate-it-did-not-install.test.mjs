@@ -101,6 +101,19 @@ test("a project with its own check runner keeps it, and the gate is pointed at i
   rmSync(dir, { recursive: true, force: true })
 })
 
+test('the keeper over the prose arrives in the list the seeded runner reads', () => {
+  const dir = repo()
+  const { out } = run(dir)
+  // A carried keeper the seeded runner does not import is a file this run wrote and nothing runs,
+  // reported as an act against the product on the first run and on every run after it.
+  for (const rel of ['.mjs', '.corpus', '.exceptions']) {
+    assert.ok(existsSync(join(dir, 'checks', `prose-is-no-denser-than-the-corpus${rel}`)), `prose-is-no-denser-than-the-corpus${rel} did not arrive`)
+  }
+  assert.match(readFileSync(join(dir, 'checks', 'all.mjs'), 'utf8'), /prose-is-no-denser-than-the-corpus\.mjs/)
+  assert.doesNotMatch(out, /nothing in this project names them/, out)
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('a suite that matches nothing is reported here, not at the first merge', () => {
   const dir = repo()
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
@@ -350,8 +363,9 @@ test('a product shaped like a live one reaches a zero status by doing what it wa
     "import log from './the-log-obeys-the-gates.mjs'\n" +
     "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
     "import suite from './the-suite-is-never-weakened.mjs'\n" +
-    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n\n" +
-    'export default [log, threads, suite, refactoring]\n')
+    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
+    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n\n" +
+    'export default [log, threads, suite, refactoring, density]\n')
 
   const third = run(dir)
   assert.equal(third.status, 0, third.out)

@@ -5,8 +5,8 @@ an agent from the same files.
 
 A ward is both the act of guarding and the thing placed under guard. That is what this is: every
 rule in it names the thing that refuses a breach - its *keeper* - and a rule with no keeper is
-listed as such rather than believed. 12 of the 28 rules currently are, and a check refuses that
-figure once it stops matching the file.
+listed as such, where believing it would be the failure.
+12 of the 29 rules currently are, and a check refuses that figure once it stops matching the file.
 
 ## Layout
 
@@ -48,9 +48,9 @@ material, and nothing in it is loaded by an agent.
 loads `SKILL.md`'s description and pulls in only the topic file the situation calls for. There is
 one copy of every rule and nothing to keep in step.
 
-The skill is installed as `product` rather than `ward`, because what makes a skill load is its
-description matching the situation, and the subject is what the situation is about. Ward is where it
-lives; `product` is what it is about.
+The skill is installed as `product`, under the name of what a session is about: what makes a skill
+load is its description matching the situation. Ward is where it lives; `product` is what it is
+about.
 
 ## When the base is wrong
 
@@ -66,7 +66,7 @@ argument; given neither, it leaves the skeleton to fill in. It never fails the w
 problem.
 
 **And where the base and the code disagree, the code wins.** That sentence is first in `SKILL.md`
-rather than implied, because the measured default is the opposite: with no stated precedence an
+and stated outright, because the measured default is the opposite: with no stated precedence an
 agent follows a stale instruction file over the live code in about nine runs out of ten, and
 noticing the conflict does not change it (`skill/evidence.md`, E5).
 
@@ -115,12 +115,12 @@ clone. `--arm` prints what is still outstanding and exits 0 whatever it finds: t
 this installer's finish condition, and failing a product's dependency install with it would make
 the base something a product removes. What refuses an unfinished install is the rules job in CI.
 
-npm clones this repository, packs it and installs the tarball, so what lands under `node_modules`
-is the files and no repository. `ward.base` then records the package version rather than a commit -
-the exact version is the one in the product's own lockfile - and `--update` refuses, because whose
-copy a gate is cannot be read from a tree with no history. Bringing a gate forward is done from a
-clone, which is the first route. `bin/ward-report` refuses to write into `node_modules` for the
-same reason: the next install would take the report away without saying so.
+npm clones this repository, packs it and installs the tarball, so what lands under `node_modules` is
+the files and no repository. `ward.base` then records the package version, there being no commit to
+record - the exact version is the one in the product's own lockfile - and `--update` refuses,
+because whose copy a gate is cannot be read from a tree with no history. Bringing a gate forward is
+done from a clone, which is the first route. `bin/ward-report` refuses to write into `node_modules`
+for the same reason: the next install would take the report away without saying so.
 
 ## On another machine
 
@@ -132,11 +132,11 @@ git clone git@github.com:b3ncr0w/batstack-ward.git
 cd batstack-ward && ./install.sh
 ```
 
-A full clone, not `--depth 1`: `bin/ward-init` decides whether a gate in a product is this base's
-copy or the product's own work by looking for its bytes among every version this repository has
-ever had at that path, and a truncated history answers no for everything. `install.sh` names a
-shallow clone and `--update` refuses to run from one. The repository is private, so the clone needs
-an SSH key or `gh auth`.
+A full clone, with no `--depth 1`: `bin/ward-init` tells a gate that is this base's copy from one
+that is the product's own work by looking for its bytes among every version this repository has ever
+had at that path, and a truncated history answers no for everything. `install.sh` names a shallow
+clone and `--update` refuses to run from one. The repository is private, so the clone needs an SSH
+key or `gh auth`.
 
 The third layer is not installed by anything: one line in the agent's own instruction file pointing
 at `~/.claude/skills/product/SKILL.md`. That file belongs to whoever owns the machine, so the run
@@ -146,20 +146,19 @@ each product gets the gates from `bin/ward-init <path>`, and brings them forward
 
 `install.sh` links the skill, links the gates into this clone and sets `merge.ff false` so the
 acceptance gate is reachable at all. It ends by naming what is left to do and exits non-zero while
-anything is: the pointer line, a clone with no history, a hook path holding a file it did not
-write. `--copy` writes the skill's documents instead of linking them, and writes `report` and
+anything is: the pointer line, a clone with no history, a hook path holding a file it did not write.
+`--copy` writes the skill's documents where it would otherwise link them, and writes `report` and
 `update` as pointers at this checkout, because both find the repository from their own path and a
-copy of either has nothing beside it. It
-covers this clone only: `bin/ward-init` is the same job for a product repository, and it copies
-rather than links, so that repository does not stop working when this one moves. Neither touches a
-file it did not write. CI runs the three node commands as three separate jobs, because a broken
-rule, a failing suite and a page that no longer builds are three different answers.
+copy of either has nothing beside it. It covers this clone only: `bin/ward-init` is the same job for
+a product repository, and it copies, so that repository does not stop working when this one moves.
+Neither touches a file it did not write. CI runs the three node commands as three separate jobs,
+because a broken rule, a failing suite and a page that no longer builds are three different answers.
 
 ## What nothing keeps
 
-In `docs/principles.md`, with the two tables `skill/keeping.md` prescribes. It is there rather than
-here because that file is where this repository's own rules live, and a list of unkept rules
-belongs beside the rules it is about.
+In `docs/principles.md`, with the two tables `skill/keeping.md` prescribes. It sits there because
+that file is where this repository's own rules live, and a list of unkept rules belongs beside the
+rules it is about.
 
 ## Where a rule comes from
 

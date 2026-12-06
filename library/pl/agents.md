@@ -10,10 +10,10 @@ pokazuje kształt całego obrazu, tamten jest listą cytowań.
 ## Jeden fakt strukturalny
 
 **Generowanie staniało, weryfikacja nie.** Wszystko, co zmierzono, jest z tym zgodne: produkcja
-rośnie znacznie szybciej niż to, co zostaje wypuszczone, złożoność i ostrzeżenia analizy
-statycznej rosną, a przegląd jest pomijany, a nie spowalniany. Nic nie mierzy kosztu weryfikacji
-bezpośrednio, więc to wnioskowanie - ale takie, które wspiera każdy pomiar i któremu żaden nie
-przeczy.
+rośnie znacznie szybciej niż to, co zostaje wypuszczone; złożoność i ostrzeżenia analizy statycznej
+rosną; przegląd zostaje pominięty tam, gdzie miał się tylko spowolnić. Nic nie mierzy kosztu
+weryfikacji bezpośrednio, więc to wnioskowanie - ale takie, które wspiera każdy pomiar i któremu
+żaden nie przeczy.
 
 Co z tego wynika dla jednej osoby: **zdolność przeglądu jest ograniczeniem i jest jedynym zasobem,
 którego nie da się zwiększyć.** Agent podnosi przepustowość. Nie podnosi tego, ile da się
@@ -53,7 +53,7 @@ asymetrii.
   Najwyższy odmówił rozpoznania tej kwestii w 2026 roku. Nic nie zostało rozstrzygnięte o tym, ile
   kierowania przez człowieka wystarcza, i nie znaleziono nic o prawie polskim ani europejskim.
 
-## Naprawdę sporne
+## Sporne
 
 - **Czy cokolwiek z tego jest szybsze.** Badanie randomizowane z 2025 roku wykazało, że doświadczeni
   deweloperzy byli około 19% *wolniejsi*, wierząc, że byli 20% szybsi. Przebudowane badanie tej samej
@@ -68,23 +68,22 @@ asymetrii.
   późniejszej utrzymywalności nie znalazło różnicy - i pochodzi z czasów przed agentami. Telemetria
   producentów raportuje ostre spadki, ale bez grupy kontrolnej.
 - **Czy wielu agentów się opłaca.** Producent raportuje zużycie tokenów około piętnastokrotnie
-  większe niż w rozmowie i mówi, że kodowanie pasuje do tego słabo, bo ma niewiele naprawdę
-  równoległych części. Niezależne badanie znalazło duży zysk dla zadań rozkładalnych i dużą stratę
-  dla szeregowych - przy czym żaden z użytych benchmarków nie dotyczył kodowania.
+  większe niż w rozmowie i mówi, że kodowanie pasuje do tego słabo, bo ma niewiele równoległych
+  części. Niezależne badanie znalazło duży zysk dla zadań rozkładalnych i dużą stratę dla
+  szeregowych - przy czym żaden z użytych benchmarków nie dotyczył kodowania.
 
 ## Zupełnie nieznane
 
 Zapisane, bo to miejsca, gdzie opinie są najmocniejsze, a dowodów nie ma.
 
-- czy checki, hooki albo wymagana suita poprawiają wynik agenta w prawdziwym repozytorium. **Cały
-  argument tej bazy za bramami stoi na rozumowaniu od podstaw i jednej korelacji** - i jest to
-  powiedziane, a nie ukryte
+- co checki, hooki albo wymagana suita robią z wynikiem agenta w prawdziwym repozytorium. **Cały
+  argument tej bazy za bramami stoi na rozumowaniu od podstaw i jednej korelacji** - i baza mówi to
+  wprost
 - czy przegląd przez agenta obniża liczbę defektów, które uciekły, po odjęciu własnego szumu
 - odsetek defektów w kodzie agenta wobec kodu człowieka, z grupą kontrolną
 - jak skaluje się zdolność przeglądu u jednego recenzenta i jaki limit otwartej pracy jest
   bezpieczny
-- czy solo deweloperowi pomaga to więcej czy mniej niż zespołowi. Żadne badanie nie izoluje tego
-  przypadku
+- ile zyskuje solo deweloper w porównaniu z zespołem. Żadne badanie nie izoluje tego przypadku
 - ile kosztuje przekazanie bazy kodu zbudowanej z agentem pierwszej zatrudnionej osobie. Brak
   badania i brak relacji z pierwszej ręki
 
@@ -93,9 +92,9 @@ Zapisane, bo to miejsca, gdzie opinie są najmocniejsze, a dowodów nie ma.
 **1. Kod przebija każdy dokument - i trzeba to napisać.** Najtańsza interwencja w całej dziedzinie i
 jedyna z pokazanym mechanizmem.
 
-**2. Buduj to, co odmawia, a nie to, co przypomina.** Przypomnienie konkuruje o uwagę w każdej
-sesji. Check działa bez nadzoru. Dowody na to, że przypomnienia działają, są sporne; dowody na to,
-że nieprzejrzana praca jest scalana, nie są.
+**2. Buduj to, co odmawia.** Przypomnienie konkuruje o uwagę w każdej sesji. Check działa bez
+nadzoru. Dowody na to, że przypomnienia działają, są sporne; dowody na to, że nieprzejrzana praca
+jest scalana, nie są.
 
 **3. Traktuj poprawność i bezpieczeństwo jako osobne wyniki.** Agent raportujący działającą funkcję
 nie powiedział nic o tym drugim, a zmierzona luka jest duża.
@@ -104,8 +103,8 @@ nie powiedział nic o tym drugim, a zmierzona luka jest duża.
 poczucie myli się o około 40 punktów procentowych. Nie używaj szybkości jako argumentu za niczym ani
 przeciw niczemu.
 
-**5. Ogranicz to, co jest otwarte.** Porzucenie jest głównym trybem porażki, a porzucenie zdarza
-się wtedy, gdy otwarte jest więcej, niż da się przeczytać.
+**5. Ogranicz to, co jest otwarte.** Porzucenie jest głównym trybem porażki, a porzucenie zdarza się
+wtedy, gdy otwarte jest więcej, niż da się przeczytać.
 
 **6. Licz się z usuwaniem reguł.** Jeden producent raportuje wyrzucanie części swojego rusztowania w
 miarę poprawy modeli. To jeden przypadek, niepowtórzony - ale reguła napisana na słabość, która już

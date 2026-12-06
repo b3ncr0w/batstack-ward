@@ -54,29 +54,29 @@ unlisted rule is kept by whoever is typing.
 
 ## Adding a check
 
-A check earns its place by refusing something that was actually breached, not something that could
-be. Three requirements:
+A check earns its place by refusing something that was actually breached. Something that could be
+breached is a different file. Three requirements:
 
 1. **It runs at every commit**, from a place nobody had to install - the CI, not only a local hook.
-2. **Its exceptions live in a file beside it**, one entry per line, and each names a thing rather
-   than a shape. An exception that is remembered is not an exception, it is a hole; one written as
-   a pattern is a hole nobody can count, and the breach walks through it looking like a value the
-   check was told to allow.
-3. **It names every problem it found**, not the first. Chain the pieces and OR the exit codes, so
-   one run is one complete answer.
+2. **Its exceptions live in a file beside it**, one entry per line, and each names a thing and never
+   a shape. An exception that is only remembered is a hole; one written as a pattern is a hole
+   nobody can count, and the breach walks through it looking like a value the check was told to
+   allow.
+3. **It names every problem it found.** Stopping at the first one makes a run a sample. Chain the
+   pieces and OR the exit codes, so one run is one complete answer.
 4. **It can be pointed at a tree**, so the breach it refuses can be built and put through it. In
    Ward every check reads `WARD_ROOT` when it is set, carries the smallest tree that makes it
    refuse, and `tests/every-check-refuses-its-own-breach.test.mjs` runs each one against it. A
    check with nowhere else to look can never be shown a breach - `R27`.
 
-**A gate lives in a clone; a check can read its effect.** A gate is committed files plus config,
-and no clone carries the config - so a commit can land with nothing having run, and the repository
+**A gate lives in a clone; a check can read its effect.** A gate is committed files plus config, and
+no clone carries the config - so a commit can land with nothing having run, and the repository
 afterwards looks the same as one where the gate refused everything it should have. What the gate
-refuses is usually still visible in the log, and a check that reads the log runs from a place
-nobody had to install. In Ward that is `checks/the-log-obeys-the-gates.mjs`: it hands every subject
-back to the `commit-msg` hook itself instead of restating the convention, and walks the mainline's
-first parents for a commit that arrived there without a merge. A product that depends on this base
-runs the same file over its own log rather than a copy of it:
+refuses is usually still visible in the log, and a check that reads the log runs from a place nobody
+had to install. In Ward that is `checks/the-log-obeys-the-gates.mjs`: it hands every subject back to
+the `commit-msg` hook itself, where it would otherwise restate the convention, and walks the
+mainline's first parents for a commit that arrived there without a merge. A product that depends on
+this base runs the same file over its own log, and never a copy of it:
 
 ```
 WARD_ROOT=. node node_modules/batstack-ward/checks/run.mjs the-log-obeys-the-gates
@@ -107,9 +107,10 @@ shapes of it were found in one product, each under a keeper that ran [E19]:
 | **the harness cannot measure it** | the interface suite's document does no layout, so a rule about how large a control is cannot fail there - every box it measures is zero |
 | **one side reads the condition** | a number both sides act on was compared by the server, asserted by the server's own test, and never read by the application |
 
-So a keeper ships with the case it refuses, and that case is a breach rather than a passing input.
-Where the breach cannot be constructed at all - the second shape above - that keeper is not the
-rule's keeper, and the rule goes in the list below with the reason nothing holds it there.
+So a keeper ships with the case it refuses, and that case is a breach. A passing input proves
+nothing about it. Where the breach cannot be constructed at all - the second shape above - that
+keeper is not the rule's keeper, and the rule goes in the list below with the reason nothing holds
+it there.
 
 This is `R27`, and what keeps it is named there.
 
@@ -120,13 +121,14 @@ Two tables:
 
 - **Where it could bite** - an unkept rule whose breach would cause a defect, with the exact place
   it currently rests on habit.
-- **Loose ends** - an unkept rule whose breach would be untidy rather than harmful.
+- **Loose ends** - an unkept rule whose breach would be untidy and no worse.
 
-Write the place, not the worry: "there is no `test:*` script for the admin site or the landing page"
-rather than "test coverage is uneven". A list written as worries is a list nobody acts on.
+Write the place: "there is no `test:*` script for the admin site or the landing page", where a worry
+would read "test coverage is uneven". A list written as worries is a list nobody acts on.
 
 ## Retiring a keeper
 
-Every rule, hook and check carries a review date. On review the question is not "is this still
-true" but **"is this still needed"** - a mechanism built for a weakness that no longer exists is a
-cost with no return. Deleting one is a normal event and needs no justification beyond that.
+A review date is carried by every rule, by every hook and by every check. On review the question is
+not "is this still true" but **"is this still needed"** - a mechanism built for a weakness that no
+longer exists is a cost with no return. Deleting one is a normal event and needs no justification
+beyond that.

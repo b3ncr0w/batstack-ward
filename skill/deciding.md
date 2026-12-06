@@ -22,8 +22,8 @@ Options, the arguments for and against each, and only then a recommendation that
 Never a menu with no steer - a menu without a recommendation is a non-answer. Never two decisions
 joined by "and".
 
-When the owner points at a problem rather than asking a question, that is not a request for
-options: pick the best fix and make it. They are the quality check, not the editor.
+When the owner points at a problem and asks nothing, that is no request for options: pick the
+best fix and make it. They are the quality check; the editing is the agent's.
 
 ## Where the why lives
 
@@ -58,7 +58,7 @@ One entry per settled thing. Four fields always, and two more only where they ap
   replaces: D2
 ```
 
-`id` is a name, not a position: entries are appended, nothing is renumbered, and a reversal points
+`id` is a name: entries are appended, nothing is renumbered, and a reversal points
 at an id that still means what it meant. `reverse-when` is required of a one-way door and of
 nothing else (`R21`) - it is the line that tells a settled decision from an untested opinion.
 `replaces` is present only on an entry that overturns another.
@@ -72,7 +72,7 @@ were themselves later replaced [E16].
 **Before reversing one, say what it cost.** Not as an apology - as the thing the owner needs to
 decide with.
 
-**An entry is written when the decision is made, not when it is implemented.** A decision file
+**An entry is written at the moment the decision is made.** A decision file
 back-filled from memory is dated wrong and reasoned backwards, and the earliest, most consequential
 decisions are the ones that lose their reason first.
 

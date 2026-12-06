@@ -42,7 +42,7 @@ share of changes merged with no review rising. In a large sample of agent-author
 the single largest reason one was rejected was that **no human ever came back to it** - not that it
 was wrong. So:
 
-- cap work in flight **per reviewer**, not per author
+- cap work in flight **per reviewer**, since the reviewer is the constraint
 - keep a change small enough to be judged in one sitting
 - a failing check costs a change its chance of being merged, so a red check is fixed before review
   is asked for, never alongside it
@@ -50,7 +50,7 @@ was wrong. So:
 **Comprehension of code nobody wrote.** Code enters the codebase without anyone building a model of
 it, and agent-heavy review stops working as a knowledge channel. There is no validated fix for this
 in the literature. The only thing with evidence behind it is that the *why* has to sit outside the
-chat - which is what `principles.md` and the decisions file are for.
+chat. `principles.md` and the decisions file are where it goes.
 
 **Onboarding takes longer than greenfield.** Every first-hand account says so. The onboarding
 document is `docs/principles.md` with its keepers, plus the decisions file, plus *What nothing
@@ -61,10 +61,10 @@ rests on habit.
 decisions, failed attempts, blockers. None of them needs a per-task record; all of them need
 somewhere in the repository to sit, written once, at the handover.
 
-## Two things to decide before the first hire, not after
+## Two things to decide before the first hire
 
-1. **Whether the model trailer is for every repository or only some.** It is currently only some,
+1. **Which repositories the model trailer is for.** It is currently only some,
    and a team reads an inconsistency as a rule nobody holds.
 2. **Whether the licensing position has been checked where it applies.** The published copyright and
    litigation findings are United States ones. Nothing here has been checked against Polish or EU
-   law, and before a product is sold or licensed that is a lawyer's question, not an agent's.
+   law, and before a product is sold or licensed that is a lawyer's question.

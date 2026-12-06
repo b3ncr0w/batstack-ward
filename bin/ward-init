@@ -137,7 +137,13 @@ HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 # THE CHECKS THAT ARE ABOUT ANY REPOSITORY, rather than about this base. They go into a product on
 # the first run and are brought forward by --update on the same terms as the gates: the bytes say
 # whether a file is still this base's copy or the product's own work now.
-CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone"
+CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone prose-is-no-denser-than-the-corpus"
+
+# WHICH OF THEM READ THE LOG. checks/audit-from is the boundary those audits start at, so what the
+# file is for is named here instead of being inferred from the carried list - where the two were
+# the same name, the condition that writes a boundary read as "any keeper at all needs one", which
+# is not what it means and stops being true the moment a keeper about a tree is carried.
+AUDITING="the-log-obeys-the-gates one-thread-at-a-time-per-area"
 
 # THE SHARED PLUMBING EVERY CARRIED CHECK IMPORTS, in the one place it is written. A product gets
 # a trimmed version of this base's own checks/lib.mjs - no helper that reads this base's pages -
@@ -212,13 +218,41 @@ WARD
 # THE LIST EACH CARRIED CHECK READS, seeded empty. `exceptions()` in checks/lib.mjs tolerates the
 # file's absence, so this is not what makes a check run - it is what makes the file the product
 # edits exist, carrying the convention, rather than being conjured by whoever first needs an entry.
-# One text, because both paths write it: the install seeds it, and an update that has just
-# introduced the check is the only other moment at which it is missing.
+# One text per subject, because what an entry can be depends on what the check reads: a commit for
+# the ones that walk the log, a path for the one that reads the prose. Both paths write it - the
+# install seeds it, and an update that has just introduced the check is the only other moment at
+# which it is missing.
 exceptions_seed () {
-  cat <<'WARD'
+  case "$1" in
+    prose-is-no-denser-than-the-corpus)
+      cat <<'WARD'
+# One entry per line, `#` for a comment. `path` exempts the whole file. A path named here is prose
+# this check may not judge - quoted material, or a file whose density is a property of what it
+# quotes rather than of how it was written.
+WARD
+      ;;
+    *)
+      cat <<'WARD'
 # One entry per line, `#` for a comment, and for these checks an entry is a commit: the full sha of
 # one this product can no longer change, with the reason on a comment line above it. A commit that
 # already exists cannot be made to carry a convention, so it is named rather than allowed by shape.
+WARD
+      ;;
+  esac
+}
+
+# THE PROSE THAT MAY RAISE THE PROSE CHECK'S BAR, seeded with nothing nominated. Empty is the normal
+# state and the right answer for most products: the bar the check carries was measured over a
+# hundred thousand words of prose written before the models, so a product that nominates nothing is
+# judged against that, and a product whose documents were drafted with an agent has none to name.
+corpus_seed () {
+  cat <<'WARD'
+# The prose this product wrote by hand, one path per line, `#` for a comment. The densest file named
+# here becomes the bar for everything else, where that is looser than the measured one; empty, the
+# measured bar holds.
+#
+# Nominating a file is a decision rather than housekeeping, and it runs one way: a file drafted
+# with an agent, named here, makes the check agree with whatever the agent already does.
 WARD
 }
 
@@ -268,8 +302,8 @@ WARD
 
 # WHICH CARRIED KEEPERS NOTHING IN THIS PRODUCT RUNS. A check in checks/ that no list imports is a
 # file, not a keeper, and it reads as installed either way. Asked of the product rather than of
-# this script's own branches: the seeded runner imports all four, a product's own runner has to be
-# edited to, and the question is the same in both cases.
+# this script's own branches: the seeded runner imports every one of them, a product's own runner
+# has to be edited to, and the question is the same in both cases.
 #
 # What it looks for is an import of the file, not the name. The first version of this took any
 # mention anywhere, and a comment in .githooks/commit-msg that names the-log-obeys-the-gates.mjs
@@ -350,8 +384,9 @@ keepers_report () {
     broken="$(unloadable_keepers)"
     if [ -n "$broken" ]; then
       warn act "these keepers are in checks/ and do not load:$broken" \
-        "Each imports checks/lib.mjs and checks/log.mjs, so one of those is missing or is this" \
-        "product's own file exporting something else. Run one to see which:" \
+        "Each imports checks/lib.mjs, and the ones that walk the log import checks/log.mjs too, so" \
+        "one of those is missing or is this product's own file exporting something else. Run one" \
+        "to see which:" \
         "" \
         "     cd $TARGET && node ${broken# }" \
         "" \
@@ -369,6 +404,7 @@ keepers_report () {
       "     import threads from './checks/one-thread-at-a-time-per-area.mjs'" \
       "     import suite from './checks/the-suite-is-never-weakened.mjs'" \
       "     import refactoring from './checks/a-refactor-leaves-the-suite-alone.mjs'" \
+      "     import density from './checks/prose-is-no-denser-than-the-corpus.mjs'" \
       "" \
       "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
       "This looks for an import of the file, anywhere here but the file itself, so it stops saying" \
@@ -663,7 +699,7 @@ if [ "$MODE" = update ]; then
   # an updated one, for no reason a reader could find.
   for carried in $CARRIED; do
     if [ -e "$TARGET/checks/$carried.mjs" ] && [ ! -e "$TARGET/checks/$carried.exceptions" ]; then
-      exceptions_seed > "$TARGET/checks/$carried.exceptions"
+      exceptions_seed "$carried" > "$TARGET/checks/$carried.exceptions"
       echo "  seeded  checks/$carried.exceptions - empty, carrying the convention for an entry"
       moved=$((moved + 1))
     fi
@@ -672,8 +708,8 @@ if [ "$MODE" = update ]; then
   # The boundary the log audits read forward from, on the same terms and for the same reason. With
   # it absent they are entitled to the whole log - every commit written before this base existed,
   # refused line by line - so the run that follows the instruction above is the red-on-day-one run.
-  for carried in $CARRIED; do
-    if [ -e "$TARGET/checks/$carried.mjs" ] && [ ! -e "$TARGET/checks/audit-from" ]; then
+  for audited in $AUDITING; do
+    if [ -e "$TARGET/checks/$audited.mjs" ] && [ ! -e "$TARGET/checks/audit-from" ]; then
       mkdir -p "$TARGET/checks"
       audit_from_seed > "$TARGET/checks/audit-from"
       echo "  seeded  checks/audit-from - $MAINLINE's tip, which is where the log audits start"
@@ -681,6 +717,16 @@ if [ "$MODE" = update ]; then
       break
     fi
   done
+
+  # The file through which a product may raise the prose check's bar, on the same terms: the check
+  # tolerates its absence and keeps the measured bar, so what this delivers is the place a product
+  # nominates its own writing - a decision somebody makes, and not one a missing file can carry.
+  PROSE_CHECK="prose-is-no-denser-than-the-corpus"
+  if [ -e "$TARGET/checks/$PROSE_CHECK.mjs" ] && [ ! -e "$TARGET/checks/$PROSE_CHECK.corpus" ]; then
+    corpus_seed > "$TARGET/checks/$PROSE_CHECK.corpus"
+    echo "  seeded  checks/$PROSE_CHECK.corpus - empty, which leaves the bar where it was measured"
+    moved=$((moved + 1))
+  fi
 
   # A hook written into the tree that git does not run is the failure this base already names: the
   # versioned copy is there and nothing reads it. So the links are made here too, on the same terms.
@@ -763,7 +809,7 @@ if [ "$MODE" = update ]; then
       "shows what this base has changed in the gates, and the product decides what applies."
   fi
 
-  echo "The gates and the keepers that read the log are brought forward. The seeded runner, the"
+  echo "The gates and the carried keepers are brought forward. The seeded runner, the"
   echo "seeded test and the workflow are this product's from the day it took them, and docs/ holds"
   echo "its own rules. What this base has changed in the starters it hands out:"
   echo "  git -C $WARD log --oneline -- bin/ward-init"
@@ -993,9 +1039,10 @@ import log from './the-log-obeys-the-gates.mjs'
 import threads from './one-thread-at-a-time-per-area.mjs'
 import suite from './the-suite-is-never-weakened.mjs'
 import refactoring from './a-refactor-leaves-the-suite-alone.mjs'
+import density from './prose-is-no-denser-than-the-corpus.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
 
-export default [refs, log, threads, suite, refactoring, breaches]
+export default [refs, log, threads, suite, refactoring, density, breaches]
 WARD
 
 carry "$CHECKS_WHY" checks/every-check-carries-a-breach.mjs
@@ -1020,18 +1067,22 @@ process.exit(failed ? 1 : 0)
 WARD
 
 # ---------------------------------------------------------------------------
-# THE KEEPERS THAT ARE ABOUT A REPOSITORY, rather than about this base. Ward runs twenty checks
+# THE KEEPERS THAT ARE ABOUT A REPOSITORY, rather than about this base. Ward runs twenty-one checks
 # and most of them read its own documents - a rule file, a router, a built page - which a product
-# does not have. These four read a log and a suite, and they are the ones that give the gates an
-# answer in a clone where nothing was installed.
+# does not have. These five read a log, a suite and the writing in the tree, and they are the ones
+# that give the gates an answer in a clone where nothing was installed.
 #
-# Two of them hold anywhere: the-suite-is-never-weakened and a-refactor-leaves-the-suite-alone
-# read what a commit did to the tests, and a tree is a tree. The other two read the log through
-# conventions that arrive with this base rather than with git - one places a merge by the area in
-# its subject, the other replays the product's own commit-msg once per subject - so a product that
-# writes merges its own way, or whose gate does more than judge a message, cannot run them as they
-# stand. Each file says which assumption it rests on, and a product that cannot meet one records
-# the reason in checks/declined instead of carrying a keeper nothing runs.
+# Three of them hold anywhere: the-suite-is-never-weakened and a-refactor-leaves-the-suite-alone
+# read what a commit did to the tests, and prose-is-no-denser-than-the-corpus counts constructions
+# in the markdown git tracks. A tree is a tree, and the last of those three reads English and
+# Polish, so a product writing in a third language runs it green over prose it cannot see.
+#
+# The other two read the log through conventions that arrive with this base rather than with git -
+# one places a merge by the area in its subject, the other replays the product's own commit-msg
+# once per subject - so a product that writes merges its own way, or whose gate does more than
+# judge a message, cannot run them as they stand. Each file says which assumption it rests on, and
+# a product that cannot meet one records the reason in checks/declined instead of carrying a
+# keeper nothing runs.
 #
 # They are copied rather than written out again: a second copy of a check is a second place for
 # the same answer to be wrong in, and this script already had one of those.
@@ -1044,8 +1095,10 @@ WARD
 carry "" checks/log.mjs
 for carried in $CARRIED; do
   carry "" "checks/$carried.mjs"
-  put "checks/$carried.exceptions" <<< "$(exceptions_seed)"
+  put "checks/$carried.exceptions" <<< "$(exceptions_seed "$carried")"
 done
+
+put checks/prose-is-no-denser-than-the-corpus.corpus <<< "$(corpus_seed)"
 
 put checks/audit-from <<< "$(audit_from_seed)"
 

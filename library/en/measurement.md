@@ -1,7 +1,7 @@
 # Measuring a product, and a practice
 
-The theme: **every number here degrades the moment it becomes a target, and the useful ones are the
-ones watched rather than rewarded.**
+The theme: **every number here degrades the moment it becomes a target, so the useful ones are the
+ones nobody is rewarded for.**
 
 ## The DORA metrics
 
@@ -15,20 +15,20 @@ the same shape as everything in `agents.md`.
 explicitly not to do that, and to adopt one metric at a time.
 *The rule:* four, now five: change lead time, deployment frequency, time to restore after a failed
 deployment, change failure rate, and deployment rework rate. The programme's finding is that
-throughput and stability rise together rather than trading off.
-*Kind:* study, survey-based, correlational and self-reported.
+throughput and stability rise together, with no trade-off between them.
+*Kind:* study, survey-based, correlational, self-reported.
 *Source opened:* https://dora.dev/guides/dora-metrics/
 
 ## SPACE
 
 Anything that counts one thing about a developer's week ends up counting the thing that is easy to
-count, and the work drifts towards it. The framework exists to say that out loud, not to replace
-one number with several.
+count, and the work drifts towards it. The framework exists to say that out loud. Replacing one
+number with several was never its purpose.
 *Use:* never judging a week by commits, lines or anything else countable on its own.
 *Misread:* treated as five boxes to fill in. It was published as a warning.
 *The rule:* developer productivity cannot be captured by one metric or one dimension. The framework
-names several - satisfaction, performance, activity, communication and efficiency - and its purpose
-is to stop single-number measurement rather than to provide a dashboard.
+names several - satisfaction, performance, activity, communication, efficiency - and its purpose
+is to stop single-number measurement. It is no dashboard.
 *Kind:* practice, a measurement vocabulary.
 *Source opened:*
 https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/
@@ -45,7 +45,7 @@ signals how little of this literature gets read at source.
 *The rule:* Goodhart: a statistical regularity tends to collapse once it is used for control.
 Campbell: the more an indicator is used for decisions, the more it is corrupted. The famous
 wording - "when a measure becomes a target, it ceases to be a good measure" - is Marilyn Strathern's
-paraphrase, not Goodhart's own sentence.
+paraphrase of him. Goodhart never wrote that sentence.
 *Kind:* observation.
 *Source opened:* https://en.wikipedia.org/wiki/Goodhart%27s_law - Goodhart 1975, Strathern 1997.
 
@@ -67,11 +67,11 @@ manoeuvre is deliberately arranging the organisation to produce the architecture
 
 Help arriving late has to be brought up to speed by the people who are already behind, and some of
 the work cannot be split at all. The deeper claim standing beside it is that most of the difficulty
-in software lives in the problem rather than in the tools, so no tool takes most of it away.
-*Use:* cut scope rather than add help late. And the essential-versus-accidental distinction is the
-right frame for what an agent actually removes: it removes accidental complexity - typing,
-boilerplate, lookup - and leaves the essential kind untouched, which is why `agents.md` reports
-output rising far more than shipping.
+in software lives in the problem itself, so no tool takes most of it away.
+*Use:* cut scope. Help arriving late is the move this rules out. And the essential-versus-accidental
+distinction is the right frame for what an agent actually removes: it removes accidental complexity
+- typing, boilerplate, lookup - and leaves the essential kind untouched. `agents.md` reports what
+that produces: output rising far more than shipping.
 *Misread:* taken as always true. Later work finds the delay appears only under some task
 constraints.
 *The rule:* adding people to a late project makes it later, through ramp-up, communication overhead
@@ -84,15 +84,15 @@ oversimplification.
 ## The two-pizza team
 
 Every person added to a group adds a connection to everybody already in it, so the talking grows
-much faster than the group does. Small is not a matter of taste; it is what keeps the talking from
-eating the work.
+much faster than the group does. Small is what keeps the talking from eating
+the work, and no part of that is a matter of taste.
 *Use:* for one person, only as a reminder that the first hire costs coordination before it adds
-output - which is what `skill/team.md` is for.
+output. `skill/team.md` carries that.
 *Misread:* treated as an empirical optimum for team size. It is a vivid rule of thumb.
 *The rule:* keep a team small enough to be fed by two pizzas. The underlying mechanism is that
 communication channels grow as the square of the group.
 *Kind:* heuristic.
-*Attribution only:* attributed to Jeff Bezos; the channel arithmetic is Brooks, 1975.
+*Attribution only:* attributed to Jeff Bezos. The channel arithmetic is Brooks, 1975.
 
 ## Bus factor
 
@@ -112,8 +112,8 @@ down what exists nowhere else - which is the argument for the decisions file in
 
 What limits how much a team can own is not the hours available but how much of the system can be
 held in mind at once. Ownership drawn past that line produces something nobody understands in full.
-*Use:* the solo version is that the limit is not time, it is how much of the system can be held at
-once. An agent raises output without raising that limit at all, which is the central fact of
+*Use:* the solo version is that the limit is how much of the system can be held at once, and not
+how much time there is. An agent raises output without raising that limit at all, which is the central fact of
 `agents.md`.
 *The rule:* organise around what a team can hold in mind, and treat cognitive load as the binding
 limit on how much a team can own.

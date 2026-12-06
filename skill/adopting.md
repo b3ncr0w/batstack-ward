@@ -11,28 +11,27 @@ refuses the next breach.
 ## The order, and why it is this order
 
 1. **`bin/ward-init <path>`.** It writes only what is missing, so it is safe on a live repository,
-   and it ends by naming what the installation could not hold, in two kinds. An **act** is
-   something somebody does in the product, after which the next run no longer names it; those are
-   numbered at the close and the run exits 1 while any is outstanding. A **fact** is what this
-   product is - the machine's `core.hooksPath`, a second protected line - and no run stops naming
-   it, so it never holds the status open. The acts are the work list; everything below is them, in
-   order of what bites first. Run it again when they are done: a status of 0 is the finish, and it
-   comes from the run rather than from whoever is reporting.
+   and it ends by naming what the installation could not hold, in two kinds. An **act** is something
+   somebody does in the product, after which the next run no longer names it; those are numbered at
+   the close and the run exits 1 while any is outstanding. A **fact** is what this product is - the
+   machine's `core.hooksPath`, a second protected line - and no run stops naming it, so it never
+   holds the status open. The acts are the work list; everything below is them, in order of what
+   bites first. Run it again when they are done: a status of 0 is the finish, and the run is what
+   says so.
 2. **Read what it says about the mainline.** It resolves the branch the gates guard and records it
    as `ward.mainline`. A gate pointed at a branch that does not exist refuses nothing and says
    nothing, which is the one failure that looks exactly like a repository with no rules in it.
 3. **Make the suite command the project's own.** The seeded gate runs node's own test runner over
    `tests/*.test.mjs` and refuses when that matches no file - deliberately, because a pattern that
-   matches nothing
-   exits 0 and reports a sound merge. In a project with another runner, the gate's two commands are
-   replaced and the file names kept: a test is still named as the claim it asserts. `ward-init`
-   does this by itself where the project declares a test script, recording the command as
-   `ward.suite` and declining to seed an example test at all. The check runner is the same shape one
-   layer earlier: a `check` script of the project's own is recorded as `ward.checks`, and then no
-   second runner is seeded - a red runner nothing calls, beside a green one that is wired up, is
-   read as a broken repository rather than as a spare part. The keepers themselves still arrive,
-   because the rules travel with or without them; what the run cannot do there is put them in the
-   project's own list, so it names that as an act and looks for the names on every later run.
+   matches nothing exits 0 and reports a sound merge. In a project with another runner, the gate's
+   two commands are replaced and the file names kept: a test is still named as the claim it asserts.
+   `ward-init` does this by itself where the project declares a test script, recording the command
+   as `ward.suite` and declining to seed an example test at all. The check runner is the same shape
+   one layer earlier: a `check` script of the project's own is recorded as `ward.checks`, and then
+   no second runner is seeded - a red runner nothing calls, beside a green one that is wired up,
+   reads as a broken repository. The keepers themselves still arrive, because the rules travel with
+   or without them; what the run cannot do there is put them in the project's own list, so it names
+   that as an act and looks for the names on every later run.
 
    All three of `ward.checks`, `ward.suite` and `ward.mainline` live in the clone's own config,
    which is not committed, so a fresh clone has neither. Running `ward-init` again there is the
@@ -42,33 +41,40 @@ refuses the next breach.
    What is already there it keeps, and that includes a gate from an older version of this base. So
    the run names the gates that are not this base's current ones and points at
    `~/.claude/skills/product/update`, which is the only thing that moves them.
-4. **The keepers that came with it read the log, and the first one written here does not.** Four
-   arrive installed - the subject convention and the merge rule read out of the log, one thread at
-   a time per area, the suite never weakened, a refactor that left the suite alone - and they are
-   about any repository, so none of them needed to know this product. `checks/audit-from` holds the
-   commit they arrived after, and everything before it is out of their reach on purpose: a history
+4. **The keepers that came with it read the log, the suite and the prose, and the first one written
+   here does not.** Five arrive installed - the subject convention and the merge rule read out of
+   the log, one thread at a time per area, the suite never weakened, a refactor that left the suite
+   alone, and prose no denser in machine constructions than the corpus - and each was written about
+   a repository in general, with this one nowhere in it. `checks/audit-from` holds the commit the
+   log keepers arrived after, and everything before it is out of their reach on purpose: a history
    written under no convention would otherwise be refused line by line on the first run.
 
-   In a product that already checks itself the run writes them and cannot add them to that
-   product's own list, so it names the four imports as an act and the status answers for it until
-   they are there. It also reads them: a check that throws on import is a file, not a keeper, and
-   the run says which ones did. It writes `checks/audit-from` as well - the mainline's tip at that
-   moment, which is where the audits start reading. Absent, they are entitled to the whole history
-   and the first run is the red one this file opens by warning about.
+   In a product that already checks itself the run writes them and cannot add them to that product's
+   own list, so it names the imports as an act and the status answers for it until they are there.
+   It also reads them: a check that throws on import is a file and keeps nothing, and the run says
+   which ones did. Two files arrive beside them. `checks/audit-from` is the mainline's tip at that
+   moment, which is where the log audits start reading; absent, they are entitled to the whole
+   history and the first run is the red one this file opens by warning about. The `.corpus` file is
+   where a product nominates prose of its own to move the density bar to, and it arrives with
+   nothing in it, which leaves the bar where it was measured.
 
-   **Two of the four may not be adoptable here, and that is an answer rather than a failure.**
+   **Two of the five may not be adoptable here, which is an answer in itself.**
    `the-suite-is-never-weakened` and `a-refactor-leaves-the-suite-alone` read what a commit did to
-   the tests, so they hold in any repository. The other two read the log through conventions that
-   arrive with this base: `one-thread-at-a-time-per-area` places a merge by the area in its
-   subject, and `the-log-obeys-the-gates` replays `.githooks/commit-msg` once per subject, which
-   assumes that gate judges the message and does nothing else. A product that writes merges its own
-   way, or whose gate also runs a suite, cannot run those two as they stand.
+   the tests, and `prose-is-no-denser-than-the-corpus` counts constructions in the markdown git
+   tracks, so those three hold in any repository - the last of them reads English and Polish, so a
+   product writing in a third language runs it green over prose it cannot see, which is a gap and
+   not a decline. The other two read the log through conventions that arrive with this base:
+   `one-thread-at-a-time-per-area` places a merge by the area in its subject, and
+   `the-log-obeys-the-gates` replays `.githooks/commit-msg` once per subject, which assumes that
+   gate judges the message and does nothing else. A product that writes merges its own way, or whose
+   gate also runs a suite, cannot run those two as they stand.
 
    The reason goes in `checks/declined`, one line per keeper as `<name> - <why not here>`, and the
-   run then names it as a reading rather than as an act. The reason is the whole of it: a name with
-   no reason after it is not a decline and is still asked for, because a rule kept by nothing is
-   written down here rather than quietly dropped. Without that file the act stayed open on every
-   run and the status read 1 forever - and a verdict that never changes is read as noise.
+   run then names it as a reading, which no longer holds the status open. The reason is the whole of
+   it: a name with no reason after it is not a decline and is still asked for, because a rule kept
+   by nothing is written down here. Quietly dropping it is what this refuses. Without that file the
+   act stayed open on every run and the status read 1 forever - and a verdict that never changes is
+   read as noise.
 
    The first check written *here* is the one that would have caught the last defect that reached
    the line. A repository with a history has the answer in it already, which a new product does
@@ -78,7 +84,7 @@ refuses the next breach.
    record, and the searchable half of the log is the half that comes after today.
 6. **`docs/decisions.md`, only for what still stands.** Entries are written for decisions that bind
    work going forward and are still believed. A decision reconstructed from memory is dated wrong
-   and reasoned backwards, so where the reason is gone the entry says so rather than inventing one.
+   and reasoned backwards, so where the reason is gone the entry says so and invents nothing.
 
    The glossary part is where an existing product gains the most, and it is the opposite case from a
    new one: the vocabulary is already in use, already in the code, and already means two things
@@ -87,18 +93,12 @@ refuses the next breach.
 
 ## What not to do on the first day
 
-- **Do not add twenty checks of this product's own.** The four that arrive are about a log and a
-  suite, so the ones this product can run are green on the day they land, and the ones it cannot
-  are declined with a reason rather than left red. One written against this tree is an assertion
-  about something nobody wrote with it in mind, and twenty at once produce a red gate that gets
-  lifted rather than fixed. `R23` then applies to
-  every merge, which is the state this practice exists to avoid.
-- **Do not rewrite history** to satisfy a convention that did not exist when it was written.
-- **Do not let the gate be green on nothing.** A check with no input and a suite with no matching
-  file both pass. Both are read as an answer, and both are worse than no gate at all, because the
-  absence of a gate is at least visible.
-- **Do not install the gates in a repository that is not ours.** `ward-init` refuses a client
-  origin, and that refusal is the whole of what a mechanism can hold there.
+- **Do not add twenty checks of this product's own.** The five that arrive are about a log, a suite
+  and the writing in the tree, so the ones this product can run are green on the day they land, and
+  the ones it cannot are declined with a reason. None is left red. One written against this tree is
+  an assertion about something nobody wrote with it in mind, and twenty at once produce a red gate,
+  and a red gate gets lifted. `R23` then applies to every merge, which is the state this practice
+  exists to avoid.
 
 ## The case that is not a retrofit
 

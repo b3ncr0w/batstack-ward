@@ -17,18 +17,18 @@ thread makes everything in flight slower - the arithmetic does not care how disc
 And when the direction turns, **everything open is the waste**, so the amount open is simply the
 price of a change of direction.
 
-There is a measured version of the same shape, pointing the same way without proving the
-mechanism: across repositories that adopted an AI coding tool, a doubling of code complexity was
-associated with a large fall in how much was added later, and the velocity gain faded after about
-two months [E1]. That study measured complexity, not open threads, so it does not establish that
-unfinished work slows the next piece - it establishes that complication does, and unfinished work
-is where complication sits.
+There is a measured version of the same shape, pointing the same way without proving the mechanism:
+across repositories that adopted an AI coding tool, a doubling of code complexity was associated
+with a large fall in how much was added later, and the velocity gain faded after about two months
+[E1]. That study measured complexity and said nothing about open threads, so it does not establish
+that unfinished work slows the next piece - it establishes that complication does, and unfinished
+work is where complication sits.
 
 **The rule: one thread open at a time per area.** Not per project - per area, so two unrelated
 surfaces can move at once, and two changes to the same surface cannot.
 
-**And a new ask that arrives before the last one finished is classified out loud, not absorbed.**
-Three answers, no fourth:
+**And a new ask that arrives before the last one finished is classified out loud; absorbing it
+silently is the failure.** Three answers, no fourth:
 
 - it **replaces** the work in hand - which is then abandoned, and the branch goes
 - it **queues** behind it - the work in hand finishes first
@@ -60,17 +60,17 @@ settled decisions replaced an earlier one, and 7 of those replacements were late
 
 **And a shape change goes expand, then contract** - add the new shape, move everything to it,
 remove the old one, as separate steps that each ship. That is the standard way a one-way door is
-turned into two two-way ones, and it is why a migration is sequenced rather than decided bravely.
+turned into two two-way ones, and it is why a migration gets sequenced; nerve is no part of it.
 
 ## 3. Match the batch to how stable the direction is
 
 While the direction still moves, nothing is built bigger than one branch can throw away. The agent
-**says so** when an ask would build past that - the flag is the mechanism, and it is the agent's
-job, not the owner's.
+**says so** when an ask would build past that - the flag is the mechanism, and raising it is the
+agent's job.
 
 The carve-out, and the one place where no rule substitutes for judgement: **work that cannot be
 made small.** A schema, a data shape, infrastructure, anything with a migration in it. There the
-turn is genuinely expensive, so the decision is made up front as a one-way door, and the work
+turn is expensive, so the decision is made up front as a one-way door, and the work
 starts after.
 
 ## What holds all this

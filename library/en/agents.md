@@ -4,14 +4,15 @@ Read the grades. The field is dominated by vendor material and preprints, and th
 is claimed and what has been measured is wide enough to make decisions from the wrong side of it.
 
 Every item here is also an entry in `skill/evidence.md`, which carries the locators. This file is
-the shape of the whole picture; that one is the citation list.
+the shape of the whole picture. That one is the citation list.
 
 ## The one structural fact
 
-**Generation got cheap and verification did not.** Everything measured is consistent with it:
-output rising far more than shipping, complexity and static-analysis warnings rising, review being
-skipped rather than slowed. Nothing measures verification cost directly, so this is an inference -
-but it is the inference every measurement supports, and no measurement contradicts.
+**Generation got cheap and verification did not.** Everything measured is consistent with it: output
+rising far more than shipping; complexity and static-analysis warnings both rising; review skipped
+altogether where it was expected only to slow. Nothing measures verification cost directly, so this
+is an inference - but it is the inference every measurement supports, and no measurement
+contradicts.
 
 What follows for one person: **review capacity is the constraint, and it is the one input that
 cannot be increased.** An agent raises throughput. It does not raise how much can be read, judged
@@ -31,7 +32,7 @@ and held in mind. Every design decision in `skill/` follows from that single asy
   doubling of complexity was associated with a large fall in how much was added later.
 - **Output rises far more than what ships.** Over half a million developers: commits up sharply,
   releases up far less.
-- **Self-grading is lenient.** A separate evaluator is better and still lenient; it needs
+- **Self-grading is lenient.** A separate evaluator is better and still lenient. It needs
   calibrating against cases already judged by a person. `guidance`, one vendor, worked examples.
 - **An agent with no check to run stops when the work looks finished.** Same source, same grade -
   and it is the reason a definition of done stops being process and becomes the mechanism.
@@ -47,7 +48,7 @@ and held in mind. Every design decision in `skill/` follows from that single asy
   declined to review the point in 2026. Nothing has been decided about how much human direction is
   enough, and nothing was found on Polish or European law.
 
-## Genuinely contested
+## Contested
 
 - **Whether any of it is faster.** A randomised trial in 2025 found experienced developers about
   19% *slower* while believing they were 20% faster. The same group's 2026 redesign points toward a
@@ -60,20 +61,20 @@ and held in mind. Every design decision in `skill/` follows from that single asy
   downstream maintainability found no difference - and it predates agents. Vendor telemetry reports
   sharp declines with no control group.
 - **Whether multiple agents pay.** A vendor reports roughly fifteen times the tokens of a chat and
-  says coding fits poorly, having few genuinely parallel parts. An independent study found
+  says coding fits poorly, having few parallel parts. An independent study found
   decomposable tasks gaining a lot and sequential ones losing a lot - on no coding benchmark.
 
 ## Not known at all
 
 Recorded because these are where opinion is strongest and evidence is absent.
 
-- whether checks, hooks or a required suite improve agent output in a real repository. **This base's
-  entire argument for gates rests on first principles plus one association**, and that is stated
-  rather than hidden
+- what checks, hooks or a required suite do to agent output in a real repository. **This base's
+  entire argument for gates rests on first principles plus one association**, and this base says so
+  out loud
 - whether an agent review lowers escaped defects, net of its own noise
 - defect rates of agent-written against human-written production code, with a control
 - how review capacity scales for one reviewer, and what a safe limit on open work is
-- whether a solo developer is helped more or less than a team. No study isolates one
+- how much a solo developer is helped, measured against a team. No study isolates one
 - what it costs to hand an agent-built codebase to a first hire. No study, and no first-hand account
 
 ## What a practitioner should take from this
@@ -81,8 +82,8 @@ Recorded because these are where opinion is strongest and evidence is absent.
 **1. The code outranks every document, and say so in writing.** The cheapest intervention in the
 whole field, and the only one with a demonstrated mechanism behind it.
 
-**2. Build the thing that refuses, not the thing that reminds.** A reminder competes for attention
-in every session. A check runs unattended. The evidence that reminders work is contested; the
+**2. Build the thing that refuses.** A reminder competes for attention
+in every session. A check runs unattended. The evidence that reminders work is contested. The
 evidence that unreviewed work merges is not.
 
 **3. Treat correctness and security as separate results.** An agent reporting a working feature has
