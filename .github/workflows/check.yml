@@ -16,9 +16,9 @@ jobs:
       # audits what commit-msg and pre-commit refuse - gates that live in a clone and are absent
       # from one where nothing installed them - and on a shallow checkout it refuses rather than
       # passing, since a few commits are not the log.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       - run: node checks/run.mjs
 
@@ -28,19 +28,20 @@ jobs:
       # THE WHOLE HISTORY, because part of what this suite asserts is read out of it. bin/ward-init
       # decides whether a gate in a product is this base's copy or the product's own work by
       # looking for its bytes among every version this repository has ever had at that path, and
-      # the cases that assert those verdicts clone this checkout. checkout@v4 fetches one commit by
-      # default, which makes the clone shallow too - and this run went red on exactly that.
-      - uses: actions/checkout@v4
+      # the cases that assert those verdicts clone this checkout. checkout fetches one commit by
+      # default, whatever its version, which makes the clone shallow too - and this run went red on
+      # exactly that.
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       - run: node --test "tests/*.test.mjs"
 
   builds:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: '24' }
       # The pages are committed, so the build has to produce exactly what is in the tree. The
       # checks compare them too; this job is here so a page that stops building at all is its own
