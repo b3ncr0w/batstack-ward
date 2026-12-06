@@ -837,12 +837,24 @@ fi
 CHECKS=""
 if [ -f "$TARGET/package.json" ] && grep -qE '"check"[[:space:]]*:' "$TARGET/package.json"; then
   if [ -f "$TARGET/pnpm-lock.yaml" ]; then CHECKS="pnpm run -s check"
-  elif [ -f "$TARGET/yarn.lock" ]; then CHECKS="yarn -s check"
+  # Through `run`, because yarn 1 answers `yarn check` with its own integrity command and never
+  # reaches the script of that name: the gate then printed "success Folder in sync" and passed a
+  # merge having read nothing. Every script name a package manager also owns breaks the same way,
+  # and `run` is what empties that class rather than a list of the names.
+  elif [ -f "$TARGET/yarn.lock" ]; then CHECKS="yarn run -s check"
   else CHECKS="npm run -s check"; fi
 fi
 
-CHECKS_CMD="${CHECKS:-node checks/run.mjs}"
-SUITE_CMD="${SUITE:-node --test \"tests/*.test.mjs\"}"
+# WHAT THE GATE IS TAKEN TO RUN, asked of the repository before this run's own derivation. A
+# product whose command this script read wrongly is corrected by hand with `git config`, and a
+# later run that preferred its own answer would then contradict the value it wrote itself - and
+# name an outstanding act over a repository that is right. Measured in one product: a check script
+# renamed to get out of yarn's way left ward.checks correct, and the next run derived
+# `node checks/run.mjs`, reported no workflow mentioning it, and exited 1 over nothing.
+RECORDED_CHECKS="$(git -C "$TARGET" config --get ward.checks 2>/dev/null || true)"
+RECORDED_SUITE_CMD="$(git -C "$TARGET" config --get ward.suite 2>/dev/null || true)"
+CHECKS_CMD="${RECORDED_CHECKS:-${CHECKS:-node checks/run.mjs}}"
+SUITE_CMD="${RECORDED_SUITE_CMD:-${SUITE:-node --test \"tests/*.test.mjs\"}}"
 
 made=0
 kept=0
@@ -1373,11 +1385,15 @@ else
   git -C "$TARGET" config --unset ward.base 2>/dev/null || true
   echo "  unset   ward.base - the gates here are not all this base's current ones"
 fi
-if [ -n "$SUITE" ]; then
+if [ -n "$RECORDED_SUITE_CMD" ] && [ "$RECORDED_SUITE_CMD" != "$SUITE" ]; then
+  echo "  kept    ward.suite $RECORDED_SUITE_CMD - recorded here already, and this run would have said ${SUITE:-the default pattern}"
+elif [ -n "$SUITE" ]; then
   git -C "$TARGET" config ward.suite "$SUITE"
   echo "  set     ward.suite $SUITE - the suite the acceptance gate runs"
 fi
-if [ -n "$CHECKS" ]; then
+if [ -n "$RECORDED_CHECKS" ] && [ "$RECORDED_CHECKS" != "$CHECKS" ]; then
+  echo "  kept    ward.checks $RECORDED_CHECKS - recorded here already, and this run would have said ${CHECKS:-node checks/run.mjs}"
+elif [ -n "$CHECKS" ]; then
   git -C "$TARGET" config ward.checks "$CHECKS"
   echo "  set     ward.checks $CHECKS - the checks the acceptance gate runs"
 fi
@@ -1469,9 +1485,8 @@ fi
 # Asked of the repository rather than of this run. TEST_WROTE says only whether the seeded test was
 # written today, so a second run over a product that already had it reported an empty suite while
 # the file sat there - and the gate, which reads the tree, disagreed.
-RECORDED_SUITE="$(git -C "$TARGET" config --get ward.suite 2>/dev/null || true)"
 DEFAULT_MATCHES="$(ls -1 "$TARGET"/tests/*.test.mjs 2>/dev/null | head -1 || true)"
-if [ -z "$SUITE" ] && [ -z "$RECORDED_SUITE" ] && [ -z "$DEFAULT_MATCHES" ]; then
+if [ -z "$SUITE" ] && [ -z "$RECORDED_SUITE_CMD" ] && [ -z "$DEFAULT_MATCHES" ]; then
   warn act "no suite command is recorded and no file matches the gate's default pattern." \
     "The gate refuses every merge into $MAINLINE until this is recorded - correctly, since it" \
     "cannot tell an empty suite from a passing one. Record this project's own command:" \
