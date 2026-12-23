@@ -15,7 +15,7 @@
 slogan - intuicyjn* (interfejs*|obsług*|aplikacj*|narzędzi*|nawigacj*)
 slogan - trzyma* rękę na pulsie
 slogan - do (swoich|twoich|własnych|indywidualnych) potrzeb
-slogan - szyt* na miarę
+slogan - (szyt*|uszyt*) na miarę
 slogan - na wyciągnięcie ręki
 slogan - w zasięgu ręki
 slogan - (wejdź|przejdź|wznieś*) ... na (wyższy|nowy|kolejny) poziom
@@ -34,6 +34,9 @@ slogan - nie tylko ..., ale (także|również|też)
 slogan - z myślą o (tobie|twoich)
 slogan - przejmij kontrolę
 slogan - zadbaj o (swój|swoje|swoją) komfort
+slogan - obserwuj, jak ... rośnie
+slogan - (ulubion*|ulubieni) (narzędzi*|aplikacj*)
+slogan - (jedna aplikacja|jedno narzędzie|jedno miejsce), ... (sposob*|możliwości|cel*)
 
 calque - na (twoich|swoich|własnych) zasadach
 calque - pełn* wsparci* (dla|klawiatur*|ekran*|urządze*|przeglądar*)
@@ -43,6 +46,8 @@ calque - dostarcza* wartoś*
 calque - bezszwow*
 calque - adresuj* (problem*|potrzeb*|wyzwa*)
 calque - dedykowan* (dla|do)
+calque - zrealizuj (trening*|swój trening|plan*)
+calque - da (ci|wam) znać, aby
 
 tautology - utrzyma* balans ... równowag*
 tautology - (szybko i sprawnie|łatwo i prosto|prosto i łatwo)
