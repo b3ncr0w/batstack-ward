@@ -21,6 +21,7 @@ listed as such, where believing it would be the failure.
 | `docs/decisions.md` | what is settled about Ward as a product, in the format `skill/deciding.md` prescribes |
 | `inbox/` | what agents and readers found wrong with the base, one file per report |
 | `bin/ward-report` | one command that writes a report into `inbox/` from anywhere |
+| `bin/ward-phrases` | names the Polish stock phrases in a file, a page or a repository, and refuses nothing; `bin/stock-phrases.txt` is the list |
 | `bin/ward-init` | one command that puts the gates, the keepers that are about any repository, the tests that prove they can fail, `docs/principles.md` and an empty `docs/decisions.md` into another repository |
 | `site/` | three generated pages - `index.html` from `skill/`, `library.html` and `biblioteka.html` from `library/` - built by `site/build.mjs` from the manifest in `site/pages.mjs` |
 | `install.sh` | links the skill and the gates into this machine |
@@ -146,10 +147,12 @@ each product gets the gates from `bin/ward-init <path>`, and brings them forward
 
 `install.sh` links the skill, links the gates into this clone and sets `merge.ff false` so the
 acceptance gate is reachable at all. It ends by naming what is left to do and exits non-zero while
-anything is: the pointer line, a clone with no history, a hook path holding a file it did not write.
-`--copy` writes the skill's documents where it would otherwise link them, and writes `report` and
-`update` as pointers at this checkout, because both find the repository from their own path and a
-copy of either has nothing beside it. It covers this clone only: `bin/ward-init` is the same job for
+anything is: the pointer line, the edit hook in the agent's settings, a clone with no history, a
+hook path holding a file it did not write.
+`--copy` writes the skill's documents where it would otherwise link them, and writes `report`,
+`update` and `phrases` as pointers at this checkout, because each finds the repository from its own
+path and a copy has nothing beside it. It covers this clone
+only: `bin/ward-init` is the same job for
 a product repository, and it copies, so that repository does not stop working when this one moves.
 Neither touches a file it did not write. CI runs the three node commands as three separate jobs,
 because a broken rule, a failing suite and a page that no longer builds are three different answers.

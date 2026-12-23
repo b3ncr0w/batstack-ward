@@ -1,0 +1,49 @@
+# The Polish stock phrases bin/ward-phrases names. One per line: the kind, ` - `, the phrase.
+#
+#   slogan     praise any product could print, so it says nothing about this one
+#   calque     English carried over word by word
+#   tautology  the second half says what the first already said
+#
+# In a phrase: `*` is any ending, `(a|b)` is either word, `...` is a gap inside one sentence.
+# Case is ignored.
+#
+# NOTHING HERE IS MEASURED. A line is here because a reader named it or because it is the same
+# formula, and no corpus of Polish prose stands behind the list. So a hit is reported and never
+# refused. The English words of this sort were measured and do not separate a draft from prose
+# written by hand (E21 in skill/evidence.md), which is why there are none.
+
+slogan - intuicyjn* (interfejs*|obsług*|aplikacj*|narzędzi*|nawigacj*)
+slogan - trzyma* rękę na pulsie
+slogan - do (swoich|twoich|własnych|indywidualnych) potrzeb
+slogan - szyt* na miarę
+slogan - na wyciągnięcie ręki
+slogan - w zasięgu ręki
+slogan - (wejdź|przejdź|wznieś*) ... na (wyższy|nowy|kolejny) poziom
+slogan - odkryj (moc|potęgę|świat|nowy wymiar)
+slogan - uwolnij (swój|pełny|pełen) potencjał
+slogan - wykorzystaj pełny potencjał
+slogan - pełn* potencjał*
+slogan - bez (zbędnych|niepotrzebnych) (komplikacji|formalności)
+slogan - (kompleksow*|innowacyjn*|nowoczesn*) rozwiąza*
+slogan - w dzisiejszych czasach
+slogan - w dzisiejszym (dynamicznym|szybkim|cyfrowym) świecie
+slogan - niezależnie od tego, czy
+slogan - wszystko, czego potrzebujesz
+slogan - to coś więcej niż
+slogan - nie tylko ..., ale (także|również|też)
+slogan - z myślą o (tobie|twoich)
+slogan - przejmij kontrolę
+slogan - zadbaj o (swój|swoje|swoją) komfort
+
+calque - na (twoich|swoich|własnych) zasadach
+calque - pełn* wsparci* (dla|klawiatur*|ekran*|urządze*|przeglądar*)
+calque - robi* różnicę
+calque - na koniec dnia
+calque - dostarcza* wartoś*
+calque - bezszwow*
+calque - adresuj* (problem*|potrzeb*|wyzwa*)
+calque - dedykowan* (dla|do)
+
+tautology - utrzyma* balans ... równowag*
+tautology - (szybko i sprawnie|łatwo i prosto|prosto i łatwo)
+tautology - krótki* skrót*

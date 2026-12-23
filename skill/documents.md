@@ -60,6 +60,27 @@ Three limits, because a green run is worth what it measured and no more:
   decision and never housekeeping: a file drafted with an agent, named there, makes the check agree
   with whatever the agent already does. This repository nominates nothing, for exactly that reason.
 
+## The phrases, named while the sentence is in hand
+
+The count above reads markdown at the merge. Copy on a page is read by neither half of that, and in
+Polish the count refuses plain enumerations while the lines a reader calls machine-written pass. So
+a second instrument reads the file itself - markdown, HTML, Svelte and the strings in source - for
+stock phrases, calques and tautologies:
+
+```
+~/.claude/skills/product/phrases <path>
+```
+
+It prints the file, the line and the words, and it **refuses nothing**. The list was written from
+judgement, with no corpus behind it, and a gate resting on that would block a release over a
+sentence somebody meant. On a machine where the edit hook is on, the same reading arrives after each
+edit, for the text that edit touched. What a hit asks for is one of two acts: the sentence is
+rewritten to say what this product does, or it stays and the reply says why.
+
+An empty answer means none of the listed phrases is there. It says nothing about the sentence beside
+them, so finished copy still gets a reader. A phrase the owner names goes into
+`bin/stock-phrases.txt` in the same change that rewrites it.
+
 ## A comment
 
 A comment is warranted only for what the code alone cannot show: a genuine edge case, a trap, a
