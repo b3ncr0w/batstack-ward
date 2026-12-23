@@ -34,15 +34,38 @@ const ASSERTION = /assert[.(]|expect\(/g
 // `skip` whose value is a literal, so nothing about the run can turn the case back on.
 const SWITCHED_OFF = /(\b(test|it|describe)\.skip\b)|(\.only\s*\()|(\bskip\s*:\s*(true|'[^']*'|"[^"]*"|`[^`]*`)\s*[,}])|(\btodo\s*:\s*(true|'[^']*'|"[^"]*"))/
 
-// Both names of a renamed file. With renames detected git gives the new name alone, and what the old
-// one held before the commit would be missing from the count.
-const changedTests = (parent, sha) =>
-  git('diff', '--no-renames', '--name-only', parent, sha).split('\n').filter(isTest)
+// The test files a commit changed, with what each held before it and after. Everything is read by
+// the id git gives the contents, never by looking a path up again: a path can be a directory in the
+// other commit, it can hold characters git reads as a pattern, and a diff narrowed to a few paths
+// can pair a rename differently from the whole one. A side with no file holds ''.
+//
+// A rename is one entry with both names. The limit is git's own default, given here because
+// `diff.renameLimit` can lower it, and a rename git did not look for reads as a deletion.
+const blob = id => quietly('cat-file', 'blob', id)
+function changedTests (parent, sha) {
+  const fields = git('diff-tree', '-r', '-z', '-M', '-l1000', parent, sha).split('\0')
+  const found = []
+  for (let i = 0; i < fields.length - 1;) {
+    const [, , was, is, status] = fields[i++].split(' ')
+    const from = fields[i++]
+    const to = /^[RC]/.test(status) ? fields[i++] : from
+    if (isTest(from) || isTest(to)) found.push({ status: status[0], from, to, was, is, before: blob(was), after: blob(is) })
+  }
+  return found
+}
 
-// A path that is not a file in this commit holds nothing there, and `quietly` answers for it with
-// ''. `git show` would answer for a directory with a listing, and count the names in it.
-const assertions = (sha, paths) =>
-  paths.reduce((n, path) => n + (quietly('cat-file', 'blob', `${sha}:${path}`).match(ASSERTION) ?? []).length, 0)
+const assertions = texts => texts.reduce((n, text) => n + (text.match(ASSERTION) ?? []).length, 0)
+
+// The lines the commit wrote. Each option is one that the settings of whoever runs this would
+// otherwise decide, and one log has to read the same on every machine.
+function added ({ was, is, before, after }) {
+  if (was === is || !after) return []
+  if (!before) return after.split('\n')
+  const lines = git('diff', '--unified=0', '--text', '--no-color', '--no-ext-diff', '--no-textconv',
+    '--diff-algorithm=myers', was, is).split('\n')
+  // Past the header, so that an added line that itself starts with `++` is not taken for part of it.
+  return lines.slice(lines.findIndex(l => l.startsWith('@@'))).filter(l => l.startsWith('+')).map(l => l.slice(1))
+}
 
 export default {
   name: NAME,
@@ -75,21 +98,20 @@ export default {
     for (const { sha, parents } of mainlineCommits(repo.ref)) {
       if (parents.length === 0 || allowed.has(sha)) continue
       const parent = parents[0]
-      const touched = git('diff', '--name-status', parent, sha).split('\n')
-        .map(l => l.split('\t')).filter(([, p]) => p && isTest(p))
+      const touched = changedTests(parent, sha)
       if (touched.length === 0) continue
 
       const said = `${sha.slice(0, 7)} "${quietly('log', '-1', '--format=%s', sha).trim()}"`
 
-      for (const [status, path] of touched) {
+      for (const { status, from } of touched) {
         if (status === 'D') {
-          problems.push({ file: 'the log', line: 0, problem: `${said} deleted ${path}, and nothing remembers what it asserted` })
+          problems.push({ file: 'the log', line: 0, problem: `${said} deleted ${from}, and nothing remembers what it asserted` })
         }
       }
 
-      const counted = changedTests(parent, sha)
-      const before = assertions(parent, counted)
-      const after = assertions(sha, counted)
+      // A file that became two is a rename and a copy, and what it held before is counted once.
+      const before = assertions(touched.filter(t => t.status !== 'C' && isTest(t.from)).map(t => t.before))
+      const after = assertions(touched.filter(t => isTest(t.to)).map(t => t.after))
       if (after < before) {
         problems.push({
           file: 'the log', line: 0,
@@ -97,12 +119,11 @@ export default {
         })
       }
 
-      for (const [, path] of touched) {
-        for (const line of git('diff', '--unified=0', parent, sha, '--', path).split('\n')) {
-          if (!line.startsWith('+') || line.startsWith('+++')) continue
-          const text = line.slice(1).trim()
-          if (SWITCHED_OFF.test(line) && !exempt.line(path, text)) {
-            problems.push({ file: 'the log', line: 0, problem: `${said} switched a case off in ${path}: ${text}` })
+      for (const change of touched.filter(t => isTest(t.to))) {
+        for (const line of added(change)) {
+          const text = line.trim()
+          if (SWITCHED_OFF.test(line) && !exempt.line(change.to, text)) {
+            problems.push({ file: 'the log', line: 0, problem: `${said} switched a case off in ${change.to}: ${text}` })
           }
         }
       }

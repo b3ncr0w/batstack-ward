@@ -33,8 +33,6 @@ const commit = (dir, subject) => { git(dir, 'add', '-A'); return git(dir, 'commi
 function repo () {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ward-suite-')))
   git(dir, 'init', '-q', '-b', 'main', '.')
-  // What the check reads as a deletion turns on this, and a machine can have it set either way.
-  git(dir, 'config', 'diff.renames', 'true')
   write(dir, 'tests/a.test.mjs', "assert.equal(one(), 1)\nassert.equal(two(), 2)\nassert.match(s, /x/)\n")
   commit(dir, 'test/a: three claims')
   return dir
@@ -194,6 +192,133 @@ test('one case marked as the only one to run is found, because the rest report a
   commit(dir, 'fix/a: the failing case is isolated')
   const r = audit(dir)
   assert.equal(r.refused, true, `every other case was switched off and the run read as green:\n${r.out}`)
+  assert.match(r.out, /switched a case off/)
+})
+
+// Six cases, so that one changed line still leaves git reading the pair as a rename.
+const six = first => `${first}\n` + [2, 3, 4, 5, 6].map(n => `test('claim ${n}', () => { assert.equal(f(${n}), ${n}) })\n`).join('')
+const ON = "test('claim 1', () => { assert.equal(f(1), 1) })"
+// The audit reads this file like any other test, so the marker is put together here and not written.
+const off = line => line.replace('test(', ['test', 'skip('].join('.'))
+const OFF = off(ON)
+
+const renames = dir => assert.match(git(dir, 'diff', '-M', '--name-status', 'HEAD~1', 'HEAD'), /^R/m, 'git no longer reads this fixture as a rename')
+
+test('a case switched off while its file is renamed is found, under the new name', () => {
+  const dir = repo()
+  write(dir, 'tests/b.test.mjs', six(ON))
+  commit(dir, 'test/b: six more claims')
+  git(dir, 'mv', 'tests/b.test.mjs', 'tests/c.test.mjs')
+  write(dir, 'tests/c.test.mjs', six(OFF))
+  commit(dir, 'chore/b: the file is named after its claim')
+  renames(dir)
+  const r = audit(dir)
+  assert.equal(r.refused, true, `a rename hid the case it switched off:\n${r.out}`)
+  assert.match(r.out, /switched a case off in tests\/c\.test\.mjs/)
+})
+
+test('a case switched off while its file is renamed into the suite is found', () => {
+  const dir = repo()
+  write(dir, 'src/b.mjs', six(ON))
+  commit(dir, 'feat/b: six claims outside the suite')
+  git(dir, 'mv', 'src/b.mjs', 'tests/b.test.mjs')
+  write(dir, 'tests/b.test.mjs', six(OFF))
+  commit(dir, 'chore/b: the claims join the suite')
+  renames(dir)
+  const r = audit(dir)
+  assert.equal(r.refused, true, `a case arrived in the suite already off:\n${r.out}`)
+  assert.match(r.out, /switched a case off in tests\/b\.test\.mjs/)
+})
+
+// The commit that switched it off is the one to refuse. A rename that carries it along is not.
+test('a rename does not answer for a case that was off before it', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ward-suite-')))
+  git(dir, 'init', '-q', '-b', 'main', '.')
+  write(dir, 'tests/a.test.mjs', six(OFF))
+  commit(dir, 'test/a: six claims, one of them off')
+  git(dir, 'mv', 'tests/a.test.mjs', 'tests/b.test.mjs')
+  commit(dir, 'chore/a: the file is named after its claim')
+  const r = audit(dir)
+  assert.equal(r.refused, false, `a rename was refused for a line it did not write:\n${r.out}`)
+})
+
+// Whether git pairs a rename at all is a setting, and one log has to read the same on every machine.
+test('the verdict on a rename does not depend on the git settings of the machine', () => {
+  for (const [key, value] of [['diff.renames', 'false'], ['diff.renameLimit', '1']]) {
+    const dir = repo()
+    write(dir, 'tests/b.test.mjs', six(ON))
+    write(dir, 'tests/c.test.mjs', six(ON).replaceAll('claim', 'other'))
+    commit(dir, 'test/b: twelve more claims')
+    git(dir, 'config', key, value)
+    for (const f of ['b', 'c']) {
+      const body = readFileSync(join(dir, `tests/${f}.test.mjs`), 'utf8')
+      rmSync(join(dir, `tests/${f}.test.mjs`))
+      write(dir, `tests/${f}-named.test.mjs`, `${body}// ${f}\n`)
+    }
+    commit(dir, 'chore/b: the files are named after their claims')
+    const r = audit(dir)
+    assert.equal(r.refused, false, `with ${key} ${value}, a rename was called a loss:\n${r.out}`)
+  }
+})
+
+// Each of these is a name git quotes, or reads as a pattern, wherever a path is given back to it.
+test('a rename away from an awkward name shows only the lines it changed', () => {
+  for (const name of ['tests/a"b.test.mjs', 'tests/a\\b.test.mjs', 'tests/[ab].test.mjs']) {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ward-suite-')))
+    git(dir, 'init', '-q', '-b', 'main', '.')
+    write(dir, name, six(OFF))
+    commit(dir, 'test/a: six claims, one of them off')
+    git(dir, 'mv', name, 'tests/plain.test.mjs')
+    commit(dir, 'chore/a: the file has a plain name')
+    const r = audit(dir)
+    assert.equal(r.refused, false, `a rename from ${name} was refused for a line it did not write:\n${r.out}`)
+  }
+})
+
+test('a file that became two is counted once before the commit', () => {
+  const dir = repo()
+  const body = "assert.equal(one(), 1)\nassert.equal(two(), 2)\nassert.match(s, /x/)\n"
+  rmSync(join(dir, 'tests/a.test.mjs'))
+  write(dir, 'tests/b.test.mjs', body)
+  write(dir, 'tests/c.test.mjs', body.split('\n').slice(0, 2).join('\n') + '\n')
+  commit(dir, 'chore/a: the file is split in two')
+  const r = audit(dir)
+  assert.equal(r.refused, false, `a split was called a loss:\n${r.out}`)
+})
+
+test('a loss in a file of more than a megabyte is found', () => {
+  const dir = repo()
+  const rows = '// a row of a long table\n'.repeat(50000)
+  write(dir, 'tests/b.test.mjs', `${rows}assert.equal(three(), 3)\nassert.equal(four(), 4)\n`)
+  commit(dir, 'test/b: a long table')
+  write(dir, 'tests/b.test.mjs', `${rows}assert.equal(three(), 3)\n`)
+  commit(dir, 'fix/b: the suite is green again')
+  const r = audit(dir)
+  assert.equal(r.refused, true, `a large file read as an empty one:\n${r.out}`)
+  assert.match(r.out, /2 before, 1 after/)
+})
+
+test('a case switched off is found where git is set to color what it prints', () => {
+  const dir = repo()
+  git(dir, 'config', 'color.ui', 'always')
+  write(dir, 'tests/a.test.mjs', "test.skip('a claim', () => {\n assert.equal(one(), 1)\n assert.equal(two(), 2)\n assert.match(s, /x/)\n})\n")
+  commit(dir, 'fix/a: the case is parked')
+  const r = audit(dir)
+  assert.equal(r.refused, true, `the colors hid the line:\n${r.out}`)
+  assert.match(r.out, /switched a case off/)
+})
+
+// git writes such a name quoted and in octal, which is a path no commit has.
+test('a file whose name is not ASCII is read like any other', () => {
+  const dir = repo()
+  const name = 'tests/\u017c.test.mjs'
+  write(dir, name, 'assert.equal(three(), 3)\nassert.equal(four(), 4)\n')
+  commit(dir, 'test/z: two more claims')
+  write(dir, name, off("test('claim 3', () => { assert.equal(three(), 3) })\n"))
+  commit(dir, 'fix/z: the suite is green again')
+  const r = audit(dir)
+  assert.equal(r.refused, true, `a loss in a file named outside ASCII was not seen:\n${r.out}`)
+  assert.match(r.out, /2 before, 1 after/)
   assert.match(r.out, /switched a case off/)
 })
 

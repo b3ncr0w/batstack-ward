@@ -9,7 +9,10 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT } from './lib.mjs'
 
-export const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: 'pipe' })
+// No limit on the output. The default is 1 MiB, past which the call throws - and `quietly` turns
+// that into '', so a large file would read as one that holds nothing.
+export const git = (...args) =>
+  execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: 'pipe', maxBuffer: Infinity })
 export const quietly = (...args) => { try { return git(...args) } catch { return '' } }
 
 // WHERE THE AUDIT STARTS, AND WHY IT IS VERSIONED. A repository that adopts these keepers has a
