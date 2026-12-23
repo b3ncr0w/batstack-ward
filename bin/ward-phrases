@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// Name the stock phrases in what was written, to whoever wrote it, and refuse nothing.
+//
+//   ward-phrases                   every file of copy git tracks in this repository
+//   ward-phrases <path>...         these files, and the tracked files under these directories
+//   ward-phrases --hook            one edit, from a PostToolUse hook's JSON on stdin
+//
+// WHY THIS IS NOT A CHECK. A check has two answers, and a phrase list deserves neither: it was
+// written from judgement, so refusing on it would block a release over a sentence somebody meant,
+// and a gate that does that gets lifted. What is wanted is that the author knows while the sentence
+// is still in hand. So it exits 0 whatever it finds, and 2 only where it could not read what it was
+// asked about: a silence that means "not read" must not look like one that means "nothing found".
+//
+// THE HOOK SPEAKS ONLY ABOUT WHAT THE EDIT TOUCHED. Naming the whole file on every edit would
+// repeat the same lines all session, and a notice that is always there is read by nobody. It speaks
+// only in a repository that took this base: `ward.mainline` is written by the installer and by
+// nothing else, so a client's repository hears nothing.
+//
+// WHAT IT CANNOT SEE. A phrase nobody listed, a phrase split across two literals or two block
+// elements, and a file written by a shell command, which no edit hook is told about.
+
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const LIST = join(dirname(fileURLToPath(import.meta.url)), 'stock-phrases.txt')
+
+const KINDS = {
+  slogan: 'any product could print it - say what this one does, with its own nouns and numbers',
+  calque: 'English carried over word by word - say it the way a Polish speaker would',
+  tautology: 'the second half repeats the first - keep one of them',
+}
+
+const COPY = new Set(['.md', '.svx', '.mdx', '.html', '.svelte', '.vue', '.astro', '.js', '.mjs', '.ts', '.jsx', '.tsx', '.json'])
+const MARKDOWN = new Set(['.md', '.svx', '.mdx'])
+// A fixture quotes the phrase it is about, and a built or vendored file is nobody's draft.
+const NOT_COPY = /(^|\/)(node_modules|dist|build|vendor|tests?|__tests__|fixtures)\/|\.(test|spec|min)\.|(^|\/)package(-lock)?\.json$/
+// Past this a file is data rather than writing, and a session should not wait on it.
+const MAX_BYTES = 2_000_000
+
+// Every phrase as one pattern. `\p{L}` and not `\w`, which is ASCII in JavaScript and ends a word
+// at the first Polish letter.
+function phrases () {
+  return readFileSync(LIST, 'utf8').split('\n').map((line, i) => {
+    if (!line.trim() || line.startsWith('#')) return null
+    const m = line.match(/^(\w+) - (.+)$/)
+    if (!m || !KINDS[m[1]]) throw new Error(`stock-phrases.txt:${i + 1} is not "<kind> - <phrase>": ${line}`)
+    const src = m[2].trim()
+      .replace(/[.+?^${}[\]\\]/g, '\\$&')
+      .replace(/\*/g, '\\p{L}*')
+      .replace(/ ?\\\.\\\.\\\. ?/g, '[^.;!?<>"]{1,60}?')
+      .replace(/\(/g, '(?:')
+    return { kind: m[1], re: new RegExp(`(?<!\\p{L})${src}(?!\\p{L})`, 'giu') }
+  }).filter(Boolean)
+}
+
+// THE TEXT AS A READER MEETS IT, WITH EVERY CHARACTER'S PLACE IN THE FILE. A non-breaking space, a
+// line break and an inline tag all sit inside phrases on a real page, so they are folded away
+// before matching; the index beside each kept character is what turns a match back into a line.
+const FOLD = /&nbsp;|&#160;|&#xa0;|\\u00a0|\\n|<\/?(?:a|abbr|b|br|em|i|mark|small|span|strong|u)\b[^<>]*>|\*{1,2}|[\s\u00a0]+/giu
+function fold (raw, markdown) {
+  const blank = s => s.replace(/[^\n]/g, '\u0000')
+  // Code in a document is quoted and not written. Same length, so the places stay true.
+  const text = markdown ? raw.replace(/```[\s\S]*?```/g, blank).replace(/`[^`\n]*`/g, blank) : raw
+  let out = ''
+  const at = []
+  const keep = (s, i) => { for (let k = 0; k < s.length; k++) { out += s[k]; at.push(i + k) } }
+  let last = 0
+  for (const m of text.matchAll(FOLD)) {
+    keep(text.slice(last, m.index), last)
+    const space = /^(?:&|\\|[\s\u00a0]|<br)/i.test(m[0])
+    if (space && !out.endsWith(' ')) { out += ' '; at.push(m.index) }
+    last = m.index + m[0].length
+  }
+  keep(text.slice(last), last)
+  return { out, at }
+}
+
+function scan (raw, ext, list) {
+  const markdown = MARKDOWN.has(ext)
+  const { out, at } = fold(raw, markdown)
+  const found = []
+  for (const { kind, re } of list) {
+    for (const m of out.matchAll(re)) {
+      const end = m.index + m[0].length
+      // In a document, a phrase standing alone in quotation marks is being talked about. In markup
+      // the same marks open an attribute, and the attribute is the copy.
+      if (markdown && /["\u201e\u201c]/.test(out[m.index - 1] ?? '') && /["\u201d]/.test(out[end] ?? '')) continue
+      const from = at[m.index]
+      found.push({ kind, said: m[0], from, to: at[end - 1] + 1, line: raw.slice(0, from).split('\n').length })
+    }
+  }
+  // Two lines of the list may name one place; the longer reading is the one worth saying.
+  return found
+    .sort((a, b) => a.from - b.from || b.to - a.to)
+    .filter((f, i, all) => !all.slice(0, i).some(g => g.from <= f.from && f.to <= g.to))
+}
+
+const git = (dir, ...args) => {
+  try {
+    return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }).trim()
+  } catch { return null }
+}
+
+const isCopy = rel => COPY.has(extname(rel).toLowerCase()) && !NOT_COPY.test(rel)
+
+// The most one edit names. A hook's context is cut at 10,000 characters, and a cut one arrives as a
+// path to a file nobody is asked to open (https://code.claude.com/docs/en/hooks).
+const MOST = 20
+
+function say (hits) {
+  const kinds = [...new Set(hits.map(h => h.kind))]
+  return [
+    ...hits.map(h => `${h.file}:${h.line} - ${h.kind}: "${h.said}"`),
+    '',
+    ...kinds.map(k => `${k}: ${KINDS[k]}`),
+  ].join('\n')
+}
+
+function hook () {
+  const input = JSON.parse(readFileSync(0, 'utf8'))
+  const edit = input.tool_input ?? {}
+  if (!edit.file_path) return
+  const named = isAbsolute(edit.file_path) ? edit.file_path : resolve(input.cwd ?? '.', edit.file_path)
+  if (!existsSync(named)) return
+  const path = realpathSync(named)
+  const root = git(dirname(path), 'rev-parse', '--show-toplevel')
+  if (!root || !git(root, 'config', '--get', 'ward.mainline')) return
+  const rel = relative(realpathSync(root), path)
+  if (!isCopy(rel) || statSync(path).size > MAX_BYTES) return
+
+  const raw = readFileSync(path, 'utf8')
+  let hits = scan(raw, extname(path).toLowerCase(), phrases())
+  // An edit is judged where it landed, wherever that is and however often: a phrase half of which
+  // was already there is this edit's phrase too. A write is the whole file.
+  if (edit.content === undefined) {
+    const s = edit.new_string
+    if (!s) return
+    const spans = []
+    for (let i = raw.indexOf(s); i >= 0; i = raw.indexOf(s, i + s.length)) spans.push([i, i + s.length])
+    hits = hits.filter(h => spans.some(([a, b]) => h.from < b && a < h.to))
+  }
+  if (hits.length === 0) return
+  const rest = hits.length - MOST
+  console.log(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      additionalContext: `Stock phrases in the text just written. Nothing was refused.\n\n${say(hits.slice(0, MOST).map(h => ({ ...h, file: rel })))}\n\n` +
+        (rest > 0 ? `${rest} more are not shown here; ward-phrases ${rel} names them all.\n\n` : '') +
+        'Each one is either rewritten, or kept with the reason given in the reply. The list knows only the phrases on it, so the sentences around them need reading too.',
+    },
+  }))
+}
+
+function main (args) {
+  const here = process.cwd()
+  const list = phrases()
+  const files = new Set()
+  const unread = []
+  let absent = 0
+  for (const arg of args.length ? args : [git(here, 'rev-parse', '--show-toplevel') ?? here]) {
+    const path = resolve(here, arg)
+    if (!existsSync(path)) { absent++; unread.push(`${arg} - no such file`); continue }
+    if (!statSync(path).isDirectory()) { files.add(path); continue }
+    const tracked = git(path, 'ls-files', '-z')
+    if (tracked === null) { absent++; unread.push(`${arg} - not in a git checkout, so name the files`); continue }
+    for (const rel of tracked.split('\0').filter(Boolean)) {
+      if (isCopy(rel) && existsSync(join(path, rel))) files.add(join(path, rel))
+    }
+  }
+  const hits = []
+  let read = 0
+  for (const path of files) {
+    const file = relative(here, path) || path
+    if (statSync(path).size > MAX_BYTES) { unread.push(`${file} - over ${MAX_BYTES / 1e6} MB, read as data`); continue }
+    read++
+    for (const h of scan(readFileSync(path, 'utf8'), extname(path).toLowerCase(), list)) hits.push({ ...h, file })
+  }
+  if (hits.length) console.log(say(hits) + '\n')
+  for (const u of unread) console.log(`not read: ${u}`)
+  console.log(`${hits.length} stock phrase(s) in ${read} file(s) read. A phrase not on the list is not seen.`)
+  if (read === 0 || absent) process.exitCode = 2
+}
+
+const args = process.argv.slice(2)
+if (args[0] === '--hook') {
+  // The edit has already happened, so a fault blocks nothing. It exits 1 because a hook's stderr is
+  // shown to nobody on 0, and a reporter that broke would read as one that found nothing.
+  try { hook() } catch (e) { console.error(`ward-phrases: ${e.message}`); process.exitCode = 1 }
+} else if (args[0]?.startsWith('-')) {
+  console.error('usage: ward-phrases [--hook | <path>...]')
+  process.exitCode = 2
+} else main(args)

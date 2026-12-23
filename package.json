@@ -8,7 +8,8 @@
   "type": "module",
   "bin": {
     "ward-init": "bin/ward-init",
-    "ward-report": "bin/ward-report"
+    "ward-report": "bin/ward-report",
+    "ward-phrases": "bin/ward-phrases"
   },
   "scripts": {
     "check": "node checks/run.mjs",

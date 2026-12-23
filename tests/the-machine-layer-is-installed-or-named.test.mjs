@@ -26,7 +26,7 @@ const base = ({ shallow = false } = {}) => {
   execFileSync('git', args, { stdio: 'pipe' })
   // The scripts under test are the ones in the working tree, not the ones the clone checked out:
   // during a staged merge HEAD is still the commit before the change.
-  for (const rel of ['install.sh', 'bin/ward-init']) {
+  for (const rel of ['install.sh', 'bin/ward-init', 'bin/ward-phrases', 'bin/stock-phrases.txt']) {
     writeFileSync(join(clone, rel), readFileSync(join(WARD, rel), 'utf8'))
     execFileSync('chmod', ['755', join(clone, rel)])
   }
@@ -35,8 +35,12 @@ const base = ({ shallow = false } = {}) => {
   return { dir, clone, home }
 }
 
-const pointer = home =>
+// The two lines this base needs in files it does not own: the pointer, and the edit hook.
+const HOOKED = { hooks: { PostToolUse: [{ matcher: 'Edit|Write', hooks: [{ type: 'command', command: '~/.claude/skills/product/phrases --hook' }] }] } }
+const pointer = (home, settings = HOOKED) => {
   writeFileSync(join(home, '.claude', 'CLAUDE.md'), 'Product work follows this base: read `~/.claude/skills/product/SKILL.md`.\n')
+  if (settings) writeFileSync(join(home, '.claude', 'settings.json'), JSON.stringify(settings))
+}
 
 const install = ({ clone, home }, args = []) => {
   try {
@@ -70,19 +74,33 @@ test('a machine with the pointer, the skill and the gates is finished', () => {
   rmSync(b.dir, { recursive: true, force: true })
 })
 
-test('--copy delivers two commands that can still find the repository', () => {
+test('a machine with no edit hook is told, and its settings are not written', () => {
+  const b = base()
+  pointer(b.home, { hooks: {} })
+  const { status, out } = install(b)
+  assert.match(out, /no edit hook on this machine names a stock phrase/)
+  assert.match(out, /skills\/product\/phrases --hook/)
+  assert.equal(status, 1, 'a machine where nothing names a phrase read as installed')
+  assert.equal(readFileSync(join(b.home, '.claude', 'settings.json'), 'utf8'), '{"hooks":{}}')
+  rmSync(b.dir, { recursive: true, force: true })
+})
+
+test('--copy delivers three commands that can still find the repository', () => {
   const b = base()
   pointer(b.home)
   const { out } = install(b, ['--copy'])
   const dest = join(b.home, '.claude', 'skills', 'product')
   assert.match(out, /copied \d+ documents/)
-  // Copying these two cannot work: each finds the repository from its own path, and a copy in
+  // Copying these cannot work: each finds the repository from its own path, and a copy in
   // ~/.claude/skills has no inbox beside it and no bin/ward-init to exec. It said so and exited 0,
   // which reads as a report filed.
-  for (const cmd of ['report', 'update']) {
+  for (const cmd of ['report', 'update', 'phrases']) {
     assert.equal(existsSync(join(dest, cmd)), true, `${cmd} did not come with the documents`)
     assert.ok(statSync(join(dest, cmd)).mode & 0o111, `${cmd} is not executable`)
   }
+  // The list sits beside the command in the checkout, so finding a phrase is what proves the pointer.
+  writeFileSync(join(b.dir, 'a.html'), '<p>Na Twoich zasadach.</p>')
+  assert.match(execFileSync(join(dest, 'phrases'), [join(b.dir, 'a.html')], { encoding: 'utf8' }), /calque: "Na Twoich zasadach"/)
   const before = readdirSync(join(b.clone, 'inbox')).length
   const wrote = execFileSync(join(dest, 'report'), ['a title naming the problem'], { encoding: 'utf8', env: { ...process.env, HOME: b.home } }).trim()
   // realpath, because the temporary directory is reached through a symlink on this platform.

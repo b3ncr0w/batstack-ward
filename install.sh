@@ -42,7 +42,7 @@ fact () {
 }
 tally () {
   if [ "$acts" = 0 ]; then
-    echo "Nothing is outstanding: this machine has both layers and the gates."
+    echo "Nothing is outstanding: this machine has both layers, the edit hook and the gates."
     if [ "$facts" -gt 0 ]; then
       echo "The $facts reading(s) above are what it was serving until this run; they need nothing."
     fi
@@ -93,7 +93,7 @@ if [ -L "$DEST" ]; then rm "$DEST"
 elif [ "$OURS" = 1 ]; then
   # Ours, so it can go - file by file, and the rmdir is the check rather than a -r. Anything in
   # there this script did not write keeps the directory, and the refusal below then applies to it.
-  rm -f "$DEST"/*.md "$DEST/report" "$DEST/update"
+  rm -f "$DEST"/*.md "$DEST/report" "$DEST/update" "$DEST/phrases"
   rmdir "$DEST" 2>/dev/null || true
 fi
 
@@ -136,21 +136,21 @@ case "$MODE" in
         "was serving - only of what it serves from now on. The next run of this command reports" \
         "how far these copies had drifted by then."
     fi
-    # WHY THESE ARE SHIMS AND NOT COPIES. Both commands find the repository from their own path -
-    # ward-report looks for inbox/ beside it, skill/update execs bin/ward-init beside it. A copy in
-    # ~/.claude/skills has neither, so it reports that it cannot find the inbox and exits 0, which
+    # WHY THESE ARE SHIMS AND NOT COPIES. Each command finds the repository from its own path -
+    # ward-report looks for inbox/ beside it, skill/update execs bin/ward-init beside it, and
+    # ward-phrases reads its list from there. A copy in ~/.claude/skills has none of them, so it reports that it cannot find the inbox and exits 0, which
     # reads as a report filed. Copying the documents is the point of --copy; the commands cannot be
     # anything but a pointer at this checkout.
-    for cmd in report update; do
+    for cmd in report update phrases; do
       # $SHIM is written here and read at the top of the next run, so the signature this script
       # knows its own directory by is the same string in both places.
       printf '#!/bin/sh\n# A pointer at the checkout this was installed from: %s.\nexec "%s" "$@"\n' \
         "$SHIM" \
-        "$(if [ "$cmd" = report ]; then echo "$ROOT/bin/ward-report"; else echo "$ROOT/skill/update"; fi)" \
+        "$(if [ "$cmd" = update ]; then echo "$ROOT/skill/update"; else echo "$ROOT/bin/ward-$cmd"; fi)" \
         > "$DEST/$cmd"
       chmod +x "$DEST/$cmd"
     done
-    echo "wrote  $DEST/report and $DEST/update - pointers at $ROOT, which the documents do not need"
+    echo "wrote  $DEST/report, $DEST/update and $DEST/phrases - pointers at $ROOT, which the documents do not need"
     ;;
   *)      echo "usage: $0 [--copy]" >&2; exit 2 ;;
 esac
@@ -167,6 +167,21 @@ if [ ! -f "$POINTER" ] || ! grep -q 'skills/product' "$POINTER"; then
     "" \
     "     Product work follows this base: read \`~/.claude/skills/product/SKILL.md\` at the start" \
     "     of any piece of work that changes a product." \
+    "" \
+    "This script does not write it, because that file is not one it wrote."
+fi
+
+# THE EDIT HOOK, for the same reason and with the same limit: the settings file is the user's. Only
+# an edit hook reaches whoever is writing while the sentence is still in hand; the checks run at the
+# merge, over markdown, and a page's copy has already been read by then.
+SETTINGS="$HOME/.claude/settings.json"
+if [ ! -f "$SETTINGS" ] || ! grep -q 'skills/product/phrases --hook' "$SETTINGS"; then
+  act "no edit hook on this machine names a stock phrase to the agent that wrote it." \
+    "It reports and refuses nothing, and only in a repository that took this base. Add it to" \
+    "hooks.PostToolUse in $SETTINGS:" \
+    "" \
+    "     { \"matcher\": \"Edit|Write\", \"hooks\": [{ \"type\": \"command\", \"timeout\": 10," \
+    "       \"command\": \"~/.claude/skills/product/phrases --hook\" }] }" \
     "" \
     "This script does not write it, because that file is not one it wrote."
 fi

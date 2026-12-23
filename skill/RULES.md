@@ -152,8 +152,10 @@ satisfiable by substitution, so a file under the bar has been counted and not re
 a reader is not counted at all: an ending that restates the paragraph as an aphorism, a sentence
 whose nouns are all abstractions, a passage with no concrete number, name or date in it. And the
 reference corpus is English, so the Polish half of every pattern rests on the English finding, with
-no Polish one behind it. Elsewhere: carried by the installer, and a product writing in a third
-language runs it green over prose it cannot see.*
+no Polish one behind it. What the count leaves out in Polish, and all copy outside markdown, is read
+by `bin/ward-phrases`: it names listed phrases to whoever wrote them and refuses nothing, so it is
+no keeper. Elsewhere: carried by the installer, and a product writing in a third language runs it
+green over prose it cannot see.*
 
 ## Part two - nothing refuses the breach
 
