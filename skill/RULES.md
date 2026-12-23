@@ -267,9 +267,9 @@ finding into a green run, and the loss is permanent because nothing remembers wh
 hold this rule: a suite cannot notice an assertion it no longer contains.
 *Status: in Ward, it refuses a mainline commit that left the suite with fewer assertions than it
 found, deleted a test file, or switched a case off with an unconditional skip or `.only`. The count
-is taken over the whole suite, so a test moved between files is not read as a test lost, and a skip
-whose value depends on the environment is the opposite act and passes. Elsewhere: nothing, until a
-product runs the same file over its own log.*
+is one total over every test file the commit touched, so a test moved between files is not read as a
+test lost, and a skip whose value depends on the environment is the opposite act and passes.
+Elsewhere: nothing, until a product runs the same file over its own log.*
 
 **R17 - The scale of the work is the owner's; the shape of each step is the agent's.**
 *Plainly:* how much effort and how many agents a task gets is the owner's to set; how each step is

@@ -10,9 +10,11 @@
 //   - a test file was deleted
 //   - a case was skipped, or one case was marked as the only one to run
 //
-// The count is taken over the whole suite rather than over the files the commit touched, because a
-// test moved between files is not a test lost, and a check that could not tell the two apart would
-// be argued with until it was removed.
+// The count is one total over every test file the commit touched, because a test moved between files
+// is not a test lost, and a check that could not tell the two apart would be argued with until it
+// was removed. A file the commit left alone holds the same assertions on both sides, so it cannot
+// move the difference and is not read: the cost follows what was committed, not the size of the
+// suite.
 //
 // A conditional skip is not a weakening: `{ skip: hasNpm ? false : 'npm is not on PATH' }` runs the
 // case wherever it can run at all, which is the opposite act. An unconditional one - `skip: true`,
@@ -32,16 +34,15 @@ const ASSERTION = /assert[.(]|expect\(/g
 // `skip` whose value is a literal, so nothing about the run can turn the case back on.
 const SWITCHED_OFF = /(\b(test|it|describe)\.skip\b)|(\.only\s*\()|(\bskip\s*:\s*(true|'[^']*'|"[^"]*"|`[^`]*`)\s*[,}])|(\btodo\s*:\s*(true|'[^']*'|"[^"]*"))/
 
-const tests = sha => git('ls-tree', '-r', '--name-only', sha).split('\n').filter(l => isTest(l.trim()))
+// Both names of a renamed file. With renames detected git gives the new name alone, and what the old
+// one held before the commit would be missing from the count.
+const changedTests = (parent, sha) =>
+  git('diff', '--no-renames', '--name-only', parent, sha).split('\n').filter(isTest)
 
-function assertions (sha) {
-  let n = 0
-  for (const path of tests(sha)) {
-    const body = quietly('show', `${sha}:${path.trim()}`)
-    n += (body.match(ASSERTION) ?? []).length
-  }
-  return n
-}
+// A path that is not a file in this commit holds nothing there, and `quietly` answers for it with
+// ''. `git show` would answer for a directory with a listing, and count the names in it.
+const assertions = (sha, paths) =>
+  paths.reduce((n, path) => n + (quietly('cat-file', 'blob', `${sha}:${path}`).match(ASSERTION) ?? []).length, 0)
 
 export default {
   name: NAME,
@@ -86,12 +87,13 @@ export default {
         }
       }
 
-      const before = assertions(parent)
-      const after = assertions(sha)
+      const counted = changedTests(parent, sha)
+      const before = assertions(parent, counted)
+      const after = assertions(sha, counted)
       if (after < before) {
         problems.push({
           file: 'the log', line: 0,
-          problem: `${said} left the suite with fewer assertions than it found - ${before} before, ${after} after`,
+          problem: `${said} left the suite with fewer assertions than it found - ${before} before, ${after} after, in the test files it touched`,
         })
       }
 
