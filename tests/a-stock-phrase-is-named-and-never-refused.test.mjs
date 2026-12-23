@@ -59,6 +59,17 @@ test('a gap in a phrase stays inside one sentence', () => {
   assert.match(run(two).out, /^0 stock phrase/)
 })
 
+test('the lines a landing page was found carrying are named, and plain ones beside them are not', () => {
+  const stock = product({
+    'a.html': '<p>Aplikacja uszyta na miarę.</p>\n<p>Obserwuj, jak Twoja siła rośnie.</p>\n<p>Swoje ulubione narzędzie AI.</p>\n' +
+      '<p>Jedna aplikacja, trzy&nbsp;sposoby.</p>\n<p>Zmień wariant i&nbsp;zrealizuj trening.</p>\n<p>Ekran kolorem da Ci znać, aby wrócić.</p>\n',
+  })
+  const said = run(stock).out
+  for (let line = 1; line <= 6; line++) assert.match(said, new RegExp(`a\\.html:${line} - `), `line ${line}`)
+  const plain = product({ 'a.html': '<p>Ulubione ćwiczenia są na górze listy.</p>\n<p>Aplikacja da Ci znać, gdy przerwa minie.</p>\n<p>Ciężar rośnie, gdy każda seria jest pełna.</p>\n<p>Zrealizowany plan trafia do archiwum.</p>\n' })
+  assert.match(run(plain).out, /^0 stock phrase/)
+})
+
 test('a plain enumeration is not a stock phrase', () => {
   const dir = product({ 'a.html': '<p>Plan z wariantami, etapami i warunkami przejścia.</p>' })
   assert.match(run(dir).out, /^0 stock phrase/)
