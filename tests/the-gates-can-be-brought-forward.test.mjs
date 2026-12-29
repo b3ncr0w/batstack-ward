@@ -50,10 +50,11 @@ const OWNED = [
   '.githooks/pre-push',
   'bin/ward-init',
   'skill/update',
-  // A carried keeper this base added after the clone's HEAD: `lay()` writes the working tree's
+  // The carried keepers this base may add past the clone's HEAD: `lay()` writes the working tree's
   // version of every path here, and a carried file the clone does not hold makes the newer
   // installer copy from nothing - which is a broken fixture rather than a case.
   'checks/prose-is-no-denser-than-the-corpus.mjs',
+  'checks/comments-tell-no-history.mjs',
 ]
 
 function baseWithAnOlderVersion () {
