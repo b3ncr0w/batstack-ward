@@ -50,10 +50,11 @@ const OWNED = [
   '.githooks/pre-push',
   'bin/ward-init',
   'skill/update',
-  // A carried keeper this base added after the clone's HEAD: `lay()` writes the working tree's
+  // The carried keepers this base may add past the clone's HEAD: `lay()` writes the working tree's
   // version of every path here, and a carried file the clone does not hold makes the newer
   // installer copy from nothing - which is a broken fixture rather than a case.
   'checks/prose-is-no-denser-than-the-corpus.mjs',
+  'checks/comments-tell-no-history.mjs',
 ]
 
 function baseWithAnOlderVersion () {
@@ -438,7 +439,7 @@ test('an update leaves every check it brought forward loadable in the product', 
 
   // The list each one reads, which the install path seeds and this path has to as well - otherwise
   // the file exists in a seeded product and not in an updated one, for no reason a reader finds.
-  for (const name of ['the-log-obeys-the-gates', 'one-thread-at-a-time-per-area', 'the-suite-is-never-weakened', 'a-refactor-leaves-the-suite-alone']) {
+  for (const name of ['the-log-obeys-the-gates', 'one-thread-at-a-time-per-area', 'the-suite-is-never-weakened', 'a-refactor-leaves-the-suite-alone', 'comments-tell-no-history']) {
     assert.equal(existsSync(join(p, 'checks', `${name}.exceptions`)), true, `${name}.exceptions was not seeded`)
   }
 
@@ -559,16 +560,17 @@ const DECLINED = [
   'one-thread-at-a-time-per-area - merges here read `Merge <branch> into <line>` and name no area',
 ]
 
-test('a product that runs three of the five and declines two with reasons is finished', () => {
+test('a product that runs four of the six and declines two with reasons is finished', () => {
   const p = settled()
   writeFileSync(join(p, 'checks', 'all.mjs'),
     "import suite from './the-suite-is-never-weakened.mjs'\n" +
     "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
     "import density from './prose-is-no-denser-than-the-corpus.mjs'\n" +
-    'export default [suite, refactoring, density]\n')
+    "import comments from './comments-tell-no-history.mjs'\n" +
+    'export default [suite, refactoring, density, comments]\n')
   writeFileSync(join(p, 'checks', 'declined'), `${DECLINED.join('\n')}\n`)
   git(p, ['add', '-A'])
-  git(p, ['commit', '-q', '-m', 'chore/repo: three run here, two do not', '--no-verify'])
+  git(p, ['commit', '-q', '-m', 'chore/repo: four run here, two do not', '--no-verify'])
 
   const r = run(WARD, ['--update', p])
   ran(r)
@@ -576,7 +578,7 @@ test('a product that runs three of the five and declines two with reasons is fin
   assert.match(r.out, /the-log-obeys-the-gates is declined here: our commit-msg runs the suite/)
   assert.match(r.out, /one-thread-at-a-time-per-area is declined here: merges here read/)
   // The whole point: the status answers again. A reason recorded is not an act outstanding.
-  assert.equal(r.status, 0, `a product that answered for all five did not read as finished:\n${r.out}`)
+  assert.equal(r.status, 0, `a product that answered for all six did not read as finished:\n${r.out}`)
   assert.match(r.out, /Nothing is outstanding/)
 })
 
@@ -710,13 +712,14 @@ test('a base that cannot see its own history refuses rather than answering curre
 
 test('a keeper that is current and run by nothing says so on its own line', () => {
   const p = settled()
-  // One declined with a reason, one that nothing imports, the rest run. All five are this base's
-  // bytes, so all five read `current`, and that word alone is what two of them must not end on.
+  // One declined with a reason, one that nothing imports, the rest run. All six are this base's
+  // bytes, so all six read `current`, and that word alone is what two of them must not end on.
   writeFileSync(join(p, 'checks', 'all.mjs'),
     "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
     "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
     "import density from './prose-is-no-denser-than-the-corpus.mjs'\n" +
-    'export default [threads, refactoring, density]\n')
+    "import comments from './comments-tell-no-history.mjs'\n" +
+    'export default [threads, refactoring, density, comments]\n')
   writeFileSync(join(p, 'checks', 'declined'), `${DECLINED[0]}\n`)
 
   const r = run(WARD, ['--stale', p])

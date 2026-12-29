@@ -20,8 +20,9 @@ import arrives from './a-rule-arrives-with-its-keeper.mjs'
 import refactor from './a-refactor-leaves-the-suite-alone.mjs'
 import languages from './the-library-says-the-same-in-every-language.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
+import comments from './comments-tell-no-history.mjs'
 import density from './prose-is-no-denser-than-the-corpus.mjs'
 import pins from './the-seeded-workflow-pins-what-this-one-does.mjs'
 
 export default [keeper, plainly, stable, count, scoped, router, loop, refs, prose, wrapped, page,
-  sourced, portable, density, pins, log, suite, threads, arrives, refactor, languages, breaches]
+  sourced, portable, comments, density, pins, log, suite, threads, arrives, refactor, languages, breaches]

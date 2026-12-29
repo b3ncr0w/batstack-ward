@@ -89,6 +89,9 @@ non-obvious technical reason a future reader needs.
 - **A comment asserting what other code does is a claim.** It carries the `path:line` it was read
   at, or it is cut.
 - **No comment narrating a change** - "removed to avoid", "simplified", "no longer needed because".
+  "It used to" is the same act in the shape that reads most like documentation: the reason the line
+  is as it is belongs here in the present tense, and what it replaced is in the log.
+  `checks/comments-tell-no-history.mjs` refuses these phrases in the lines a product writes.
 - **No parenthetical explaining something self-explanatory.**
 - The test before writing one: *would this make sense, and add something, to a reader who never saw
   the conversation?*

@@ -68,8 +68,8 @@ export default {
     const before = new Set(exceptions(NAME).names())
 
     // THE SUBJECT, judged by the gate itself. The commits are the ones log.mjs enumerates, which
-    // is where the question of which refs count is settled - this check used to carry its own
-    // copy of that walk, and a copy is a second place for the same answer to be wrong in.
+    // is where the question of which refs count is settled. A copy of that walk here would be a
+    // second place for the same answer to be wrong in.
     const dir = mkdtempSync(join(tmpdir(), 'ward-audit-'))
     const message = join(dir, 'COMMIT_EDITMSG')
     for (const { sha, parents, subject } of allCommits()) {

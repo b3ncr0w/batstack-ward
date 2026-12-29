@@ -139,7 +139,7 @@ HOOKS="commit-msg pre-commit pre-merge-commit pre-push"
 # THE CHECKS THAT ARE ABOUT ANY REPOSITORY, rather than about this base. They go into a product on
 # the first run and are brought forward by --update on the same terms as the gates: the bytes say
 # whether a file is still this base's copy or the product's own work now.
-CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone prose-is-no-denser-than-the-corpus"
+CARRIED="the-log-obeys-the-gates one-thread-at-a-time-per-area the-suite-is-never-weakened a-refactor-leaves-the-suite-alone prose-is-no-denser-than-the-corpus comments-tell-no-history"
 
 # WHICH OF THEM READ THE LOG. checks/audit-from is the boundary those audits start at, so what the
 # file is for is named here instead of being inferred from the carried list - where the two were
@@ -226,6 +226,13 @@ WARD
 # which it is missing.
 exceptions_seed () {
   case "$1" in
+    comments-tell-no-history)
+      cat <<'WARD'
+# One entry per line, `#` for a comment. `path` exempts the whole file; `path:marker` exempts the
+# comments of that file containing the marker. An entry is for a comment about data that changed,
+# or a file whose job is to quote the phrase. A comment about how the code was is rewritten.
+WARD
+      ;;
     prose-is-no-denser-than-the-corpus)
       cat <<'WARD'
 # One entry per line, `#` for a comment. `path` exempts the whole file. A path named here is prose
@@ -407,6 +414,7 @@ keepers_report () {
       "     import suite from './checks/the-suite-is-never-weakened.mjs'" \
       "     import refactoring from './checks/a-refactor-leaves-the-suite-alone.mjs'" \
       "     import density from './checks/prose-is-no-denser-than-the-corpus.mjs'" \
+      "     import comments from './checks/comments-tell-no-history.mjs'" \
       "" \
       "Each exports { name, describe, breach, run() }, and run() returns every problem it found." \
       "This looks for an import of the file, anywhere here but the file itself, so it stops saying" \
@@ -1266,9 +1274,10 @@ import threads from './one-thread-at-a-time-per-area.mjs'
 import suite from './the-suite-is-never-weakened.mjs'
 import refactoring from './a-refactor-leaves-the-suite-alone.mjs'
 import density from './prose-is-no-denser-than-the-corpus.mjs'
+import comments from './comments-tell-no-history.mjs'
 import breaches from './every-check-carries-a-breach.mjs'
 
-export default [refs, log, threads, suite, refactoring, density, breaches]
+export default [refs, log, threads, suite, refactoring, density, comments, breaches]
 WARD
 
 carry "$CHECKS_WHY" checks/every-check-carries-a-breach.mjs
@@ -1293,15 +1302,16 @@ process.exit(failed ? 1 : 0)
 WARD
 
 # ---------------------------------------------------------------------------
-# THE KEEPERS THAT ARE ABOUT A REPOSITORY, rather than about this base. Ward runs twenty-one checks
-# and most of them read its own documents - a rule file, a router, a built page - which a product
-# does not have. These five read a log, a suite and the writing in the tree, and they are the ones
-# that give the gates an answer in a clone where nothing was installed.
+# THE KEEPERS THAT ARE ABOUT A REPOSITORY, rather than about this base. Most of Ward's checks
+# read its own documents - a rule file, a router, a built page - which a product does not have.
+# These read a log, a suite and the writing in the tree, and they are the ones that give the gates
+# an answer in a clone where nothing was installed.
 #
-# Three of them hold anywhere: the-suite-is-never-weakened and a-refactor-leaves-the-suite-alone
-# read what a commit did to the tests, and prose-is-no-denser-than-the-corpus counts constructions
-# in the markdown git tracks. A tree is a tree, and the last of those three reads English and
-# Polish, so a product writing in a third language runs it green over prose it cannot see.
+# Four of them hold anywhere: the-suite-is-never-weakened and a-refactor-leaves-the-suite-alone
+# read what a commit did to the tests, prose-is-no-denser-than-the-corpus counts constructions in
+# the markdown git tracks, and comments-tell-no-history reads the comments in its source. The prose
+# check reads English and Polish and the comment check reads English, so a product writing in
+# another language runs them green over text they cannot see.
 #
 # The other two read the log through conventions that arrive with this base rather than with git -
 # one places a merge by the area in its subject, the other replays the product's own commit-msg

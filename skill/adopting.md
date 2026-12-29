@@ -44,10 +44,11 @@ refuses the next breach.
    `update --stale` asks the same question of a product and moves nothing, which is what a machine
    can run unprompted - the answer has to be available before anybody has decided to act on it.
 4. **The keepers that came with it read the log, the suite and the prose, and the first one written
-   here does not.** Five arrive installed - the subject convention and the merge rule read out of
+   here does not.** Six arrive installed - the subject convention and the merge rule read out of
    the log, one thread at a time per area, the suite never weakened, a refactor that left the suite
-   alone, and prose no denser in machine constructions than the corpus - and each was written about
-   a repository in general, with this one nowhere in it. `checks/audit-from` holds the commit the
+   alone, prose no denser in machine constructions than the corpus, and no comment that tells what
+   the code did before - and each was written about a repository in general, with this one nowhere
+   in it. `checks/audit-from` holds the commit the
    log keepers arrived after, and everything before it is out of their reach on purpose: a history
    written under no convention would otherwise be refused line by line on the first run.
 
@@ -60,13 +61,14 @@ refuses the next breach.
    where a product nominates prose of its own to move the density bar to, and it arrives with
    nothing in it, which leaves the bar where it was measured.
 
-   **Two of the five may not be adoptable here, which is an answer in itself.**
+   **Two of the six may not be adoptable here, which is an answer in itself.**
    `the-suite-is-never-weakened` and `a-refactor-leaves-the-suite-alone` read what a commit did to
-   the tests, and `prose-is-no-denser-than-the-corpus` counts constructions in the markdown git
-   tracks, so those three hold in any repository - the last of them reads English and Polish, so a
-   product writing in a third language runs it green over prose it cannot see, which is a gap and
-   not a decline. The other two read the log through conventions that arrive with this base:
-   `one-thread-at-a-time-per-area` places a merge by the area in its subject, and
+   the tests, `prose-is-no-denser-than-the-corpus` counts constructions in the markdown git tracks,
+   and `comments-tell-no-history` reads the comments written since `checks/audit-from`, so those
+   four hold in any repository. The prose check reads English and Polish and the comment check reads
+   English: a product writing in another language runs them green over text they cannot see, which
+   is a gap and not a decline. The other two read the log through conventions that arrive with this
+   base: `one-thread-at-a-time-per-area` places a merge by the area in its subject, and
    `the-log-obeys-the-gates` replays `.githooks/commit-msg` once per subject, which assumes that
    gate judges the message and does nothing else. A product that writes merges its own way, or whose
    gate also runs a suite, cannot run those two as they stand.
@@ -95,7 +97,7 @@ refuses the next breach.
 
 ## What not to do on the first day
 
-- **Do not add twenty checks of this product's own.** The five that arrive are about a log, a suite
+- **Do not add twenty checks of this product's own.** The six that arrive are about a log, a suite
   and the writing in the tree, so the ones this product can run are green on the day they land, and
   the ones it cannot are declined with a reason. None is left red. One written against this tree is
   an assertion about something nobody wrote with it in mind, and twenty at once produce a red gate,
