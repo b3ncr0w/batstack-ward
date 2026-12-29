@@ -402,8 +402,9 @@ test('a product shaped like a live one reaches a zero status by doing what it wa
     "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
     "import suite from './the-suite-is-never-weakened.mjs'\n" +
     "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
-    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n\n" +
-    'export default [log, threads, suite, refactoring, density]\n')
+    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n" +
+    "import comments from './comments-tell-no-history.mjs'\n\n" +
+    'export default [log, threads, suite, refactoring, density, comments]\n')
 
   const third = run(dir)
   assert.equal(third.status, 0, third.out)

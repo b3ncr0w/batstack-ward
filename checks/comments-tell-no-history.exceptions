@@ -1,0 +1,1 @@
+# `path` exempts a whole file; `path:marker` exempts the comments of that file containing the marker.

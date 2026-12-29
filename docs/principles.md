@@ -43,6 +43,11 @@ appeal to an unnamed source, no second person, no character outside printable AS
 hyphen only.
 Keeper: a check - `checks/no-conversation-in-text.mjs`, with its exceptions in a file beside it.
 
+**A comment in source documents the code under it, and tells nothing about how it was before.** The
+check reads the lines written since `checks/audit-from`, or every line where that file is absent.
+Keeper: a check - `checks/comments-tell-no-history.mjs`, by phrase. Whether a comment is worth its
+place is a judgement, and it is made by whoever reads the change.
+
 **Prose wraps at 100 columns.** A diff of a paragraph then shows the sentence that changed and
 leaves the rest alone.
 Keeper: a check - `checks/lines-are-wrapped.mjs`. Table rows and single unbreakable tokens are

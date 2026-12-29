@@ -52,11 +52,13 @@ for or what changed on request.
 No prompt echo. No "removed to avoid", no "simplified per request", no "no longer needed because".
 No source attributions or process narrative in documents. A commit message describes the diff from
 the repository's point of view.
-*Keeper: a gate plus a check* - the `commit-msg` hook holds the subject, and
-`checks/no-conversation-in-text.mjs` holds the documents, with its exceptions beside it.
-*Status: both exist in Ward, and `checks/the-log-obeys-the-gates.mjs` hands every subject in the log
-back to the `commit-msg` hook itself, so a commit made where the hook was absent or lifted is caught
-by something nobody had to install. Elsewhere: nothing.*
+*Keeper: a gate plus two checks* - the `commit-msg` hook holds the subject,
+`checks/no-conversation-in-text.mjs` holds the documents, and `checks/comments-tell-no-history.mjs`
+holds the comments in source, by the phrases that have no use but narration. Each check has its
+exceptions beside it.
+*Status: all three exist in Ward, and `checks/the-log-obeys-the-gates.mjs` hands every subject in
+the log back to the `commit-msg` hook itself, so a commit made where the hook was absent or lifted
+is caught by something nobody had to install. Elsewhere: nothing.*
 
 **R4 - A figure is generated from its source, or it carries the source.**
 *Plainly:* every number and date in the text is either computed from what it counts or names where
