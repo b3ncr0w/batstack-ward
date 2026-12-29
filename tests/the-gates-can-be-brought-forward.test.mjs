@@ -707,3 +707,62 @@ test('a base that cannot see its own history refuses rather than answering curre
   assert.match(r.out, /cannot say where a copy came from/)
   assert.doesNotMatch(r.out, /current:/)
 })
+
+test('a keeper that is current and run by nothing says so on its own line', () => {
+  const p = settled()
+  // One declined with a reason, one that nothing imports, the rest run. All five are this base's
+  // bytes, so all five read `current`, and that word alone is what two of them must not end on.
+  writeFileSync(join(p, 'checks', 'all.mjs'),
+    "import threads from './one-thread-at-a-time-per-area.mjs'\n" +
+    "import refactoring from './a-refactor-leaves-the-suite-alone.mjs'\n" +
+    "import density from './prose-is-no-denser-than-the-corpus.mjs'\n" +
+    'export default [threads, refactoring, density]\n')
+  writeFileSync(join(p, 'checks', 'declined'), `${DECLINED[0]}\n`)
+
+  const r = run(WARD, ['--stale', p])
+  assert.match(r.out, /current checks\/the-log-obeys-the-gates\.mjs - declined here, so nothing runs it: our commit-msg/)
+  assert.match(r.out, /current checks\/the-suite-is-never-weakened\.mjs - nothing here runs it/)
+  assert.match(r.out, /current checks\/one-thread-at-a-time-per-area\.mjs$/m, 'a keeper that runs was named as one that does not')
+  // The last line is the one a caller that reads nothing else takes.
+  const verdict = r.out.trim().split('\n').at(-1)
+  assert.match(verdict, /^current: .* 1 carried keeper\(s\) declined here\. 1 carried keeper\(s\) that nothing here runs\.$/)
+  assert.equal(r.status, 0, 'a keeper nothing runs was reported as a file that is behind')
+})
+
+test('the workflow filter is read as GitHub reads it, and the push gate is held only where no run can exist', () => {
+  const p = product()
+  run(WARD, [p])
+  const wf = join(p, '.github', 'workflows', 'check.yml')
+  const push = body => `name: check\non:\n  push:\n${body}jobs:\n  c:\n    runs-on: ubuntu-latest\n`
+  const cases = [
+    // branch, workflow, whether a push of that branch runs it
+    ['release/by-hand', push("    branches: [main, beta, 'release/**']\n"), true],
+    ['release/a/b', push("    branches: ['release/**']\n"), true],
+    ['release/a/b', push("    branches: ['release/*']\n"), false],
+    ['release/a', push('    branches:\n      - main\n      - "release/*" # one each\n'), true],
+    ['release/a', push('    branches: [\n      main,\n      release/*\n    ]\n'), true],
+    // Every letter is itself: a pattern is not a loose search for something that looks like it.
+    ['preview', push('    branches: [main, previews]\n'), false],
+    ['relXase/a', push("    branches: ['release/**']\n"), false],
+    ['v1x2', push("    branches: ['v1.2']\n"), false],
+    ['release/old', push("    branches: ['release/**', '!release/old']\n"), false],
+    ['preview', push('    branches-ignore: [docs]\n'), true],
+    ['docs', push('    branches-ignore: [docs]\n'), false],
+    // No filter is every branch, and a filter on tags alone is no branch.
+    ['preview', 'on: [push, pull_request]\njobs: {}\n', true],
+    ['preview', 'on: push\njobs: {}\n', true],
+    ['preview', 'on:\n  push:\n  pull_request:\njobs: {}\n', true],
+    ['preview', push("    tags: ['v*']\n"), false],
+    ['preview', 'on: { push: { branches: [main, preview] } }\njobs: {}\n', true],
+    ['preview', 'on:\n  push: { branches: [main] }\njobs: {}\n', false],
+    // The branch a pull request merges into is another filter, and no push is judged by it.
+    ['preview', 'on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [preview]\njobs: {}\n', false],
+  ]
+  for (const [branch, body, runs] of cases) {
+    writeFileSync(wf, body)
+    git(p, ['config', 'ward.verify', branch])
+    const { out } = run(WARD, ['--stale', p])
+    const said = /current \.githooks\/pre-push/.test(out) ? true : /held\s+\.githooks\/pre-push/.test(out) ? false : out
+    assert.equal(said, runs, `${branch} under:\n${body}`)
+  }
+})

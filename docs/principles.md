@@ -194,8 +194,9 @@ Moving them was also the only way to find out whether they needed moving, so the
 be put in front of a decision - and nobody runs an act to learn whether the act was due.
 `--stale` makes the same judgement per file and writes none of them, which is what lets something
 that is not a person ask: a `SessionStart` hook on one machine asks it of whatever repository a
-session opens in, and says nothing unless a gate is behind.
-Keeper: a test - the six `--stale` cases in `tests/the-gates-can-be-brought-forward.test.mjs`, one
+session opens in, and says nothing unless a gate is behind. A carried keeper nothing here runs keeps
+the word its bytes earned and says so on the same line, because `current` alone reads as kept.
+Keeper: a test - the `--stale` cases in `tests/the-gates-can-be-brought-forward.test.mjs`, one
 of which asserts every tracked file's bytes before and after the run, because a mode that quietly
 brought a gate forward would still print the right answer about a product that no longer existed by
 the time anybody read it. The hook is machine configuration and this repository holds nothing that
